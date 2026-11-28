@@ -18,7 +18,7 @@ export function mount(root) {
   const tg = (k) => `<label class="tgl"><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}><span class="tr"></span></label>`;
   const row = (t, d, ctl = '') => `<div class="set-row"><div class="txt"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ''}</div>${ctl ? `<div class="ctl">${ctl}</div>` : ''}</div>`;
   const famous = starterSummary().join('\n') + '\n\n' + L('settings.sources') + ': csdb.gg, csgoskins.gg, skinscanner.gg';
-  const lanes = Object.entries(steam.laneStats()).map(([k, v]) => `${{ hist: L('settings.pricesOrders'), price: L('settings.volume'), inv: L('settings.inventory'), market: L('settings.listingsHistory'), page: L('settings.pages'), search: L('settings.search'), quote: L('settings.quickPrices') }[k] || k} ${L('settings.every')} ${(v / 1000).toFixed(1).replace('.', ',')} s`).join(' · ');
+  const lanes = () => Object.entries(steam.laneStats()).map(([k, v]) => `${{ hist: L('settings.pricesOrders'), price: L('settings.volume'), inv: L('settings.inventory'), market: L('settings.listingsHistory'), page: L('settings.pages'), search: L('settings.search'), quote: L('settings.quickPrices') }[k] || k} ${L('settings.every')} ${(v / 1000).toFixed(1).replace('.', ',')} s`).join(' · ');
   root.innerHTML = `
     <style>
       #stt .set{padding:12px 14px 24px;display:flex;flex-direction:column;gap:12px}
@@ -86,7 +86,7 @@ export function mount(root) {
         `<input type="number" min="300" step="100" data-k="delay" value="${settings.delay}" style="width:72px"><span class="unit">ms</span>`)}
       ${row(L('settings.rememberMarketPrices'), L('settings.forThisManyMinutesFlipster'),
         `<input type="number" min="0" max="60" data-k="cacheMin" data-zero value="${settings.cacheMin}" style="width:72px"><span class="unit">min</span>`)}
-      ${row(L('settings.steamRequestPace'), L('settings.flipsterSlowsDownByItself') + `<span class="dbg"> ${L('settings.now')} ${lanes}.</span>`,
+      ${row(L('settings.steamRequestPace'), L('settings.flipsterSlowsDownByItself') + `<span class="dbg"> ${L('settings.now')} <span id="st-lanes">${lanes()}</span>.</span>`,
         `<button class="b" data-a="resetlanes">${L('settings.startOver')}</button>`)}
       ${row(L('settings.rememberedPrices'), L('settings.removesSavedPricesAndMarket'), `<button class="b" data-a="clearprices">${L('settings.clear')}</button>`)}
       ${row(L('settings.defaultSettings'), L('settings.restoresTheSettingsInThis'), `<button class="b red" data-a="reset">${L('settings.restore')}</button>`)}
@@ -148,7 +148,7 @@ export function mount(root) {
       dbInfo();
       ui.log(fresh ? L('settings.downloadedTheRarePatternDatabase') : L('settings.couldntDownloadThePatternDatabase') + `${patterndb.error() ? ': ' + patterndb.error() : ''}.`, fresh ? 'ok' : 'warn');
     }
-    if (a === 'resetlanes') { store.del('lanes'); ui.log(L('settings.requestPaceResetTheScript'), 'ok'); }
+    if (a === 'resetlanes') { store.del('lanes'); root.querySelector('#st-lanes').textContent = lanes(); ui.log(L('settings.requestPaceResetTheScript'), 'ok'); }
     if (a === 'clearprices') { store.del('prices'); store.del('skinport'); store.del('flipRows'); /* 'skinport': data saved by older builds */ await disk.clear(); ui.log(L('settings.clearedRememberedPricesAndMarket'), 'ok'); }
     if (a === 'reset' && (await ui.ask(L('settings.resetSettings'), L('settings.restoreTheDefaultSettingsPrice'), { ok: L('settings.restore2'), danger: true }))) {
       store.set('settings', {});
