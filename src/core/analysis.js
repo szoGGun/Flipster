@@ -286,7 +286,7 @@ export function fifoPnL(trades, moves = []) {
           s.realized += pnl;
           s.matched += take;
           fate(lot.ref).sold += take;
-          realized.push({ hash: tr.hash, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
+          realized.push({ hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
         } else s.unmatchedSells += take; // a copy from a drop, a case or a trade
         lot.qty -= take;
         left -= take;

@@ -997,10 +997,12 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
     } }
   el.querySelector('#h-tbl thead').innerHTML = `<tr><th data-sort="t">${L('history.date')}</th><th data-sort="name">${L('history.item')}</th><th data-sort="type">${L('history.type')}</th>
     <th data-sort="price">${L('history.buySellPrice')}</th><th data-sort="today">${L('history.priceToday')}</th><th data-sort="pnl">${L('history.profitLoss')}</th></tr>`;
-  // FIFO result per sale: realized entries share the sale's hash + time
+  // FIFO result per sale: realized entries carry the sale's key (Steam gives many sales of a day the same time, so
+  // hash + time would pool them and every one of them would show the whole day's result)
+  const saleKey = (t) => t.key || `${t.hash}|${t.t}`;
   const pnlOf = new Map();
   for (const r of res.realized) {
-    const k = r.hash + '|' + r.t;
+    const k = r.sale;
     const x = pnlOf.get(k) || { pnl: 0, qty: 0, cost: 0 };
     x.pnl += r.pnl; x.qty += r.qty; x.cost += r.buy * r.qty;
     pnlOf.set(k, x);
@@ -1018,7 +1020,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
     const used = new Map();
     for (const t of all.filter((x) => x.type === 'sell').sort((a, b) => a.t - b.t)) {
       const k = t.hash + '|' + t.t;
-      if (pnlOf.has(k) || dropTx.has(k)) continue;
+      if (pnlOf.has(saleKey(t)) || dropTx.has(k)) continue;
       const list = acq.get(t.hash) || [], i = used.get(t.hash) || 0;
       if (i < list.length && list[i].t <= t.t) { srcOfSale.set(k, list[i]); used.set(t.hash, i + 1); }
     } }
@@ -1060,7 +1062,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
   };
   const tx = all.filter((t) => t.t >= since && t.t <= until).map((t) => {
     const k = t.hash + '|' + t.t;
-    const m = t.type === 'sell' ? pnlOf.get(k) : null;
+    const m = t.type === 'sell' ? pnlOf.get(saleKey(t)) : null;
     const drop = t.type === 'sell' ? dropTx.get(k) : null;
     const q = t.amount || 1;
     let pnl = null;
