@@ -176,7 +176,8 @@ export function mount(root) {
   syncMax();
 }
 
-export const show = () => {};
+// back on the tab: the balance may have changed since (sales, purchases), refreshWallet asks Steam at most once a minute
+export const show = () => { syncMax(); };
 
 function setView(v) {
   view = v;
