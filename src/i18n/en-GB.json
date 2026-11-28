@@ -45,6 +45,8 @@
     "other": "other"
   },
   "steam": {
+    "notLoggedIn": "You're not logged in on steamcommunity.com, and most features need that.",
+    "loginNotChecked": "Steam didn't answer when I checked your login. Reload the page in a moment.",
     "noOrderData": "no order data",
     "steamReturnedNoListings": "Steam returned no listings",
     "steamGaveNoWalletBalance": "Steam gave no wallet balance (are you logged in?)",
@@ -1287,7 +1289,6 @@
     "change": "Change {jobs}",
     "priceChangeOkErrors": "Price change: {ok} OK, {failed} errors.",
     "listingsWaitForConfirmationIn": "{confirm} listings are waiting for confirmation. In the Steam app open Confirmations and tap “Confirm all” to approve them at once.",
-    "noLoggedInSteamSession": "No logged-in Steam session found.",
     "inTheSteamAppOpen": "In the Steam app open Confirmations and tap “Confirm all”",
     "listingsWaitForConfirmationIn2": "listings are waiting for confirmation in the app, approve them all at once",
     "loadedSellListings": "Loaded {rows} sell listings.",
@@ -1534,7 +1535,6 @@
     "history": "History",
     "deals": "Deals",
     "worthOpening": "Worth opening?",
-    "settings": "Settings",
-    "youDontSeemToBe": "You don't seem to be logged in. Most features need you to be logged in on steamcommunity.com."
+    "settings": "Settings"
   }
 }

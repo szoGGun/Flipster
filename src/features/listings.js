@@ -673,7 +673,7 @@ export async function refresh() {
   try { await load(); } finally { refreshing = false; tick(); }
 }
 async function load() {
-  if (!(await steam.ensureLogin())) { ui.log(L('listings.noLoggedInSteamSession'), 'err'); return; }
+  if (!(await steam.ensureLogin())) { ui.log(steam.loginProblem(), 'err'); return; }
   try {
     const { listings, toConfirm, pending, pendingKnown } = await steam.myListings();
     pend = pendingRows(listings, pending || [], pendingKnown, toConfirm);

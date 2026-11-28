@@ -94,27 +94,38 @@ export async function marketListings(appid, hash, { start = 0, count = 100 } = {
  * classic market page is asked once, it has both, for the account whose cookies the browser sends. true / false.
  */
 let loginCheck = null;
+/** 'in', 'out' (Steam's page says nobody is logged in) or 'unknown' (Steam didn't answer with a page that says) */
+export let loginState = 'unknown';
 export function ensureLogin() {
   const c = ctx();
-  if (c.loggedIn) return Promise.resolve(true);
+  if (c.loggedIn) { loginState = 'in'; return Promise.resolve(true); }
   return (loginCheck ||= (async () => {
-    try {
-      const html = await schedule('page', () => getText(`${ORIGIN}/market/`));
-      const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1];
-      const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1];
-      if (sid && ses) {
-        c.steamId = sid; c.sessionId = ses; c.loggedIn = true;
-        store.set('steamId', sid);
-        const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-        const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
-        if (b >= 0) { c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet); }
-        return true;
-      }
-    } catch { /* offline / rate limited: try again next time */ }
+    // a failed or odd answer (error page, 429, Steam's new page without g_steamID) used to read as "logged out";
+    // now only a page that says so counts, anything else is asked again a few seconds later
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(attempt * 4000);
+      try {
+        const html = await schedule('page', () => getText(`${ORIGIN}/market/`));
+        const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1];
+        const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1] || (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1];
+        if (sid && ses) {
+          c.steamId = sid; c.sessionId = ses; c.loggedIn = true; loginState = 'in';
+          store.set('steamId', sid);
+          const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
+          const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+          if (b >= 0) { c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet); }
+          return true;
+        }
+        if (/g_steamID\s*=\s*false/.test(html)) { loginState = 'out'; break; }
+      } catch { /* offline / rate limited: ask again */ }
+      loginState = 'unknown';
+    }
     loginCheck = null;
     return false;
   })());
 }
+/** the log line for a failed ensureLogin: logged out, or Steam just didn't answer */
+export const loginProblem = () => (loginState === 'out' ? L('steam.notLoggedIn') : L('steam.loginNotChecked'));
 
 export const wallet = () => ctx().wallet;
 /**

@@ -222,6 +222,8 @@
       other: "other"
     },
     steam: {
+      notLoggedIn: "You're not logged in on steamcommunity.com, and most features need that.",
+      loginNotChecked: "Steam didn't answer when I checked your login. Reload the page in a moment.",
       noOrderData: "no order data",
       steamReturnedNoListings: "Steam returned no listings",
       steamGaveNoWalletBalance: "Steam gave no wallet balance (are you logged in?)",
@@ -1471,7 +1473,6 @@
       change: "Change {jobs}",
       priceChangeOkErrors: "Price change: {ok} OK, {failed} errors.",
       listingsWaitForConfirmationIn: "{confirm} listings are waiting for confirmation. In the Steam app open Confirmations and tap \u201CConfirm all\u201D to approve them at once.",
-      noLoggedInSteamSession: "No logged-in Steam session found.",
       inTheSteamAppOpen: "In the Steam app open Confirmations and tap \u201CConfirm all\u201D",
       listingsWaitForConfirmationIn2: "listings are waiting for confirmation in the app, approve them all at once",
       loadedSellListings: "Loaded {rows} sell listings.",
@@ -1720,8 +1721,7 @@
       history: "History",
       deals: "Deals",
       worthOpening: "Worth opening?",
-      settings: "Settings",
-      youDontSeemToBe: "You don't seem to be logged in. Most features need you to be logged in on steamcommunity.com."
+      settings: "Settings"
     }
   };
 
@@ -1773,6 +1773,8 @@
       other: "reszta"
     },
     steam: {
+      notLoggedIn: "Nie jeste\u015B zalogowany na steamcommunity.com, a wi\u0119kszo\u015B\u0107 funkcji tego wymaga.",
+      loginNotChecked: "Steam nie odpowiedzia\u0142, gdy sprawdza\u0142em zalogowanie. Od\u015Bwie\u017C stron\u0119 za chwil\u0119.",
       noOrderData: "brak danych o zleceniach",
       steamReturnedNoListings: "Steam nie zwr\xF3ci\u0142 ofert",
       steamGaveNoWalletBalance: "Steam nie poda\u0142 salda portfela (czy jeste\u015B zalogowany?)",
@@ -3015,7 +3017,6 @@
       change: "Zmie\u0144 {jobs}",
       priceChangeOkErrors: "Zmiana cen: {ok} OK, {failed} b\u0142\u0119d\xF3w.",
       listingsWaitForConfirmationIn: "{confirm} ofert czeka na potwierdzenie, w aplikacji Steam otw\xF3rz Potwierdzenia i kliknij \u201EPotwierd\u017A wszystkie\u201D, \u017Ceby zatwierdzi\u0107 je naraz.",
-      noLoggedInSteamSession: "Nie wykryto zalogowanej sesji Steam.",
       inTheSteamAppOpen: "W aplikacji Steam otw\xF3rz Potwierdzenia i kliknij \u201EPotwierd\u017A wszystkie\u201D",
       listingsWaitForConfirmationIn2: "ofert czeka na potwierdzenie w aplikacji, zatwierd\u017A wszystkie naraz",
       loadedSellListings: "Wczytano {rows} ofert sprzeda\u017Cy.",
@@ -3266,8 +3267,7 @@
       history: "Historia",
       deals: "Okazje",
       worthOpening: "Czy warto otwiera\u0107?",
-      settings: "Ustawienia",
-      youDontSeemToBe: "Nie wykryto zalogowania, wi\u0119kszo\u015B\u0107 funkcji wymaga zalogowania na steamcommunity.com."
+      settings: "Ustawienia"
     }
   };
 
@@ -4061,7 +4061,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "24.11.2026, 22:42:58" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "28.11.2026, 23:22:19" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -4761,7 +4761,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             s.realized += pnl;
             s.matched += take;
             fate(lot.ref).sold += take;
-            realized.push({ hash: tr.hash, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
+            realized.push({ hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
           } else s.unmatchedSells += take;
           lot.qty -= take;
           left -= take;
@@ -5411,34 +5411,48 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return { total: d.total_count || 0, listings: out.sort((x, y) => x.price - y.price) };
   }
   var loginCheck = null;
+  var loginState = "unknown";
   function ensureLogin() {
     const c = ctx();
-    if (c.loggedIn) return Promise.resolve(true);
+    if (c.loggedIn) {
+      loginState = "in";
+      return Promise.resolve(true);
+    }
     return loginCheck ||= (async () => {
-      try {
-        const html = await schedule("page", () => getText(`${ORIGIN}/market/`));
-        const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1];
-        const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1];
-        if (sid && ses) {
-          c.steamId = sid;
-          c.sessionId = ses;
-          c.loggedIn = true;
-          set("steamId", sid);
-          const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-          const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
-          if (b >= 0) {
-            c.wallet.balance = b;
-            c.walletAt = Date.now();
-            set("wallet", c.wallet);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await sleep(attempt * 4e3);
+        try {
+          const html = await schedule("page", () => getText(`${ORIGIN}/market/`));
+          const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1];
+          const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1] || (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1];
+          if (sid && ses) {
+            c.steamId = sid;
+            c.sessionId = ses;
+            c.loggedIn = true;
+            loginState = "in";
+            set("steamId", sid);
+            const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
+            const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+            if (b >= 0) {
+              c.wallet.balance = b;
+              c.walletAt = Date.now();
+              set("wallet", c.wallet);
+            }
+            return true;
           }
-          return true;
+          if (/g_steamID\s*=\s*false/.test(html)) {
+            loginState = "out";
+            break;
+          }
+        } catch {
         }
-      } catch {
+        loginState = "unknown";
       }
       loginCheck = null;
       return false;
     })();
   }
+  var loginProblem = () => loginState === "out" ? L("steam.notLoggedIn") : L("steam.loginNotChecked");
   var wallet = () => ctx().wallet;
   async function refreshWallet(maxAgeMs = 6e4) {
     const c = ctx();
@@ -10292,9 +10306,10 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     }
     el2.querySelector("#h-tbl thead").innerHTML = `<tr><th data-sort="t">${L("history.date")}</th><th data-sort="name">${L("history.item")}</th><th data-sort="type">${L("history.type")}</th>
     <th data-sort="price">${L("history.buySellPrice")}</th><th data-sort="today">${L("history.priceToday")}</th><th data-sort="pnl">${L("history.profitLoss")}</th></tr>`;
+    const saleKey = (t) => t.key || `${t.hash}|${t.t}`;
     const pnlOf = /* @__PURE__ */ new Map();
     for (const r of res.realized) {
-      const k = r.hash + "|" + r.t;
+      const k = r.sale;
       const x = pnlOf.get(k) || { pnl: 0, qty: 0, cost: 0 };
       x.pnl += r.pnl;
       x.qty += r.qty;
@@ -10313,7 +10328,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       const used = /* @__PURE__ */ new Map();
       for (const t of all3.filter((x) => x.type === "sell").sort((a, b) => a.t - b.t)) {
         const k = t.hash + "|" + t.t;
-        if (pnlOf.has(k) || dropTx.has(k)) continue;
+        if (pnlOf.has(saleKey(t)) || dropTx.has(k)) continue;
         const list2 = acq.get(t.hash) || [], i = used.get(t.hash) || 0;
         if (i < list2.length && list2[i].t <= t.t) {
           srcOfSale.set(k, list2[i]);
@@ -10355,7 +10370,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     };
     const tx2 = all3.filter((t) => t.t >= since && t.t <= until).map((t) => {
       const k = t.hash + "|" + t.t;
-      const m = t.type === "sell" ? pnlOf.get(k) : null;
+      const m = t.type === "sell" ? pnlOf.get(saleKey(t)) : null;
       const drop = t.type === "sell" ? dropTx.get(k) : null;
       const q = t.amount || 1;
       let pnl = null;
@@ -12011,7 +12026,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   async function load4() {
     if (!await ensureLogin()) {
-      log(L("listings.noLoggedInSteamSession"), "err");
+      log(loginProblem(), "err");
       return;
     }
     try {
@@ -12899,6 +12914,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     syncMax();
   }
   var show6 = () => {
+    syncMax();
   };
   function setView(v) {
     view2 = v;
@@ -14532,7 +14548,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     bus.on("ratelimit", (lane, ms) => log(`Steam ogranicza zapytania (${lane}), czekam ${Math.round(ms / 1e3)} s\u2026`, "warn"));
     ensureLogin().then((ok) => {
-      if (!ok) log(L("main.youDontSeemToBe"), "warn");
+      if (!ok) log(loginProblem(), "warn");
     });
     const refreshFab = () => {
       const on = (settings.autoRelist || settings.autoBuy) && isLeader();
@@ -14556,5 +14572,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "24.11.2026, 22:42:58" : "?");
+  console.info("[Flipster] build", true ? "28.11.2026, 23:22:19" : "?");
 })();

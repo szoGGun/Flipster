@@ -45,6 +45,8 @@
     "other": "reszta"
   },
   "steam": {
+    "notLoggedIn": "Nie jesteś zalogowany na steamcommunity.com, a większość funkcji tego wymaga.",
+    "loginNotChecked": "Steam nie odpowiedział, gdy sprawdzałem zalogowanie. Odśwież stronę za chwilę.",
     "noOrderData": "brak danych o zleceniach",
     "steamReturnedNoListings": "Steam nie zwrócił ofert",
     "steamGaveNoWalletBalance": "Steam nie podał salda portfela (czy jesteś zalogowany?)",
@@ -1287,7 +1289,6 @@
     "change": "Zmień {jobs}",
     "priceChangeOkErrors": "Zmiana cen: {ok} OK, {failed} błędów.",
     "listingsWaitForConfirmationIn": "{confirm} ofert czeka na potwierdzenie, w aplikacji Steam otwórz Potwierdzenia i kliknij „Potwierdź wszystkie”, żeby zatwierdzić je naraz.",
-    "noLoggedInSteamSession": "Nie wykryto zalogowanej sesji Steam.",
     "inTheSteamAppOpen": "W aplikacji Steam otwórz Potwierdzenia i kliknij „Potwierdź wszystkie”",
     "listingsWaitForConfirmationIn2": "ofert czeka na potwierdzenie w aplikacji, zatwierdź wszystkie naraz",
     "loadedSellListings": "Wczytano {rows} ofert sprzedaży.",
@@ -1538,7 +1539,6 @@
     "history": "Historia",
     "deals": "Okazje",
     "worthOpening": "Czy warto otwierać?",
-    "settings": "Ustawienia",
-    "youDontSeemToBe": "Nie wykryto zalogowania, większość funkcji wymaga zalogowania na steamcommunity.com."
+    "settings": "Ustawienia"
   }
 }

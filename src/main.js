@@ -59,7 +59,7 @@ function main() {
 
   steam.bus.on('ratelimit', (lane, ms) => ui.log(`Steam ogranicza zapytania (${lane}), czekam ${Math.round(ms / 1000)} s…`, 'warn'));
 
-  steam.ensureLogin().then((ok) => { if (!ok) ui.log(L('main.youDontSeemToBe'), 'warn'); });
+  steam.ensureLogin().then((ok) => { if (!ok) ui.log(steam.loginProblem(), 'warn'); });
 
   const refreshFab = () => {
     const on = (settings.autoRelist || settings.autoBuy) && isLeader();
