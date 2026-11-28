@@ -4061,7 +4061,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "28.11.2026, 23:22:22" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 00:09:32" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5410,6 +5410,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
     return { total: d.total_count || 0, listings: out.sort((x, y) => x.price - y.price) };
   }
+  function steamIdFromAccount(html) {
+    const acc = html.match(/CurrentUserWalletDetails\\*",(\d{1,10})\]/)?.[1];
+    return acc && +acc > 0 ? String(BigInt("76561197960265728") + BigInt(acc)) : null;
+  }
   var loginCheck = null;
   var loginState = "unknown";
   function ensureLogin() {
@@ -5423,7 +5427,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         if (attempt) await sleep(attempt * 4e3);
         try {
           const html = await schedule("page", () => getText(`${ORIGIN}/market/`));
-          const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1];
+          const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1] || steamIdFromAccount(html);
           const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1] || (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1];
           if (sid && ses) {
             c.steamId = sid;
@@ -5431,8 +5435,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             c.loggedIn = true;
             loginState = "in";
             set("steamId", sid);
-            const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-            const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+            const b = balanceIn(html);
             if (b >= 0) {
               c.wallet.balance = b;
               c.walletAt = Date.now();
@@ -5453,13 +5456,18 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     })();
   }
   var loginProblem = () => loginState === "out" ? L("steam.notLoggedIn") : L("steam.loginNotChecked");
+  function balanceIn(html) {
+    const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
+    if (m) return parseInt(JSON.parse(m[1]).wallet_balance, 10);
+    const r = html.match(/\\?"has_wallet\\?":true,[^{}]*?\\?"balance\\?":\\?"(\d+)\\?"/);
+    return r ? parseInt(r[1], 10) : NaN;
+  }
   var wallet = () => ctx().wallet;
   async function refreshWallet(maxAgeMs = 6e4) {
     const c = ctx();
     if (Date.now() - c.walletAt < maxAgeMs) return c.wallet;
     const html = await schedule("page", () => getText(`${ORIGIN}/market/`));
-    const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-    const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+    const b = balanceIn(html);
     if (!(b >= 0)) throw new Error(L("steam.steamGaveNoWalletBalance"));
     c.wallet.balance = b;
     c.walletAt = Date.now();
@@ -14293,7 +14301,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const tg = (k) => `<label class="tgl"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span class="tr"></span></label>`;
     const row = (t, d, ctl = "") => `<div class="set-row"><div class="txt"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ""}</div>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>`;
     const famous = starterSummary().join("\n") + "\n\n" + L("settings.sources") + ": csdb.gg, csgoskins.gg, skinscanner.gg";
-    const lanes2 = Object.entries(laneStats()).map(([k, v]) => `${{ hist: L("settings.pricesOrders"), price: L("settings.volume"), inv: L("settings.inventory"), market: L("settings.listingsHistory"), page: L("settings.pages"), search: L("settings.search"), quote: L("settings.quickPrices") }[k] || k} ${L("settings.every")} ${(v / 1e3).toFixed(1).replace(".", ",")} s`).join(" \xB7 ");
+    const lanes2 = () => Object.entries(laneStats()).map(([k, v]) => `${{ hist: L("settings.pricesOrders"), price: L("settings.volume"), inv: L("settings.inventory"), market: L("settings.listingsHistory"), page: L("settings.pages"), search: L("settings.search"), quote: L("settings.quickPrices") }[k] || k} ${L("settings.every")} ${(v / 1e3).toFixed(1).replace(".", ",")} s`).join(" \xB7 ");
     root2.innerHTML = `
     <style>
       #stt .set{padding:12px 14px 24px;display:flex;flex-direction:column;gap:12px}
@@ -14380,7 +14388,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     )}
       ${row(
       L("settings.steamRequestPace"),
-      L("settings.flipsterSlowsDownByItself") + `<span class="dbg"> ${L("settings.now")} ${lanes2}.</span>`,
+      L("settings.flipsterSlowsDownByItself") + `<span class="dbg"> ${L("settings.now")} <span id="st-lanes">${lanes2()}</span>.</span>`,
       `<button class="b" data-a="resetlanes">${L("settings.startOver")}</button>`
     )}
       ${row(L("settings.rememberedPrices"), L("settings.removesSavedPricesAndMarket"), `<button class="b" data-a="clearprices">${L("settings.clear")}</button>`)}
@@ -14454,6 +14462,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
       if (a === "resetlanes") {
         del("lanes");
+        root2.querySelector("#st-lanes").textContent = lanes2();
         log(L("settings.requestPaceResetTheScript"), "ok");
       }
       if (a === "clearprices") {
@@ -14572,5 +14581,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "28.11.2026, 23:22:22" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 00:09:32" : "?");
 })();

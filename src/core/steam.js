@@ -93,6 +93,14 @@ export async function marketListings(appid, hash, { start = 0, count = 100 } = {
  * Logged in? On pages that don't say (Steam's new item pages carry neither g_steamID nor a readable session id) the
  * classic market page is asked once, it has both, for the account whose cookies the browser sends. true / false.
  */
+/**
+ * The new React market page has no g_steamID, but it prefetches the logged-in user's wallet under the query key
+ * ["CurrentUserWalletDetails", <account id>]; SteamID64 = 76561197960265728 + account id. Null when it isn't there.
+ */
+export function steamIdFromAccount(html) {
+  const acc = html.match(/CurrentUserWalletDetails\\*",(\d{1,10})\]/)?.[1];
+  return acc && +acc > 0 ? String(BigInt('76561197960265728') + BigInt(acc)) : null;
+}
 let loginCheck = null;
 /** 'in', 'out' (Steam's page says nobody is logged in) or 'unknown' (Steam didn't answer with a page that says) */
 export let loginState = 'unknown';
@@ -106,13 +114,12 @@ export function ensureLogin() {
       if (attempt) await sleep(attempt * 4000);
       try {
         const html = await schedule('page', () => getText(`${ORIGIN}/market/`));
-        const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1];
+        const sid = html.match(/g_steamID\s*=\s*"(\d{17})"/)?.[1] || html.match(/data-userinfo="[^"]*?steamid&quot;:&quot;(\d{17})/)?.[1] || steamIdFromAccount(html);
         const ses = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1] || (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1];
         if (sid && ses) {
           c.steamId = sid; c.sessionId = ses; c.loggedIn = true; loginState = 'in';
           store.set('steamId', sid);
-          const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-          const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+          const b = balanceIn(html);
           if (b >= 0) { c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet); }
           return true;
         }
@@ -127,6 +134,16 @@ export function ensureLogin() {
 /** the log line for a failed ensureLogin: logged out, or Steam just didn't answer */
 export const loginProblem = () => (loginState === 'out' ? L('steam.notLoggedIn') : L('steam.loginNotChecked'));
 
+/**
+ * The wallet balance (in cents) from a fetched Steam page: the classic g_rgWalletInfo, else the new React market page,
+ * which carries it in its prefetched query data (CurrentUserWalletDetails, JSON escaped inside a string). NaN if neither.
+ */
+export function balanceIn(html) {
+  const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
+  if (m) return parseInt(JSON.parse(m[1]).wallet_balance, 10);
+  const r = html.match(/\\?"has_wallet\\?":true,[^{}]*?\\?"balance\\?":\\?"(\d+)\\?"/);
+  return r ? parseInt(r[1], 10) : NaN;
+}
 export const wallet = () => ctx().wallet;
 /**
  * The balance read in ctx() is from the moment the page loaded, and pages without the market scripts carry none (then
@@ -137,8 +154,7 @@ export async function refreshWallet(maxAgeMs = 60000) {
   const c = ctx();
   if (Date.now() - c.walletAt < maxAgeMs) return c.wallet;
   const html = await schedule('page', () => getText(`${ORIGIN}/market/`));
-  const m = html.match(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
-  const b = m ? parseInt(JSON.parse(m[1]).wallet_balance, 10) : NaN;
+  const b = balanceIn(html);
   if (!(b >= 0)) throw new Error(L('steam.steamGaveNoWalletBalance'));
   c.wallet.balance = b;
   c.walletAt = Date.now();
