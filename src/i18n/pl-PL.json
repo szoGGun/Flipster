@@ -1536,6 +1536,10 @@
     "settings": "Ustawienia"
   },
   "stickerhunt": {
+    "doneShort": "gotowe, wszystko wycenione",
+    "doneMsg": "Wyszukiwarka naklejek skończyła: {n} ofert sprawdzonych i wycenionych, najniższa dopłata do wartości naklejek {best}.",
+    "doneTitle": "Naklejki wycenione",
+    "waitingForSteam": "Steam chwilowo nie odpowiada, pytam ponownie za {secs} s…",
     "noAnswer": "Wyszukiwarka naklejek: Steam przestał odpowiadać na szukanie ofert, kliknij Wznów, żeby szukać dalej.",
     "kind": "Rodzaj",
     "sticker": "Naklejka",

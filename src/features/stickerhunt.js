@@ -8,7 +8,7 @@ import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import { token } from '../core/jobs.js';
-import { parsePrice, toInput, esc, pct, matchSearch } from '../core/util.js';
+import { parsePrice, toInput, esc, pct, matchSearch, sleep } from '../core/util.js';
 import * as casedb from './casedb.js';
 import { L } from '../core/i18n.js';
 
@@ -23,11 +23,13 @@ const CHUNK = 20; // names per listing search: a collection is asked in a few pa
 const NO_SOUVENIR = ['normal', 'strange', 'unusual', 'unusual_strange']; // souvenirs carry their tournament's stickers anyway
 const BOOK_AGE = 15 * 60000;
 const PER_PAGE = 50; // table rows per page
+const SILENT_WAIT = [15, 30, 60]; // s, pauses before asking again when Steam answers without data (after its own 3 quick retries)
 
 let el, onBusy = () => {}, task = null;
 let names = [], chunks = [], rows = [], books = new Map(), left = 0;
 const sort = ui.sorter('share', 1); // the smallest extra for the stickers' value first
 let page = 0;
+let done = false; // the whole search walked and every offer priced
 
 export const cancel = () => task?.cancel();
 
@@ -141,7 +143,7 @@ async function search() {
   store.set('stickerHunt', f);
   task?.cancel();
   const tk = (task = token());
-  names = []; chunks = []; rows = []; left = 0; books = new Map(); page = 0;
+  names = []; chunks = []; rows = []; left = 0; books = new Map(); page = 0; done = false;
   render();
   onBusy(true);
   try {
@@ -173,8 +175,16 @@ async function more(tk = task) {
   try {
     const seen = new Set(rows.map((r) => r.id));
     for (const c of chunks) while (c.more && !tk.cancelled) {
-      const d = await steam.searchDescriptions({ ...c.qp, start: c.at });
-      // Steam stayed silent even after asking again: not the end of the list, stopped where it is ("Wznów" goes on)
+      const ask = () => steam.searchDescriptions({ ...c.qp, start: c.at });
+      let d = await ask();
+      // Steam stays silent for a while now and then: longer pauses (the countdown in the info line), then on by itself
+      for (const secs of SILENT_WAIT) {
+        if (d || tk.cancelled) break;
+        for (let s = secs; s > 0 && !tk.cancelled; s--) { info(L('stickerhunt.waitingForSteam', { secs: s })); await sleep(1000); }
+        if (!tk.cancelled) d = await ask();
+      }
+      if (tk.cancelled) break;
+      // silent even after that: not the end of the list, stopped where it is ("Wznów" goes on)
       if (!d) { ui.log(L('stickerhunt.noAnswer'), 'warn'); tk.cancel(); break; }
       const ls = d?.listings || [];
       c.total = d?.total_count ?? c.total ?? 0;
@@ -184,11 +194,29 @@ async function more(tk = task) {
       render();
     }
     await valueAll(tk);
+    if (!tk.cancelled && !left && !chunks.some((c) => c.more)) { done = true; announce(); }
   } catch (e) {
     ui.log(L('stickerhunt.error', { e: e.message }), 'err');
   } finally {
     if (task === tk) onBusy(false);
     render();
+  }
+}
+
+/**
+ * The end of a long search is hard to see among the pages: a dialog with what was found, a line in the log, and a ✔
+ * in the browser tab's title while you're on another tab (gone when you come back)
+ */
+function announce() {
+  const shares = rows.map((r) => figures(r).share).filter((x) => x != null);
+  const best = shares.length ? Math.min(...shares) : null;
+  const msg = L('stickerhunt.doneMsg', { n: rows.length, best: best != null ? pct(best, 0) : '-' });
+  ui.log(msg, 'ok');
+  ui.ask(L('stickerhunt.doneTitle'), esc(msg), { ok: 'OK', cancel: null });
+  if (document.hidden) {
+    const title = document.title;
+    document.title = `✔ ${L('stickerhunt.doneTitle')}`;
+    document.addEventListener('visibilitychange', () => { document.title = title; }, { once: true });
   }
 }
 
@@ -240,6 +268,7 @@ function render() {
     const parts = [L('stickerhunt.shown', { shown: rows.length, total }), L('stickerhunt.namesCount', { n: names.length })];
     if (all.length > shown.length) parts.push(L('stickerhunt.hiddenByLimit', { n: all.length - shown.length }));
     if (left) parts.push(L('stickerhunt.pricing', { left }));
+    if (done) parts.push(`✔ ${L('stickerhunt.doneShort')}`);
     info(parts.join(' · '));
   }
   if (!rows.length) { pager(1, 0); box.innerHTML = chunks.length && !chunks.some((c) => c.more) ? `<div class="empty">${L('stickerhunt.none')}</div>` : ''; return; }

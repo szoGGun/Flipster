@@ -1718,6 +1718,10 @@
       settings: "Settings"
     },
     stickerhunt: {
+      doneShort: "done, everything priced",
+      doneMsg: "Sticker finder is done: {n} offers checked and priced, the lowest extra over the stickers' value {best}.",
+      doneTitle: "Stickers priced",
+      waitingForSteam: "Steam isn't answering for now, asking again in {secs} s\u2026",
       noAnswer: "Sticker finder: Steam stopped answering the listing search, click Resume to go on.",
       kind: "Kind",
       sticker: "Sticker",
@@ -3300,6 +3304,10 @@
       settings: "Ustawienia"
     },
     stickerhunt: {
+      doneShort: "gotowe, wszystko wycenione",
+      doneMsg: "Wyszukiwarka naklejek sko\u0144czy\u0142a: {n} ofert sprawdzonych i wycenionych, najni\u017Csza dop\u0142ata do warto\u015Bci naklejek {best}.",
+      doneTitle: "Naklejki wycenione",
+      waitingForSteam: "Steam chwilowo nie odpowiada, pytam ponownie za {secs} s\u2026",
       noAnswer: "Wyszukiwarka naklejek: Steam przesta\u0142 odpowiada\u0107 na szukanie ofert, kliknij Wzn\xF3w, \u017Ceby szuka\u0107 dalej.",
       kind: "Rodzaj",
       sticker: "Naklejka",
@@ -3388,10 +3396,10 @@
     } catch {
       audio = mute = null;
     }
-    let done = false;
+    let done2 = false;
     return () => {
-      if (done) return;
-      done = true;
+      if (done2) return;
+      done2 = true;
       if (--holders > 0 || !audio) return;
       const a = audio;
       audio = mute = null;
@@ -5001,7 +5009,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:58:13" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 02:04:55" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5215,8 +5223,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     root.classList.toggle("nolog", !settings.showLog);
     if (settings.showLog) status("logerr", null);
   }
-  function progress(done, total) {
-    progEl.style.width = total ? `${Math.min(100, done / total * 100)}%` : "0";
+  function progress(done2, total) {
+    progEl.style.width = total ? `${Math.min(100, done2 / total * 100)}%` : "0";
   }
   var statusItems = /* @__PURE__ */ new Map();
   function status(key, html) {
@@ -6313,7 +6321,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       seen.add(k);
       return force || !hasLowest(appid, hash, maxAgeMin) || !priceOnly && !cached2(appid, hash)?.ask;
     });
-    let done = 0, queue = todo;
+    let done2 = 0, queue = todo;
     const steamItems = todo.filter((x) => String(x.appid) === "753");
     if (steamItems.length >= 4) {
       const quotes = await steamItemQuotes(steamItems.map((x) => x.hash), isCancelled);
@@ -6324,7 +6332,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         const c = cached2(appid, hash);
         const same = priceOnly || savedAskGood(c, q, now, maxBook);
         cache.set(appid + "|" + hash, { median: null, volume: null, at: 0, ...c, lowest: q.low, lowAt: now });
-        onEach?.(hash, q.low, null, same ? ++done : done, todo.length);
+        onEach?.(hash, q.low, null, same ? ++done2 : done2, todo.length);
         return !same;
       });
     }
@@ -6332,13 +6340,13 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (isCancelled?.()) break;
       try {
         const h = await hist(appid, hash, force ? 0 : 6e4);
-        onEach?.(hash, h.lowestSell, null, ++done, todo.length);
+        onEach?.(hash, h.lowestSell, null, ++done2, todo.length);
       } catch (e) {
         if (e.status === 400 || e.status === 404 || e.code === "noOrders") {
           const old = cached2(appid, hash);
           cache.set(appid + "|" + hash, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] });
         }
-        onEach?.(hash, null, e, ++done, todo.length);
+        onEach?.(hash, null, e, ++done2, todo.length);
         if (e.status === 429) break;
       }
     }
@@ -7165,10 +7173,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     save(fresh3, saved.events, { tail, complete: reachedEnd || complete, done: true }, app2);
     return fresh3.length;
   }
-  function save(fresh3, old, { tail, complete, done = false }, app2 = 730) {
+  function save(fresh3, old, { tail, complete, done: done2 = false }, app2 = 730) {
     const seen = /* @__PURE__ */ new Set();
     const events = [...fresh3, ...old].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
-    const v = { events, tail: complete ? null : tail, complete: !!complete, syncedAt: done ? Date.now() : data(app2).syncedAt || Date.now() };
+    const v = { events, tail: complete ? null : tail, complete: !!complete, syncedAt: done2 ? Date.now() : data(app2).syncedAt || Date.now() };
     set(keyOf(app2), v);
     mems.set(app2, { v, at: Date.now() });
   }
@@ -7992,7 +8000,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ${r?.super ? `<div style="margin:6px 0;padding:6px 8px;border:1px solid #ff6b6b;border-radius:5px;background:rgba(255,107,107,.08)">\u2757 ${L("inventory.atMost1In1000", { super: r.super === "low" ? L("inventory.exceptionallyLowFloat") : L("inventory.exceptionallyHighWorstFloat"), super2: r.super === "low" ? L("inventory.lower") : L("inventory.higher"), super3: r.super === "low" ? L("inventory.suchAnItemCanBe") : L("inventory.theWorstFloatsHaveCollectors") })}</div>` : ""}
     <div class="sub" style="margin:4px 0">${L("inventory.youCanCheckThePlace")} <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> \xB7 <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> \xB7 CSFloat, ${L("inventory.theyOpenInANew")}</div>
     ${r ? L("inventory.inForThisSkinOnly", { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), lower: shareTxt(r.lower), lower2: shareTxt(1 - r.lower), best: r.best.toFixed(3) }) : `<span class="sub">${L("inventory.iDontKnowTheFloat")}</span>`}`;
-    const done = box2(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L("inventory.downloadingListingsFromTheMarket")}</div>`);
+    const done2 = box2(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L("inventory.downloadingListingsFromTheMarket")}</div>`);
     const out = () => root2().querySelector("#fc-mk");
     const root2 = () => document.querySelector("#fc-body") || document.createElement("div");
     try {
@@ -8016,7 +8024,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     } catch (e) {
       if (out().isConnected) out().innerHTML = `<span class="err">${esc(e.message)}</span>`;
     }
-    await done;
+    await done2;
   }
 
   // src/features/sellplans.js
@@ -8875,11 +8883,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const n = await lowestPrices(list2, {
       force,
       isCancelled: () => tk.cancelled,
-      onEach: (hash, low, err, done, total) => {
-        pricing = { done, total };
+      onEach: (hash, low, err, done2, total) => {
+        pricing = { done: done2, total };
         if (err && err.status !== 429) console.warn("[Flipster]", hash, err.message);
         if (err?.status === 429) log(L("inventory.steamIsLimitingRequestsValuation"), "warn");
-        if (Date.now() - lastRender > 1500 || done === total) {
+        if (Date.now() - lastRender > 1500 || done2 === total) {
           lastRender = Date.now();
           render();
           updateBadges();
@@ -10996,17 +11004,17 @@ ${L("history.value")}: ${how}` };
     const since = period ? Date.now() - period * 864e5 : 0;
     const { rows: allRows, waiting } = cases();
     const rows4 = allRows.filter((r) => r.e.t >= since);
-    const done = rows4.filter((r) => r.profit != null);
+    const done2 = rows4.filter((r) => r.profit != null);
     const spent = rows4.reduce((s, r) => s + r.cost, 0);
     const value = rows4.reduce((s, r) => s + (r.unknownPaid ? 0 : r.value), 0);
     const spentTerm = rows4.reduce((s, r) => s + (r.terminal ? r.cost : 0), 0);
     const spentT = rows4.reduce((s, r) => s + (r.unknownPaid ? r.cost : 0), 0);
     const best = [...rows4].sort((a, b) => b.value - a.value)[0];
-    const plus = done.filter((r) => r.profit > 0).length;
+    const plus = done2.filter((r) => r.profit > 0).length;
     el2.querySelector("#cs-h .cnt").textContent = `(${rows4.length})`;
     el2.querySelector("#cs-info").textContent = (period ? L("history.periodLastDaysChangeIt", { period }) : "") + (waiting ? L("history.estimatingPrices", { waiting }) : "") + (syncedAt() ? L("history.dataFromTheInventoryHistory") : L("history.syncTheInventoryHistoryThe")) + (syncedAt2() ? L("history.purchaseHistoryCs2Purchases", { isCS: all2().filter(isCS).length }) : "");
     el2.querySelector("#cs-cards").innerHTML = rows4.length ? `
-    <div class="card"><div class="k">${L("history.openings")}</div><div class="v">${rows4.length}</div><div class="sub">${done.length ? L("history.inProfit", { plus, done: done.length }) : L("history.workingOutTheResult")}</div></div>
+    <div class="card"><div class="k">${L("history.openings")}</div><div class="v">${rows4.length}</div><div class="sub">${done2.length ? L("history.inProfit", { plus, done: done2.length }) : L("history.workingOutTheResult")}</div></div>
     <div class="card"><div class="k">${L("history.openingCost")}</div><div class="v">${fmt(spent)}</div><div class="sub" title="${esc(`${L("history.casesAndKeys")}: ${fmt(spent - spentTerm)}
 ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTerm ? L("history.casesTerminals", { spent: fmt(spent - spentTerm), spentTerm: fmt(spentTerm) }) : L("history.casesKeys")}</div></div>
     <div class="card"><div class="k">${L("history.dropValue")}</div><div class="v">${fmt(value)}</div><div class="sub">${L("history.afterTheFee")}</div></div>
@@ -12099,7 +12107,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     };
     const groups2 = /* @__PURE__ */ new Map();
     if (settings.listGroup) for (const r of rows) (groups2.get(groupKey(r)) || groups2.set(groupKey(r), []).get(groupKey(r))).push(r);
-    const done = /* @__PURE__ */ new Set();
+    const done2 = /* @__PURE__ */ new Set();
     for (const r of sorted) {
       const g = !r.pending && groups2.get(groupKey(r));
       if (!g || g.length < 2) {
@@ -12107,8 +12115,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         continue;
       }
       const k = groupKey(r);
-      if (done.has(k)) continue;
-      done.add(k);
+      if (done2.has(k)) continue;
+      done2.add(k);
       const list2 = sorted.filter((x) => !x.pending && groupKey(x) === k);
       blocks.push({ key: "g|" + k, html: groupRow(k, list2) });
       units.push({ key: "g|" + k, ids: list2.map((x) => x.listingid) });
@@ -12894,6 +12902,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var NO_SOUVENIR = ["normal", "strange", "unusual", "unusual_strange"];
   var BOOK_AGE = 15 * 6e4;
   var PER_PAGE2 = 50;
+  var SILENT_WAIT = [15, 30, 60];
   var el5;
   var onBusy = () => {
   };
@@ -12905,6 +12914,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var left = 0;
   var sort3 = sorter("share", 1);
   var page = 0;
+  var done = false;
   var cancel = () => task5?.cancel();
   function mount5(root2, { busy: busy2 } = {}) {
     el5 = root2;
@@ -13040,6 +13050,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     left = 0;
     books = /* @__PURE__ */ new Map();
     page = 0;
+    done = false;
     render5();
     onBusy(true);
     try {
@@ -13072,7 +13083,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     try {
       const seen = new Set(rows3.map((r) => r.id));
       for (const c of chunks) while (c.more && !tk.cancelled) {
-        const d = await searchDescriptions({ ...c.qp, start: c.at });
+        const ask2 = () => searchDescriptions({ ...c.qp, start: c.at });
+        let d = await ask2();
+        for (const secs of SILENT_WAIT) {
+          if (d || tk.cancelled) break;
+          for (let s = secs; s > 0 && !tk.cancelled; s--) {
+            info2(L("stickerhunt.waitingForSteam", { secs: s }));
+            await sleep(1e3);
+          }
+          if (!tk.cancelled) d = await ask2();
+        }
+        if (tk.cancelled) break;
         if (!d) {
           log(L("stickerhunt.noAnswer"), "warn");
           tk.cancel();
@@ -13092,11 +13113,29 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         render5();
       }
       await valueAll(tk);
+      if (!tk.cancelled && !left && !chunks.some((c) => c.more)) {
+        done = true;
+        announce();
+      }
     } catch (e) {
       log(L("stickerhunt.error", { e: e.message }), "err");
     } finally {
       if (task5 === tk) onBusy(false);
       render5();
+    }
+  }
+  function announce() {
+    const shares = rows3.map((r) => figures(r).share).filter((x) => x != null);
+    const best = shares.length ? Math.min(...shares) : null;
+    const msg = L("stickerhunt.doneMsg", { n: rows3.length, best: best != null ? pct(best, 0) : "-" });
+    log(msg, "ok");
+    ask(L("stickerhunt.doneTitle"), esc(msg), { ok: "OK", cancel: null });
+    if (document.hidden) {
+      const title = document.title;
+      document.title = `\u2714 ${L("stickerhunt.doneTitle")}`;
+      document.addEventListener("visibilitychange", () => {
+        document.title = title;
+      }, { once: true });
     }
   }
   async function valueAll(tk) {
@@ -13145,6 +13184,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const parts = [L("stickerhunt.shown", { shown: rows3.length, total }), L("stickerhunt.namesCount", { n: names.length })];
       if (all3.length > shown3.length) parts.push(L("stickerhunt.hiddenByLimit", { n: all3.length - shown3.length }));
       if (left) parts.push(L("stickerhunt.pricing", { left }));
+      if (done) parts.push(`\u2714 ${L("stickerhunt.doneShort")}`);
       info2(parts.join(" \xB7 "));
     }
     if (!rows3.length) {
@@ -14608,18 +14648,18 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const k = keyCost();
     const kind2 = kindSel();
     const rows4 = list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100)).map((c) => ({ c, r: cache3.get(c.hash) }));
-    const done = rows4.filter((x) => x.r);
-    el7.querySelector("#k-info").textContent = task7 ? el7.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done.length, rows: rows4.length, price: fmt(k.price), src: k.src, done2: done.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
-    const leastZl = [...done].sort((a, b) => resOf(b.r) - resOf(a.r))[0];
-    const leastPct = [...done].sort((a, b) => b.r.ev / costOf2(b.r) - a.r.ev / costOf2(a.r))[0];
-    const safest = [...done].sort((a, b) => pOkOf(b.r) - pOkOf(a.r))[0];
+    const done2 = rows4.filter((x) => x.r);
+    el7.querySelector("#k-info").textContent = task7 ? el7.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done2.length, rows: rows4.length, price: fmt(k.price), src: k.src, done2: done2.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done2.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
+    const leastZl = [...done2].sort((a, b) => resOf(b.r) - resOf(a.r))[0];
+    const leastPct = [...done2].sort((a, b) => b.r.ev / costOf2(b.r) - a.r.ev / costOf2(a.r))[0];
+    const safest = [...done2].sort((a, b) => pOkOf(b.r) - pOkOf(a.r))[0];
     const lossVal = (r) => {
       const v = resOf(r);
       return `${v >= 0 ? "+" : "\u2212"}${fmt(Math.round(Math.abs(v)))}`;
     };
     const lossCls = (r) => resOf(r) >= 0 ? "pos" : "neg";
     const nameLine = (x) => `<div style="color:#fff;font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.c.name)}">${esc(x.c.name)}</div>`;
-    el7.querySelector("#k-cards").innerHTML = done.length ? `
+    el7.querySelector("#k-cards").innerHTML = done2.length ? `
     <div class="card" style="border-color:var(--acc);grid-column:span 2" title="${L("cases.whatOneOpeningOfThis")}"><div class="k">${L("cases.smallestLossPerOpening")}</div><div class="v ${lossCls(leastZl.r)}" style="font-size:26px;font-weight:700">${lossVal(leastZl.r)}</div>${nameLine(leastZl)}<div class="sub">${L("cases.openingCost2")} ${fmt(costOf2(leastZl.r))} \xB7 ${L("cases.returnsOnAverage")} ${pct(leastZl.r.ev / costOf2(leastZl.r), 0)}</div></div>
     <div class="card" title="${L("cases.thisCaseReturnsTheBiggest")}"><div class="k">${L("cases.returnsTheMost")}</div><div class="v">${pct(leastPct.r.ev / costOf2(leastPct.r), 0)}</div>${nameLine(leastPct)}<div class="sub"><span class="${lossCls(leastPct.r)}">${lossVal(leastPct.r)}</span> ${L("cases.perOpeningCost")} ${fmt(costOf2(leastPct.r))}</div></div>
     <div class="card" title="${L("cases.howOftenADropIs")}"><div class="k">${L("cases.bestChanceToBreakEven")}</div><div class="v">${pct(pOkOf(safest.r), 1)}</div>${nameLine(safest)}<div class="sub">${L("cases.ofOpeningsGiveADrop")} \u2265 ${fmt(costOf2(safest.r))}</div></div>` : "";
@@ -15023,5 +15063,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 01:58:13" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 02:04:55" : "?");
 })();

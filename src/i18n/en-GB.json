@@ -1532,6 +1532,10 @@
     "settings": "Settings"
   },
   "stickerhunt": {
+    "doneShort": "done, everything priced",
+    "doneMsg": "Sticker finder is done: {n} offers checked and priced, the lowest extra over the stickers' value {best}.",
+    "doneTitle": "Stickers priced",
+    "waitingForSteam": "Steam isn't answering for now, asking again in {secs} s…",
     "noAnswer": "Sticker finder: Steam stopped answering the listing search, click Resume to go on.",
     "kind": "Kind",
     "sticker": "Sticker",
