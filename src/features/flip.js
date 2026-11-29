@@ -19,10 +19,19 @@ const watch = store.bucket('watchlist'); // hash -> {appid, added}
 const hidden = store.bucket('flipHidden'); // hash -> {at, appid}
 const itemMeta = store.bucket('itemMeta'); // hash -> {name, icon, color, appid}, shared with Historia
 let showHidden = false;
-let el;
-let task;
+let el; // "Okazje": the market scanner and the sticker finder
+let itemEl; // "Przedmiot": the item analysis and the watchlist
+let task; // the one running job of both tabs (a scan, a watchlist check, an export): Stop in either ends it
+/** an element of either tab (their ids don't repeat) */
+const $ = (sel) => itemEl?.querySelector(sel) || el?.querySelector(sel) || null;
+const $$ = (sel) => [itemEl, el].flatMap((r) => (r ? [...r.querySelectorAll(sel)] : []));
+const setStop = (on) => $$('[data-a="stop"]').forEach((b) => (b.hidden = !on));
+// the rows of the last half hour come back after a reload once, whichever of the two tabs is built first
+let rowsRestored = false;
+const restoreRows = () => { if (!rowsRestored) { rowsRestored = true; loadRows(); } };
 let results = new Map(); // hash -> metrics row (watchlist + scanner)
-let view = 'analyze';
+let itemView = 'analyze'; // analyze | watch
+const ITEM_VIEWS = ['analyze', 'watch'];
 const sort = ui.sorter('hold');
 let openBuyOrder = () => {};
 export const setBuyOrderOpener = (fn) => (openBuyOrder = fn);
@@ -53,7 +62,7 @@ function catFilters(picked) {
 let catPick = []; // the picked categories, empty = everything
 function renderCats() {
   const names = CATS.filter(([v]) => catPick.includes(v)).map(([, n]) => n);
-  const btn = el.querySelector('#s-cat');
+  const btn = $('#s-cat');
   btn.textContent = !names.length ? CATS[0][1] : names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
   btn.title = names.join(', ') || CATS[0][1];
   el.querySelectorAll('#s-cat-pop [data-cat]').forEach((d) => d.classList.toggle('on', d.dataset.cat ? catPick.includes(d.dataset.cat) : !catPick.length));
@@ -65,23 +74,21 @@ const maxDefault = () => { const b = steam.wallet().balance; return b >= 100 ? b
 // Keeps the "do" field equal to the current balance (re-read from Steam, at most once a minute) until you type your
 // own value into it. Returns quietly when Steam doesn't answer, the field then keeps what it had.
 async function syncMax() {
-  const f = el?.querySelector('#s-max');
+  const f = $('#s-max');
   if (!f?.dataset.auto) return;
   try { await steam.refreshWallet(); } catch { return; }
   if (f.dataset.auto) f.value = toInput(maxDefault());
 }
 
-export function mount(root) {
-  el = root;
+/** "Przedmiot": the analysis of one item and the watchlist */
+export function mountItem(root) {
+  itemEl = root;
   root.innerHTML = `
     <div class="bar">
       <button class="b" data-v="analyze">🔎 ${L('flip.itemAnalysis')}</button>
       <button class="b" data-v="watch">★ ${L('flip.watchlist')}</button>
-      <button class="b" data-v="scan">📡 ${L('flip.marketScanner')}</button>
-      <button class="b" data-v="stickers">🏷 ${L('flip.stickerSearch')}</button>
       <span class="sp"></span>
       <button class="b dbg" data-a="research" title="${L('flip.downloadsFromTheSteamMarket')}">⬇ ${L('flip.dataForAnalysis')}</button>
-      <button class="b dbg" data-a="sample" title="${L('flip.picksAFewHundredRandom')}">⬇ ${L('flip.marketSample')}</button>
       <button class="b" data-a="stop" hidden>■ Stop</button>
     </div>
     <section data-s="analyze">
@@ -103,7 +110,48 @@ export function mount(root) {
         </div>
       </div></div>
       <div class="tw" id="w-table"></div>
-    </section>
+    </section>`;
+  root.addEventListener('click', onClick);
+  root.querySelector('#f-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { $('#f-sugg').hidden = true; analyze(); } });
+  // suggestions while typing, in your Steam language: picking one analyses it
+  let sT = 0;
+  root.querySelector('#f-q').addEventListener('input', (e) => { clearTimeout(sT); sT = setTimeout(() => suggest(e.target.value), 450); });
+  root.querySelector('#f-sugg').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-pick]');
+    if (!d) return;
+    const p = JSON.parse(d.dataset.pick);
+    $('#f-q').value = p.hash;
+    $('#f-app').value = 730;
+    $('#f-sugg').hidden = true;
+    analyze();
+  });
+  root.querySelector('#f-n').addEventListener('input', renderPlan);
+  restoreRows();
+  setView(store.get('itemView', 'analyze') === 'watch' ? 'watch' : 'analyze');
+}
+export const showItem = () => {};
+
+/** the analysis of an item from anywhere in the panel (🔎 next to its name) */
+export function openAnalysis(hash, appid = 730) {
+  ui.open('item'); // builds the tab when it wasn't opened yet
+  $('#f-q').value = hash;
+  $('#f-app').value = appid;
+  $('#f-sugg').hidden = true;
+  setView('analyze');
+  analyze();
+}
+
+/** "Okazje": the market scanner and the sticker finder, the two that walk the market for candidates */
+export function mount(root) {
+  el = root;
+  root.innerHTML = `
+    <div class="bar">
+      <button class="b" data-v="scan">📡 ${L('flip.marketScanner')}</button>
+      <button class="b" data-v="stickers">🏷 ${L('flip.stickerSearch')}</button>
+      <span class="sp"></span>
+      <button class="b dbg" data-a="research" title="${L('flip.downloadsFromTheSteamMarket')}">⬇ ${L('flip.dataForAnalysis')}</button>
+      <button class="b" data-a="stop" hidden>■ Stop</button>
+    </div>
     <section data-s="scan" hidden>
       <div class="sf">
       <div class="row2 sf-top">
@@ -134,22 +182,8 @@ export function mount(root) {
       <div class="tw" id="s-table"></div>
     </section>
     <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
-  stickerhunt.mount(root.querySelector('#sh-root'), { busy: (on) => (el.querySelector('[data-a="stop"]').hidden = !on) });
+  stickerhunt.mount(root.querySelector('#sh-root'), { busy: setStop });
   root.addEventListener('click', onClick);
-  root.querySelector('#f-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { el.querySelector('#f-sugg').hidden = true; analyze(); } });
-  // suggestions while typing, in your Steam language: picking one analyses it
-  let sT = 0;
-  root.querySelector('#f-q').addEventListener('input', (e) => { clearTimeout(sT); sT = setTimeout(() => suggest(e.target.value), 450); });
-  root.querySelector('#f-sugg').addEventListener('click', (e) => {
-    const d = e.target.closest('[data-pick]');
-    if (!d) return;
-    const p = JSON.parse(d.dataset.pick);
-    el.querySelector('#f-q').value = p.hash;
-    el.querySelector('#f-app').value = 730;
-    el.querySelector('#f-sugg').hidden = true;
-    analyze();
-  });
-  root.querySelector('#f-n').addEventListener('input', renderPlan);
   const goalSel = root.querySelector('#s-goal');
   const applyGoal = () => {
     const g = goalSel.value;
@@ -173,10 +207,11 @@ export function mount(root) {
   root.addEventListener('click', (e) => { if (!e.target.closest('#s-cat-box')) catPop.hidden = true; });
   applyGoal();
   root.querySelector('#s-only').onchange = (e) => { store.set('flipOnlyOk', e.target.checked); renderScan(); };
-  goalSel.onchange = () => { store.set('flipGoal2', goalSel.value); applyGoal(); renderScan(); if (view === 'watch') renderWatch(); };
+  goalSel.onchange = () => { store.set('flipGoal2', goalSel.value); applyGoal(); renderScan(); if (itemView === 'watch') renderWatch(); };
   root.querySelector('#s-max').addEventListener('input', (e) => { delete e.target.dataset.auto; });
-  if (loadRows()) renderScan(); // results of the last half hour, kept across page reloads
-  setView(store.get('flipView', 'analyze'));
+  restoreRows();
+  renderScan();
+  setView(store.get('flipView', 'scan') === 'stickers' ? 'stickers' : 'scan');
   syncMax();
 }
 
@@ -184,21 +219,23 @@ export function mount(root) {
 export const show = () => { syncMax(); };
 
 function setView(v) {
-  view = v;
-  store.set('flipView', v);
-  el.querySelectorAll('section[data-s]').forEach((s) => (s.hidden = s.dataset.s !== v));
-  el.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('go', b.dataset.v === v));
+  const item = ITEM_VIEWS.includes(v), root = item ? itemEl : el;
+  if (!root) return;
+  if (item) itemView = v;
+  store.set(item ? 'itemView' : 'flipView', v);
+  root.querySelectorAll('section[data-s]').forEach((s) => (s.hidden = s.dataset.s !== v));
+  root.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('go', b.dataset.v === v));
   if (v === 'watch') renderWatch();
 }
 
 function onClick(e) {
   const th = e.target.closest('th[data-sort]');
-  if (th) { sort.click(th.dataset.sort); if (view === 'scan') renderScan(); else if (view === 'watch') renderWatch(); return; }
+  if (th) { sort.click(th.dataset.sort); if (itemEl?.contains(th)) renderWatch(); else renderScan(); return; }
   const v = e.target.closest('[data-v]')?.dataset.v;
   if (v) return setView(v);
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.an) { el.querySelector('#f-q').value = b.dataset.an; el.querySelector('#f-app').value = b.dataset.app || 730; setView('analyze'); return analyze(); }
+  if (b.dataset.an) return openAnalysis(b.dataset.an, b.dataset.app || 730);
   if (b.dataset.w) { toggleWatch(b.dataset.w, b.dataset.app || 730); return; }
   if (b.dataset.bo) { openBuyOrder(b.dataset.bo, +b.dataset.price, b.dataset.app || 730); return; }
   if (b.dataset.hide) { hidden.set(b.dataset.hide, { at: Date.now(), appid: +(b.dataset.app || 730) }); scanSet.delete(b.dataset.hide); saveRows(); renderScan(); return; }
@@ -206,22 +243,21 @@ function onClick(e) {
   ({
     analyze,
     stop: () => { task?.cancel(); research.cancelResearch(); stickerhunt.cancel(); },
-    wadd: async () => { const h = el.querySelector('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', { h }), 'warn'); toggleWatch(r.hash, 730, true); el.querySelector('#w-add').value = ''; },
+    wadd: async () => { const h = $('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', { h }), 'warn'); toggleWatch(r.hash, 730, true); $('#w-add').value = ''; },
     wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({ hash, appid: w.appid || 730 })), '#w-table', true),
     scan,
     sclear: clearScan,
     shidden: () => { showHidden = !showHidden; renderScan(); },
     unhideall: () => { hidden.replace({}); showHidden = false; renderScan(); },
-    research: exportResearch,
-    sample: () => { if (!scanning) research.exportMarketSample({ onBusy: (on) => (el.querySelector('[data-a="stop"]').hidden = !on) }); },
+    research: () => exportResearch(e.currentTarget),
   })[b.dataset.a]?.();
 }
 
 function toggleWatch(hash, appid, forceAdd = false) {
   if (watch.get(hash) && !forceAdd) { watch.del(hash); ui.log(L('flip.removedFromWatchlist', { hash })); }
   else { watch.set(hash, { appid: +appid, added: Date.now() }); ui.log(L('flip.addedToWatchlist', { hash }), 'ok'); }
-  if (view === 'watch') setView('watch');
-  else el.querySelectorAll(`[data-w="${CSS.escape(hash)}"]`).forEach((x) => (x.textContent = watch.get(hash) ? '★' : '☆'));
+  $$(`[data-w="${CSS.escape(hash)}"]`).forEach((x) => (x.textContent = watch.get(hash) ? '★' : '☆'));
+  if (itemView === 'watch') renderWatch();
 }
 
 /** market search in your Steam language (Polish names work; the answer carries the English market_hash_name) */
@@ -250,12 +286,12 @@ async function resolveHash(text) {
 }
 
 async function suggest(text) {
-  const box = el.querySelector('#f-sugg');
+  const box = $('#f-sugg');
   if (text.trim().length < 3 || parseQuery(text)) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = `<div class="sub">${L('flip.searching')}</div>`;
   const res = (await searchNames(text.trim()))?.results || [];
-  if (el.querySelector('#f-q').value !== text) return; // typed on meanwhile
+  if ($('#f-q').value !== text) return; // typed on meanwhile
   box.innerHTML = res.length ? ui.suggestRows(res, (x) => ({ hash: x.hash_name })) : `<div class="sub">${L('flip.nothingFound')}</div>`;
 }
 
@@ -271,7 +307,8 @@ const net = (p) => steam.receivedFromBuyer(p);
 const sp = (x, d = 0) => (x == null || !isFinite(x) ? '-' : (x > 0 ? '+' : '') + pct(x, d)); // signed percent
 const cls = (x) => (x == null ? '' : x > 0 ? 'pos' : x < 0 ? 'neg' : '');
 const medianOf = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)]; };
-const goalNow = () => el?.querySelector('#s-goal')?.value || 'hold';
+// the goal is picked in the scanner; the watchlist shows the same columns (before Okazje was opened: the saved goal)
+const goalNow = () => $('#s-goal')?.value || store.get('flipGoal2', 'hold');
 
 function metricsRow(hash, appid, h, po, st, hist) {
   const vol = st?.vol24 ?? po?.volume ?? null; // Steam 24h sales; null = unknown (history not fetched / failed)
@@ -333,19 +370,19 @@ const winterTitle = (hs) => (hs?.winters?.length ? L('flip.bought2229NovemberSol
 
 // ---------------------------------------------------------------- single item analysis
 async function analyze() {
-  let hash = el.querySelector('#f-q').value.trim();
-  let appid = el.querySelector('#f-app').value || 730;
+  let hash = $('#f-q').value.trim();
+  let appid = $('#f-app').value || 730;
   const pq = parseQuery(hash);
-  if (pq) { ({ hash, appid } = pq); el.querySelector('#f-q').value = hash; el.querySelector('#f-app').value = appid; }
+  if (pq) { ({ hash, appid } = pq); $('#f-q').value = hash; $('#f-app').value = appid; }
   if (!hash) return;
   // a name in Polish (or any non-market spelling) → the market_hash_name; known names (from the lists) need no search
   if (!pq && +appid === 730 && !results.has(hash) && !itemMeta.get(hash)) {
     const r = await resolveHash(hash);
-    if (!r) { el.querySelector('#f-out').innerHTML = `<div class="empty">${L('flip.noItemFoundOnThe', { hash: esc(hash) })}</div>`; return; }
-    if (r.hash !== hash) { ui.log(`${L('flip.analysis')}: ${L('flip.is', { hash })} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ''}${r.guess ? L('flip.closestMatch') : ''}`); hash = r.hash; el.querySelector('#f-q').value = hash; }
+    if (!r) { $('#f-out').innerHTML = `<div class="empty">${L('flip.noItemFoundOnThe', { hash: esc(hash) })}</div>`; return; }
+    if (r.hash !== hash) { ui.log(`${L('flip.analysis')}: ${L('flip.is', { hash })} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ''}${r.guess ? L('flip.closestMatch') : ''}`); hash = r.hash; $('#f-q').value = hash; }
   }
-  const mine = parsePrice(el.querySelector('#f-mine').value);
-  const out = el.querySelector('#f-out');
+  const mine = parsePrice($('#f-mine').value);
+  const out = $('#f-out');
   out.innerHTML = `<div class="empty"><span class="spin"></span>${L('flip.analysingOrdersVolumePriceHistory')}</div>`;
   try {
     const [h, po, hist] = await Promise.all([
@@ -420,10 +457,10 @@ async function analyze() {
 // ---------------------------------------------------------------- "up to what price is it worth buying?"
 let lastAn = null; // data of the analysed item, so changing the quantity doesn't ask Steam again
 function renderPlan() {
-  const box = el.querySelector('#f-plan');
+  const box = $('#f-plan');
   if (!box || !lastAn) return;
   const { h, hist, fr } = lastAn;
-  const qty = Math.max(1, Math.min(1000, Math.floor(+el.querySelector('#f-n').value) || 1));
+  const qty = Math.max(1, Math.min(1000, Math.floor(+$('#f-n').value) || 1));
   const sell = fr?.sell ?? (h.lowestSell ? Math.max(MIN_BUYER, h.lowestSell - 1) : null);
   const p = sell ? buyPlan({ buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist, net, sell, from: fr?.buy, qty, minRoi: settings.minRoi }) : null;
   if (!p) { box.innerHTML = ''; return; }
@@ -453,7 +490,7 @@ function renderPlan() {
 async function runMetrics(list, target, isWatch, preFilter = null) {
   if (!list.length) return ui.log(L('flip.noItemsToCheck'), 'warn');
   task = token();
-  el.querySelector('[data-a="stop"]').hidden = false;
+  setStop(true);
   let i = 0, lastRender = 0;
   for (const { hash, appid } of list) {
     if (task.cancelled) break;
@@ -476,7 +513,7 @@ async function runMetrics(list, target, isWatch, preFilter = null) {
     }
   }
   ui.progress(0);
-  el.querySelector('[data-a="stop"]').hidden = true;
+  setStop(false);
   isWatch ? renderWatch() : renderScan();
   saveRows(true);
 }
@@ -534,8 +571,8 @@ function hiddenNote() {
 function renderScan() {
   const goal = goalNow();
   fixSort(goal);
-  const minVol = +el.querySelector('#s-vol').value || 0;
-  const minRoi = (+el.querySelector('#s-roi').value || 0) / 100;
+  const minVol = +$('#s-vol').value || 0;
+  const minRoi = (+$('#s-roi').value || 0) / 100;
   settings.minVolume = minVol;
   settings.minRoi = minRoi;
   const rows = [...results.values()].filter((r) => scanSet.has(r.hash) && !hidden.get(r.hash));
@@ -547,7 +584,7 @@ function renderScan() {
   }
   const ok = (r) => flipVerdict(r).k === 'ok';
   const fd = findState;
-  const onlyOk = el.querySelector('#s-only').checked;
+  const onlyOk = $('#s-only').checked;
   // (not "hidden": that name is the ✕ list used above, a local one would hide it and break this function as soon as a row exists)
   const notOk = onlyOk ? rows.filter((r) => !ok(r)).length : 0;
   const FIND_STATE = {
@@ -591,7 +628,7 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
         <button class="b s" data-w="${esc(r.hash)}" data-app="${r.appid}" title="${L('flip.watch')}">${watch.get(r.hash) ? '★' : '☆'}</button>
         ${r.fr ? `<button class="b s" data-bo="${esc(r.hash)}" data-price="${r.fr.buy}" data-app="${r.appid}" title="${L('flip.placeABuyOrderFor', { buy: steam.fmt(r.fr.buy) })}" aria-label="${L('flip.order')}">+</button>` : ''}
         ${isWatch ? '' : `<button class="b s" data-hide="${esc(r.hash)}" data-app="${r.appid}" title="${L('flip.hideItTheScannerWont')}">✕</button>`}</td>`;
-  el.querySelector(target).innerHTML = (header ? `<div class="note">${header}</div>` : '') + `<table class="flipt"><thead><tr>${head}</tr></thead><tbody>${sorted.length ? sorted.map((r) => {
+  $(target).innerHTML = (header ? `<div class="note">${header}</div>` : '') + `<table class="flipt"><thead><tr>${head}</tr></thead><tbody>${sorted.length ? sorted.map((r) => {
       const m = meta[r.hash] || {};
       const ok = good ? good(r) : true;
       const name = `<td>${ui.itemCell({ hash: r.hash, name: m.name || r.hash, icon: m.icon || r.icon, color: m.color, appid: r.appid })}</td>`;
@@ -776,23 +813,23 @@ async function scan() {
   scanning = true;
   const releaseClock = keepTime(); // started on the click: the scan keeps its pace when you switch to another tab
   await Promise.race([syncMax(), sleep(8000)]); // fresh balance for the "do" field; never holds the scan up for long
-  el.querySelector('#s-cat-pop').hidden = true;
+  $('#s-cat-pop').hidden = true;
   const filters = {
     ...catFilters(catPick),
-    q: el.querySelector('#s-q').value.trim(),
-    min: parsePrice(el.querySelector('#s-min').value) || 0,
-    max: parsePrice(el.querySelector('#s-max').value) || Infinity,
-    minListings: +el.querySelector('#s-list').value || 0,
+    q: $('#s-q').value.trim(),
+    min: parsePrice($('#s-min').value) || 0,
+    max: parsePrice($('#s-max').value) || Infinity,
+    minListings: +$('#s-list').value || 0,
     // flip scan with "korzystaj z zapamiętanych danych" unticked: everything is asked from Steam again
-    fresh: goalNow() === 'flip' && !el.querySelector('#s-skip').checked,
+    fresh: goalNow() === 'flip' && !$('#s-skip').checked,
   };
   scanning = true;
   task = token();
-  el.querySelector('[data-a="stop"]').hidden = false;
+  setStop(true);
   try {
     if (goalNow() === 'flip') await scanFind(filters);
     else {
-      const n = Math.max(1, Math.min(300, +el.querySelector('#s-n').value || 40));
+      const n = Math.max(1, Math.min(300, +$('#s-n').value || 40));
       ui.log(L('flip.scannerDownloadingTheListOf'));
       // a new scan starts from an empty list, the previous one (e.g. another category) doesn't hang around
       findState = null;
@@ -824,7 +861,7 @@ async function scan() {
   scanning = false;
   saveRows(true);
   ui.progress(0);
-  el.querySelector('[data-a="stop"]').hidden = true;
+  setStop(false);
 }
 
 /**
@@ -835,11 +872,11 @@ async function scan() {
  */
 async function scanFind(filters) {
   // empty field (or 0) = no target: keep going until Stop or the end of the list
-  const raw = el.querySelector('#s-find').value.trim();
+  const raw = $('#s-find').value.trim();
   const want = +raw > 0 ? Math.floor(+raw) : Infinity;
   store.set('flipFind', want === Infinity ? '' : String(want));
   const of = want === Infinity ? '' : ` ${L('flip.of3')} ${want}`;
-  const useSeen = el.querySelector('#s-skip').checked;
+  const useSeen = $('#s-skip').checked;
   store.set('flipSkipSeen', useSeen);
   scanSet = new Set();
   const st = (findState = { want, checked: 0, found: 0, risky: 0, failed: 0, quick: 0, skipped: 0, state: 'run', walk: {} });
@@ -939,9 +976,9 @@ async function scanFind(filters) {
 // Order book + full price history of a fixed sample of items (+ whatever you scanned / watch), saved to a file.
 // Read-only requests through the normal rate-limited lanes; used to back-test strategies offline.
 /** the items listed in the open view (scanner / watchlist table, or the analysed item); a fixed sample when it's empty */
-async function exportResearch() {
+async function exportResearch(root = el) {
   if (scanning) return;
-  const shown = [...new Set([...el.querySelectorAll('section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]')].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
+  const shown = [...new Set([...root.querySelectorAll('section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]')].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
   const list = (shown.length ? shown : [...new Set(RESEARCH_ITEMS)]).map((hash) => ({ hash, appid: 730 }));
-  await research.exportResearch(list, shown.length ? L('flip.shownOnTheListRight') : L('flip.fromTheFixedSampleOf'), { onBusy: (b) => (el.querySelector('[data-a="stop"]').hidden = !b) });
+  await research.exportResearch(list, shown.length ? L('flip.shownOnTheListRight') : L('flip.fromTheFixedSampleOf'), { onBusy: setStop });
 }

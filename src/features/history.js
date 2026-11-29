@@ -1203,7 +1203,7 @@ function keyPriceAt(ts) {
 }
 
 /**
- * A key's price today for "Czy warto otwierać?": your own purchase from the last 400 days, else 2.49 USD at the real
+ * A key's price today for the Skrzynie tab: your own purchase from the last 400 days, else 2.49 USD at the real
  * USD rate. { price, at (of that purchase) }, or null while the rate isn't known: never a guess in the wrong currency.
  */
 export function keyPriceNow() {

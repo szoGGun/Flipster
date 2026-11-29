@@ -243,6 +243,7 @@
       networkError: "Network error"
     },
     ui: {
+      analyzeItem: "Item analysis: prices, flip and hold verdicts, up to what price to buy",
       automations: "Automations",
       dragUpToMakeThe: "Drag up to make the log bigger (the window above gets smaller) \xB7 double-click to switch between big and small",
       theLogIsTurnedOff: "The log is turned off in \u2699 Settings",
@@ -373,6 +374,18 @@
       caseContentsData: "case contents data: "
     },
     cases: {
+      runTip: "The result of {n} openings in a row, from 20 000 simulated runs at today's drop prices (after the fee) and today's opening cost. Shows how far a short run usually is from the average.",
+      runLine: "{n} openings for {cost}: half the time you get back at most {p50}, 9 times in 10 at most {p90}. Chance to come out ahead {plus}.",
+      typicalTip: "The drop of a typical opening (median): half of the openings bring this much or less. Rare, dear drops lift the average, a typical opening is usually far below it.",
+      typical: "typically {v}",
+      atBidsTip: "The average drop value when sold right away to the best buy order instead of listed. A variant nobody bids on counts as 0 here, it can't be sold right away.",
+      atBids: "right away {v}",
+      rateLimitedStop: "Steam is limiting requests, the next cases are not computed. The computed ones stay, do the rest later.",
+      allFresh: "Every case on screen has a fresh result.",
+      computeAllOk: "Compute",
+      computeAllAsk: "{n} cases to compute. Each takes from dozens to a few hundred requests to Steam, so all of them can take up to an hour. Meanwhile refreshing your listings and valuing the inventory wait in the same queue. Stop ends it, the computed cases stay.",
+      computeAllTip: "Computes every case on screen without a fresh result, one after another. One case takes from dozens to a few hundred prices, all of them can take up to an hour. Stop ends it, the computed ones stay.",
+      computeAll: "Compute all",
       milSpecBlue: "Mil-Spec (blue)",
       restrictedPurple: "Restricted (purple)",
       classifiedPink: "Classified (pink)",
@@ -475,8 +488,6 @@
       marketScanner: "Market scanner",
       downloadsFromTheSteamMarket: "Downloads the order book and the full price history of the items now on the list (scanner, watchlist or the analysed item) from the Steam market and saves them to a file, to check whether they really pay off. When the list is empty, it takes a fixed sample of about 100 popular items. Nothing is bought or listed.",
       dataForAnalysis: "Data for analysis",
-      picksAFewHundredRandom: "Picks a few hundred random items from the most popular ones on the Steam market (evenly from every kind and price range) and saves their price history and order book to a file, to test Flipster's algorithms on a wider market. Nothing is bought or listed.",
-      marketSample: "Market sample",
       itemNameInEnglishOr: "Item (name in English or Polish, or a market link)",
       eG: "e.g.",
       yourBuyPriceOptional: "Your buy price (optional)",
@@ -1598,6 +1609,9 @@
       ofCs2OverThatTime: "{who} in CS2 over the same time: {m} (median of {n} popular items, checked {at})."
     },
     settings: {
+      marketSample: "Market sample",
+      marketSampleTip: "Picks a few hundred random items from the most popular ones on the Steam market (evenly from every kind and price range) and saves their price history and order book to a file, to test Flipster's algorithms on a wider market. Nothing is bought or listed.",
+      download: "Download",
       sources: "Sources",
       pricesOrders: "prices/orders",
       volume: "volume",
@@ -1707,6 +1721,7 @@
       pricesAreTheLowestSteam: "Prices are the lowest Steam listing. Stickers and float aren't included, check them yourself."
     },
     main: {
+      item: "Item",
       rateLimited: "Steam is limiting requests ({lane}), waiting {secs} s\u2026",
       market: "Market",
       myListings: "My listings",
@@ -1714,7 +1729,7 @@
       inventory: "Inventory",
       history: "History",
       deals: "Deals",
-      worthOpening: "Worth opening?",
+      cases: "Cases",
       settings: "Settings"
     },
     stickerhunt: {
@@ -1834,6 +1849,7 @@
       networkError: "B\u0142\u0105d sieci"
     },
     ui: {
+      analyzeItem: "Analiza przedmiotu: ceny, werdykt flip i trzymanie, do jakiej ceny kupowa\u0107",
       automations: "Automaty",
       dragUpToMakeThe: "Przeci\u0105gnij w g\xF3r\u0119, \u017Ceby powi\u0119kszy\u0107 log (kosztem okna powy\u017Cej) \xB7 dwuklik: du\u017Cy / ma\u0142y",
       theLogIsTurnedOff: "Dziennik jest wy\u0142\u0105czony w \u2699 Ustawieniach",
@@ -1963,6 +1979,18 @@
       caseContentsData: "dane o zawarto\u015Bci skrzy\u0144: "
     },
     cases: {
+      runTip: "Wynik {n} otwar\u0107 z rz\u0119du, z 20 000 symulowanych serii przy dzisiejszych cenach drop\xF3w (po prowizji) i dzisiejszym koszcie otwarcia. Pokazuje, jak daleko od \u015Bredniej jest zwykle kr\xF3tka seria.",
+      runLine: "{n} otwar\u0107 za {cost}: w po\u0142owie przypadk\xF3w odzyskasz najwy\u017Cej {p50}, w 9 na 10 najwy\u017Cej {p90}. Szansa wyj\u015Bcia na plus {plus}.",
+      typicalTip: "Drop typowego otwarcia (mediana): po\u0142owa otwar\u0107 daje tyle albo mniej. \u015Aredni\u0105 podnosz\u0105 rzadkie, drogie dropy, typowe otwarcie jest zwykle du\u017Co ni\u017Cej.",
+      typical: "typowo {v}",
+      atBidsTip: "\u015Arednia warto\u015B\u0107 dropu przy sprzeda\u017Cy od razu do najwy\u017Cszego zlecenia kupna, zamiast wystawiania. Wariant, na kt\xF3ry nikt nie sk\u0142ada zlecenia, liczy si\u0119 tu jako 0, bo od r\u0119ki go nie sprzedasz.",
+      atBids: "od r\u0119ki {v}",
+      rateLimitedStop: "Steam ogranicza zapytania, przerywam liczenie kolejnych skrzy\u0144. Policzone zostaj\u0105, reszt\u0119 policz p\xF3\u017Aniej.",
+      allFresh: "Wszystkie widoczne skrzynie maj\u0105 \u015Bwie\u017Cy wynik.",
+      computeAllOk: "Policz",
+      computeAllAsk: "Do policzenia jest {n} skrzy\u0144. Ka\u017Cda to od kilkudziesi\u0119ciu do kilkuset zapyta\u0144 do Steama, wi\u0119c ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. W tym czasie od\u015Bwie\u017Canie ofert i wycena ekwipunku czekaj\u0105 w tej samej kolejce. Mo\u017Cesz przerwa\u0107 przyciskiem Stop, policzone skrzynie zostan\u0105.",
+      computeAllTip: "Liczy po kolei ka\u017Cd\u0105 widoczn\u0105 skrzyni\u0119, kt\xF3ra nie ma \u015Bwie\u017Cego wyniku. Jedna skrzynia to od kilkudziesi\u0119ciu do kilkuset cen, ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. Stop przerywa, policzone zostaj\u0105.",
+      computeAll: "Policz wszystkie",
       milSpecBlue: "Mil-Spec (niebieskie)",
       restrictedPurple: "Restricted (fioletowe)",
       classifiedPink: "Classified (r\xF3\u017Cowe)",
@@ -2059,8 +2087,6 @@
       marketScanner: "Skaner rynku",
       downloadsFromTheSteamMarket: "Pobiera z Rynku Steam ksi\u0119g\u0119 zlece\u0144 i pe\u0142n\u0105 histori\u0119 cen przedmiot\xF3w widocznych teraz na li\u015Bcie (skaner, obserwowane albo analizowany przedmiot) i zapisuje je do pliku, do sprawdzenia, czy faktycznie si\u0119 op\u0142acaj\u0105. Gdy lista jest pusta, bierze sta\u0142\u0105 pr\xF3bk\u0119 ok. 100 popularnych przedmiot\xF3w. Niczego nie kupuje ani nie wystawia.",
       dataForAnalysis: "Dane do analizy",
-      picksAFewHundredRandom: "Losuje kilkaset przedmiot\xF3w z listy najpopularniejszych na Rynku Steam (po r\xF3wno z ka\u017Cdego rodzaju i przedzia\u0142u cen) i zapisuje ich histori\u0119 cen i ksi\u0119g\u0119 zlece\u0144 do pliku, do sprawdzania algorytm\xF3w Flipstera na szerszym rynku. Niczego nie kupuje ani nie wystawia.",
-      marketSample: "Pr\xF3bka rynku",
       itemNameInEnglishOr: "Przedmiot (nazwa po polsku lub angielsku, albo link do rynku)",
       eG: "np.",
       yourBuyPriceOptional: "Twoja cena zakupu (opcjonalnie)",
@@ -3184,6 +3210,9 @@
       ofCs2OverThatTime: "{who} CS2 w tym czasie: {m} (mediana z {n} popularnych przedmiot\xF3w, sprawdzone {at})."
     },
     settings: {
+      marketSample: "Pr\xF3bka rynku",
+      marketSampleTip: "Losuje kilkaset przedmiot\xF3w z listy najpopularniejszych na Rynku Steam (po r\xF3wno z ka\u017Cdego rodzaju i przedzia\u0142u cen) i zapisuje ich histori\u0119 cen i ksi\u0119g\u0119 zlece\u0144 do pliku, do sprawdzania algorytm\xF3w Flipstera na szerszym rynku. Niczego nie kupuje ani nie wystawia.",
+      download: "Pobierz",
       sources: "\u0179r\xF3d\u0142a",
       pricesOrders: "ceny/zlecenia",
       volume: "wolumen",
@@ -3293,6 +3322,7 @@
       pricesAreTheLowestSteam: "Ceny: najni\u017Csza oferta Steam. Naklejki i float nie s\u0105 wliczone, sprawd\u017A je r\u0119cznie."
     },
     main: {
+      item: "Przedmiot",
       rateLimited: "Steam ogranicza zapytania ({lane}), czekam {secs} s\u2026",
       market: "Rynek",
       myListings: "Moje oferty",
@@ -3300,7 +3330,7 @@
       inventory: "Ekwipunek",
       history: "Historia",
       deals: "Okazje",
-      worthOpening: "Czy warto otwiera\u0107?",
+      cases: "Skrzynie",
       settings: "Ustawienia"
     },
     stickerhunt: {
@@ -4740,6 +4770,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 #stt .it{display:flex;align-items:center;gap:8px;min-width:220px}
 #stt .it img{width:46px;height:34px;object-fit:contain;background:var(--bg3);border-radius:3px;flex:none}
 #stt .it a{color:inherit;text-decoration:none}#stt .it a:hover{text-decoration:underline}
+#stt .stt-an{margin-left:5px;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;cursor:pointer;opacity:.4;filter:grayscale(1);vertical-align:1px;transition:opacity .12s,filter .12s}
+#stt tr:hover .stt-an,#stt .stt-an:focus-visible{opacity:.8}#stt .stt-an:hover{opacity:1;filter:none}
+#stt .gi .an{position:absolute;top:4px;left:60px;z-index:1;width:24px;height:24px;padding:0;border-radius:6px;background:rgba(23,29,37,.88);border:1px solid rgba(102,192,244,.28);font-size:12px;line-height:1;cursor:pointer;opacity:.45;filter:grayscale(1);transition:opacity .12s,filter .12s}
+#stt .gi:hover .an{opacity:.85}#stt .gi .an:hover{opacity:1;filter:none}
 #stt .sub{font-size:11px;color:var(--mut)}
 #stt .ok{color:var(--ok)}#stt .err{color:var(--err)}#stt .warn{color:var(--warn)}#stt .acc{color:var(--acc)}#stt .mut{color:var(--mut)}
 #stt .pos{color:var(--ok)}#stt .neg{color:var(--err)}
@@ -5009,7 +5043,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 02:04:59" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 12:15:37" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5033,6 +5067,13 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (e.key === "Escape" && !ov.hidden && !root.querySelector(".modal")) close();
     });
     initTips();
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-analyze]");
+      if (!b || !analyzeFn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      analyzeFn(b.dataset.analyze, +b.dataset.app || 730);
+    }, true);
   }
   function initTips() {
     const tip = document.createElement("div");
@@ -5260,10 +5301,15 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const q = Object.entries(variantTags(hash)).map(([k, [v]]) => `category_${k}=${v}`);
     return q.length ? `${url}?${q.join("&")}` : url;
   }
+  var analyzeFn = null;
+  var onAnalyze = (fn) => {
+    analyzeFn = fn;
+  };
+  var analyzeBtn = (hash, appid = 730, cls2 = "stt-an") => hash ? `<button type="button" class="${cls2}" data-analyze="${esc(hash)}" data-app="${esc(String(appid))}" title="${esc(L("ui.analyzeItem"))}">\u{1F50E}</button>` : "";
   function itemCell({ icon: ic, name, hash, color, appid = 730, sub = "" }) {
     const url = marketUrl(appid, hash || "");
     return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ""}
-    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || "c6d4df")}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>`;
+    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || "c6d4df")}">${esc(displayName(hash, name))}</a>${analyzeBtn(hash, appid)}${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>`;
   }
   var suggestRows = (results2, pick2) => results2.map((x) => `<div data-pick="${esc(JSON.stringify(pick2(x)))}">
   <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || "")}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || "c6d4df")}">${esc(x.hash_name || x.name)}</span></div>`).join("");
@@ -5386,11 +5432,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   async function get2(key, maxAgeMs) {
     if (!(maxAgeMs > 0)) return void 0;
-    const fresh3 = (e2) => e2 && Date.now() - e2.at < maxAgeMs ? e2 : null;
-    let e = fresh3(mem.get(key));
+    const fresh4 = (e2) => e2 && Date.now() - e2.at < maxAgeMs ? e2 : null;
+    let e = fresh4(mem.get(key));
     if (!e) {
       const d = await open2();
-      e = fresh3(d ? await tx(d, "readonly", (s) => s.get(key)) : null);
+      e = fresh4(d ? await tx(d, "readonly", (s) => s.get(key)) : null);
       if (e) mem.set(key, e);
     }
     return e ? e.v : void 0;
@@ -7136,7 +7182,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     mems.delete(app2);
     const known = new Set(full ? [] : saved.events.map((e) => e.id));
     const complete = !full && saved.complete;
-    const fresh3 = [];
+    const fresh4 = [];
     let cursor = null;
     let pages2 = 0;
     let tail = full ? null : saved.tail || null;
@@ -7153,12 +7199,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           hitKnown = true;
           continue;
         }
-        fresh3.push(e);
+        fresh4.push(e);
       }
       if (!d.cursor || !evs.length) reachedEnd = true;
       if (!complete && (jumped || !saved.tail)) tail = d.cursor || null;
-      save(fresh3, saved.events, { tail, complete: reachedEnd }, app2);
-      onProgress(fresh3.length, pages2, oldestT(app2));
+      save(fresh4, saved.events, { tail, complete: reachedEnd }, app2);
+      onProgress(fresh4.length, pages2, oldestT(app2));
       if (reachedEnd) break;
       if (hitKnown && !jumped) {
         if (complete) break;
@@ -7170,12 +7216,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       }
       cursor = d.cursor;
     }
-    save(fresh3, saved.events, { tail, complete: reachedEnd || complete, done: true }, app2);
-    return fresh3.length;
+    save(fresh4, saved.events, { tail, complete: reachedEnd || complete, done: true }, app2);
+    return fresh4.length;
   }
-  function save(fresh3, old, { tail, complete, done: done2 = false }, app2 = 730) {
+  function save(fresh4, old, { tail, complete, done: done2 = false }, app2 = 730) {
     const seen = /* @__PURE__ */ new Set();
-    const events = [...fresh3, ...old].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
+    const events = [...fresh4, ...old].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
     const v = { events, tail: complete ? null : tail, complete: !!complete, syncedAt: done2 ? Date.now() : data(app2).syncedAt || Date.now() };
     set(keyOf(app2), v);
     mems.set(app2, { v, at: Date.now() });
@@ -7432,6 +7478,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 
   // src/features/research.js
   var running = null;
+  var researchRunning = () => !!running;
   var cancelResearch = () => running?.cancel();
   async function exportResearch(list2, where, { onBusy: onBusy2 = () => {
   } } = {}) {
@@ -7911,9 +7958,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   var floatDb = null;
   var loadFloatDb = () => load2().then((d) => {
-    const fresh3 = !floatDb;
+    const fresh4 = !floatDb;
     floatDb = d;
-    return fresh3;
+    return fresh4;
   }).catch(() => false);
   async function ensureFloatDb() {
     if (!floatDb) floatDb = await load2().catch(() => null);
@@ -8635,11 +8682,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (items.length) render();
     });
     setPlanHooks({ render: () => el && render(), reload: () => el && load3() });
-    load().then((fresh3) => {
-      if (fresh3 && items.length) render();
+    load().then((fresh4) => {
+      if (fresh4 && items.length) render();
     });
-    setTimeout(() => ensure3().then((fresh3) => {
-      if (fresh3 && items.length) render();
+    setTimeout(() => ensure3().then((fresh4) => {
+      if (fresh4 && items.length) render();
     }), 9e4);
     setInterval(watchTick, 10 * 6e4);
     load3();
@@ -9171,7 +9218,7 @@ ${L("inventory.theSameWearAndStattrak")}`)}" aria-label="${L("inventory.showOnTh
       return `<div class="gi listed ${sellWatch.get(it.hash) ? "mark" : ""} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}
 ${L("inventory.listedOnTheMarketYou")}">
     <div class="qs"><button class="red" data-q="unlist" title="${L("inventory.takesTheListingOffThe")}">\u2715 ${L("inventory.takeOff")}</button></div>
-    ${mk}${wtBtn(it)}
+    ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? analyzeBtn(it.hash, it.appid || 730, "an") : ""}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ": " + s.name)}">`).join("")}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, "128fx96f")}">${g.qty > 1 ? `<span class="qty" title="${L("inventory.identicalUnitsInThisGroup", { qty: g.qty })}">\xD7${g.qty}</span>` : ""}
     <div class="n" style="color:#${esc(it.color || "c6d4df")}">${esc(it.name)}</div>
@@ -9191,7 +9238,7 @@ ${L("inventory.listedOnTheMarketYou")}">
     return `<div class="gi ${sel.has(g.key) ? "sel" : ""} ${locked ? "locked" : ""} ${sellWatch.get(it.hash) ? "mark" : ""} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}${it.nameTag ? `
 Name tag: ${esc(it.nameTag)}` : ""}${it.lock ? "\n" + esc(it.lock) : ""}">
     ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L("inventory.listOnTheMarketA")}">${L("inventory.list")}</button><button class="g" data-q="instant" title="${L("inventory.sellRightAwayToThe2")}">\u26A1 ${L("inventory.now")}</button></div>` : locked ? `<div class="qs"><button data-q="plan" title="${L("inventory.illListThisItemMyself")}">\u23F0 ${planOf(it.hash) ? L("inventory.changeTheSalePlan") : L("inventory.planASale")}</button></div>` : ""}
-    ${mk}${wtBtn(it)}
+    ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? analyzeBtn(it.hash, it.appid || 730, "an") : ""}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ": " + s.name)}">`).join("")}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, "128fx96f")}">${g.qty > 1 ? `<span class="qty" title="${L("inventory.identicalUnitsInThisGroup", { qty: g.qty })}">\xD7${g.qty}</span>` : ""}
     <div class="n" style="color:#${esc(it.color || "c6d4df")}">${esc(it.name)}</div>
@@ -10083,8 +10130,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       setTimeout(() => syncInv(true), 3e3);
     } else if (!isComplete() || otherApps().some((a) => !isComplete(a)) || Date.now() - syncedAt() > 36e5) setTimeout(() => syncInv(false), 3e3);
     del("keyPrice");
-    load().then((fresh3) => {
-      if (fresh3) render2();
+    load().then((fresh4) => {
+      if (fresh4) render2();
     });
     setTimeout(() => ensure(() => {
       invalidate();
@@ -10173,10 +10220,10 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
           const newest = [...page2].sort((a, b) => b.t - a.t)[0];
           if (newest) log(`${L("history.historyNewestMarketTrade")}, ${new Date(newest.t).toLocaleString()} ${newest.type === "buy" ? L("history.buy") : L("history.sale")} ${newest.hash}`);
         }
-        let fresh3 = 0;
+        let fresh4 = 0;
         for (const t of page2) {
           if (!trades[t.key]) {
-            fresh3++;
+            fresh4++;
             added++;
           }
           const price = t.price;
@@ -10188,7 +10235,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
         const evs = (d.results_html || "").includes("history_row_") ? 1 : 0;
         progress(Math.min(start + PAGE, total), total);
         el2.querySelector("#h-info").textContent = L("history.downloadedEvents", { start: Math.min(start + PAGE, total), total });
-        if (!full && page2.length && !fresh3) break;
+        if (!full && page2.length && !fresh4) break;
         if (!evs) break;
         start += PAGE;
         if (start % 1e3 === 0) keep();
@@ -11738,8 +11785,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       tick();
     }, 1e3);
     root2.querySelector("tbody").addEventListener("change", onInput);
-    load().then((fresh3) => {
-      if (fresh3 && rows.length) render3();
+    load().then((fresh4) => {
+      if (fresh4 && rows.length) render3();
     });
     refresh();
   }
@@ -13252,9 +13299,21 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var itemMeta = bucket("itemMeta");
   var showHidden = false;
   var el6;
+  var itemEl;
   var task6;
+  var $ = (sel2) => itemEl?.querySelector(sel2) || el6?.querySelector(sel2) || null;
+  var $$ = (sel2) => [itemEl, el6].flatMap((r) => r ? [...r.querySelectorAll(sel2)] : []);
+  var setStop = (on) => $$('[data-a="stop"]').forEach((b) => b.hidden = !on);
+  var rowsRestored = false;
+  var restoreRows = () => {
+    if (!rowsRestored) {
+      rowsRestored = true;
+      loadRows();
+    }
+  };
   var results = /* @__PURE__ */ new Map();
-  var view2 = "analyze";
+  var itemView = "analyze";
+  var ITEM_VIEWS = ["analyze", "watch"];
   var sort4 = sorter("hold");
   var openBuyOrder = () => {
   };
@@ -13289,7 +13348,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var catPick = [];
   function renderCats() {
     const names2 = CATS.filter(([v]) => catPick.includes(v)).map(([, n]) => n);
-    const btn = el6.querySelector("#s-cat");
+    const btn = $("#s-cat");
     btn.textContent = !names2.length ? CATS[0][1] : names2.length === 1 ? names2[0] : `${names2[0]} +${names2.length - 1}`;
     btn.title = names2.join(", ") || CATS[0][1];
     el6.querySelectorAll("#s-cat-pop [data-cat]").forEach((d) => d.classList.toggle("on", d.dataset.cat ? catPick.includes(d.dataset.cat) : !catPick.length));
@@ -13299,7 +13358,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return b >= 100 ? b : 5e3;
   };
   async function syncMax() {
-    const f = el6?.querySelector("#s-max");
+    const f = $("#s-max");
     if (!f?.dataset.auto) return;
     try {
       await refreshWallet();
@@ -13308,17 +13367,14 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     if (f.dataset.auto) f.value = toInput(maxDefault());
   }
-  function mount6(root2) {
-    el6 = root2;
+  function mountItem(root2) {
+    itemEl = root2;
     root2.innerHTML = `
     <div class="bar">
       <button class="b" data-v="analyze">\u{1F50E} ${L("flip.itemAnalysis")}</button>
       <button class="b" data-v="watch">\u2605 ${L("flip.watchlist")}</button>
-      <button class="b" data-v="scan">\u{1F4E1} ${L("flip.marketScanner")}</button>
-      <button class="b" data-v="stickers">\u{1F3F7} ${L("flip.stickerSearch")}</button>
       <span class="sp"></span>
       <button class="b dbg" data-a="research" title="${L("flip.downloadsFromTheSteamMarket")}">\u2B07 ${L("flip.dataForAnalysis")}</button>
-      <button class="b dbg" data-a="sample" title="${L("flip.picksAFewHundredRandom")}">\u2B07 ${L("flip.marketSample")}</button>
       <button class="b" data-a="stop" hidden>\u25A0 Stop</button>
     </div>
     <section data-s="analyze">
@@ -13340,7 +13396,52 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         </div>
       </div></div>
       <div class="tw" id="w-table"></div>
-    </section>
+    </section>`;
+    root2.addEventListener("click", onClick2);
+    root2.querySelector("#f-q").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        $("#f-sugg").hidden = true;
+        analyze();
+      }
+    });
+    let sT = 0;
+    root2.querySelector("#f-q").addEventListener("input", (e) => {
+      clearTimeout(sT);
+      sT = setTimeout(() => suggest2(e.target.value), 450);
+    });
+    root2.querySelector("#f-sugg").addEventListener("click", (e) => {
+      const d = e.target.closest("[data-pick]");
+      if (!d) return;
+      const p = JSON.parse(d.dataset.pick);
+      $("#f-q").value = p.hash;
+      $("#f-app").value = 730;
+      $("#f-sugg").hidden = true;
+      analyze();
+    });
+    root2.querySelector("#f-n").addEventListener("input", renderPlan);
+    restoreRows();
+    setView(get("itemView", "analyze") === "watch" ? "watch" : "analyze");
+  }
+  var showItem = () => {
+  };
+  function openAnalysis(hash, appid = 730) {
+    open("item");
+    $("#f-q").value = hash;
+    $("#f-app").value = appid;
+    $("#f-sugg").hidden = true;
+    setView("analyze");
+    analyze();
+  }
+  function mount6(root2) {
+    el6 = root2;
+    root2.innerHTML = `
+    <div class="bar">
+      <button class="b" data-v="scan">\u{1F4E1} ${L("flip.marketScanner")}</button>
+      <button class="b" data-v="stickers">\u{1F3F7} ${L("flip.stickerSearch")}</button>
+      <span class="sp"></span>
+      <button class="b dbg" data-a="research" title="${L("flip.downloadsFromTheSteamMarket")}">\u2B07 ${L("flip.dataForAnalysis")}</button>
+      <button class="b" data-a="stop" hidden>\u25A0 Stop</button>
+    </div>
     <section data-s="scan" hidden>
       <div class="sf">
       <div class="row2 sf-top">
@@ -13371,29 +13472,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       <div class="tw" id="s-table"></div>
     </section>
     <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
-    mount5(root2.querySelector("#sh-root"), { busy: (on) => el6.querySelector('[data-a="stop"]').hidden = !on });
+    mount5(root2.querySelector("#sh-root"), { busy: setStop });
     root2.addEventListener("click", onClick2);
-    root2.querySelector("#f-q").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        el6.querySelector("#f-sugg").hidden = true;
-        analyze();
-      }
-    });
-    let sT = 0;
-    root2.querySelector("#f-q").addEventListener("input", (e) => {
-      clearTimeout(sT);
-      sT = setTimeout(() => suggest2(e.target.value), 450);
-    });
-    root2.querySelector("#f-sugg").addEventListener("click", (e) => {
-      const d = e.target.closest("[data-pick]");
-      if (!d) return;
-      const p = JSON.parse(d.dataset.pick);
-      el6.querySelector("#f-q").value = p.hash;
-      el6.querySelector("#f-app").value = 730;
-      el6.querySelector("#f-sugg").hidden = true;
-      analyze();
-    });
-    root2.querySelector("#f-n").addEventListener("input", renderPlan);
     const goalSel = root2.querySelector("#s-goal");
     const applyGoal = () => {
       const g = goalSel.value;
@@ -13427,43 +13507,41 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       set("flipGoal2", goalSel.value);
       applyGoal();
       renderScan();
-      if (view2 === "watch") renderWatch();
+      if (itemView === "watch") renderWatch();
     };
     root2.querySelector("#s-max").addEventListener("input", (e) => {
       delete e.target.dataset.auto;
     });
-    if (loadRows()) renderScan();
-    setView(get("flipView", "analyze"));
+    restoreRows();
+    renderScan();
+    setView(get("flipView", "scan") === "stickers" ? "stickers" : "scan");
     syncMax();
   }
   var show6 = () => {
     syncMax();
   };
   function setView(v) {
-    view2 = v;
-    set("flipView", v);
-    el6.querySelectorAll("section[data-s]").forEach((s) => s.hidden = s.dataset.s !== v);
-    el6.querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("go", b.dataset.v === v));
+    const item = ITEM_VIEWS.includes(v), root2 = item ? itemEl : el6;
+    if (!root2) return;
+    if (item) itemView = v;
+    set(item ? "itemView" : "flipView", v);
+    root2.querySelectorAll("section[data-s]").forEach((s) => s.hidden = s.dataset.s !== v);
+    root2.querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("go", b.dataset.v === v));
     if (v === "watch") renderWatch();
   }
   function onClick2(e) {
     const th = e.target.closest("th[data-sort]");
     if (th) {
       sort4.click(th.dataset.sort);
-      if (view2 === "scan") renderScan();
-      else if (view2 === "watch") renderWatch();
+      if (itemEl?.contains(th)) renderWatch();
+      else renderScan();
       return;
     }
     const v = e.target.closest("[data-v]")?.dataset.v;
     if (v) return setView(v);
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.an) {
-      el6.querySelector("#f-q").value = b.dataset.an;
-      el6.querySelector("#f-app").value = b.dataset.app || 730;
-      setView("analyze");
-      return analyze();
-    }
+    if (b.dataset.an) return openAnalysis(b.dataset.an, b.dataset.app || 730);
     if (b.dataset.w) {
       toggleWatch(b.dataset.w, b.dataset.app || 730);
       return;
@@ -13492,12 +13570,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         cancel();
       },
       wadd: async () => {
-        const h = el6.querySelector("#w-add").value.trim();
+        const h = $("#w-add").value.trim();
         if (!h) return;
         const r = await resolveHash(h);
         if (!r) return log(L("flip.notFoundOnTheMarket", { h }), "warn");
         toggleWatch(r.hash, 730, true);
-        el6.querySelector("#w-add").value = "";
+        $("#w-add").value = "";
       },
       wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({ hash, appid: w.appid || 730 })), "#w-table", true),
       scan,
@@ -13511,10 +13589,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         showHidden = false;
         renderScan();
       },
-      research: exportResearch2,
-      sample: () => {
-        if (!scanning) exportMarketSample({ onBusy: (on) => el6.querySelector('[data-a="stop"]').hidden = !on });
-      }
+      research: () => exportResearch2(e.currentTarget)
     })[b.dataset.a]?.();
   }
   function toggleWatch(hash, appid, forceAdd = false) {
@@ -13525,8 +13600,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       watch.set(hash, { appid: +appid, added: Date.now() });
       log(L("flip.addedToWatchlist", { hash }), "ok");
     }
-    if (view2 === "watch") setView("watch");
-    else el6.querySelectorAll(`[data-w="${CSS.escape(hash)}"]`).forEach((x) => x.textContent = watch.get(hash) ? "\u2605" : "\u2606");
+    $$(`[data-w="${CSS.escape(hash)}"]`).forEach((x) => x.textContent = watch.get(hash) ? "\u2605" : "\u2606");
+    if (itemView === "watch") renderWatch();
   }
   var searchNames2 = (text, count = 10, lang2 = uiLanguage()) => searchNames(text, count, lang2).catch(() => null);
   async function resolveHash(text) {
@@ -13544,7 +13619,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return first ? { hash: first.hash_name, name: first.name, guess: true } : null;
   }
   async function suggest2(text) {
-    const box2 = el6.querySelector("#f-sugg");
+    const box2 = $("#f-sugg");
     if (text.trim().length < 3 || parseQuery(text)) {
       box2.hidden = true;
       return;
@@ -13552,7 +13627,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     box2.hidden = false;
     box2.innerHTML = `<div class="sub">${L("flip.searching")}</div>`;
     const res = (await searchNames2(text.trim()))?.results || [];
-    if (el6.querySelector("#f-q").value !== text) return;
+    if ($("#f-q").value !== text) return;
     box2.innerHTML = res.length ? suggestRows(res, (x) => ({ hash: x.hash_name })) : `<div class="sub">${L("flip.nothingFound")}</div>`;
   }
   var parseQuery = (q) => {
@@ -13572,7 +13647,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const s = [...a].sort((x, y) => x - y);
     return s[Math.floor((s.length - 1) / 2)];
   };
-  var goalNow = () => el6?.querySelector("#s-goal")?.value || "hold";
+  var goalNow = () => $("#s-goal")?.value || get("flipGoal2", "hold");
   function metricsRow(hash, appid, h, po, st, hist3) {
     const vol = st?.vol24 ?? po?.volume ?? null;
     const fr = hist3 ? flipReal({ buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist3, net: net2 }) : null;
@@ -13627,29 +13702,29 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var winterTitle = (hs) => hs?.winters?.length ? L("flip.bought2229NovemberSold") + hs.winters.map((w) => `${w.y}/${String(w.y + 1).slice(2)}: ${sp(w.r)}`).join("\n") : "";
   async function analyze() {
-    let hash = el6.querySelector("#f-q").value.trim();
-    let appid = el6.querySelector("#f-app").value || 730;
+    let hash = $("#f-q").value.trim();
+    let appid = $("#f-app").value || 730;
     const pq = parseQuery(hash);
     if (pq) {
       ({ hash, appid } = pq);
-      el6.querySelector("#f-q").value = hash;
-      el6.querySelector("#f-app").value = appid;
+      $("#f-q").value = hash;
+      $("#f-app").value = appid;
     }
     if (!hash) return;
     if (!pq && +appid === 730 && !results.has(hash) && !itemMeta.get(hash)) {
       const r = await resolveHash(hash);
       if (!r) {
-        el6.querySelector("#f-out").innerHTML = `<div class="empty">${L("flip.noItemFoundOnThe", { hash: esc(hash) })}</div>`;
+        $("#f-out").innerHTML = `<div class="empty">${L("flip.noItemFoundOnThe", { hash: esc(hash) })}</div>`;
         return;
       }
       if (r.hash !== hash) {
         log(`${L("flip.analysis")}: ${L("flip.is", { hash })} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ""}${r.guess ? L("flip.closestMatch") : ""}`);
         hash = r.hash;
-        el6.querySelector("#f-q").value = hash;
+        $("#f-q").value = hash;
       }
     }
-    const mine = parsePrice(el6.querySelector("#f-mine").value);
-    const out = el6.querySelector("#f-out");
+    const mine = parsePrice($("#f-mine").value);
+    const out = $("#f-out");
     out.innerHTML = `<div class="empty"><span class="spin"></span>${L("flip.analysingOrdersVolumePriceHistory")}</div>`;
     try {
       const [h, po, hist3] = await Promise.all([
@@ -13723,10 +13798,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var lastAn = null;
   function renderPlan() {
-    const box2 = el6.querySelector("#f-plan");
+    const box2 = $("#f-plan");
     if (!box2 || !lastAn) return;
     const { h, hist: hist3, fr } = lastAn;
-    const qty = Math.max(1, Math.min(1e3, Math.floor(+el6.querySelector("#f-n").value) || 1));
+    const qty = Math.max(1, Math.min(1e3, Math.floor(+$("#f-n").value) || 1));
     const sell2 = fr?.sell ?? (h.lowestSell ? Math.max(MIN_BUYER, h.lowestSell - 1) : null);
     const p = sell2 ? buyPlan({ buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist3, net: net2, sell: sell2, from: fr?.buy, qty, minRoi: settings.minRoi }) : null;
     if (!p) {
@@ -13754,7 +13829,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   async function runMetrics(list2, target, isWatch, preFilter = null) {
     if (!list2.length) return log(L("flip.noItemsToCheck"), "warn");
     task6 = token();
-    el6.querySelector('[data-a="stop"]').hidden = false;
+    setStop(true);
     let i = 0, lastRender = 0;
     for (const { hash, appid } of list2) {
       if (task6.cancelled) break;
@@ -13781,7 +13856,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
     }
     progress(0);
-    el6.querySelector('[data-a="stop"]').hidden = true;
+    setStop(false);
     isWatch ? renderWatch() : renderScan();
     saveRows(true);
   }
@@ -13820,8 +13895,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function renderScan() {
     const goal = goalNow();
     fixSort(goal);
-    const minVol = +el6.querySelector("#s-vol").value || 0;
-    const minRoi = (+el6.querySelector("#s-roi").value || 0) / 100;
+    const minVol = +$("#s-vol").value || 0;
+    const minRoi = (+$("#s-roi").value || 0) / 100;
     settings.minVolume = minVol;
     settings.minRoi = minRoi;
     const rows4 = [...results.values()].filter((r) => scanSet.has(r.hash) && !hidden.get(r.hash));
@@ -13833,7 +13908,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     const ok = (r) => flipVerdict(r).k === "ok";
     const fd = findState;
-    const onlyOk = el6.querySelector("#s-only").checked;
+    const onlyOk = $("#s-only").checked;
     const notOk = onlyOk ? rows4.filter((r) => !ok(r)).length : 0;
     const FIND_STATE = {
       run: `<span class="acc"><span class="spin"></span>${L("flip.stillSearching")}</span>`,
@@ -13884,7 +13959,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         <button class="b s" data-w="${esc(r.hash)}" data-app="${r.appid}" title="${L("flip.watch")}">${watch.get(r.hash) ? "\u2605" : "\u2606"}</button>
         ${r.fr ? `<button class="b s" data-bo="${esc(r.hash)}" data-price="${r.fr.buy}" data-app="${r.appid}" title="${L("flip.placeABuyOrderFor", { buy: fmt(r.fr.buy) })}" aria-label="${L("flip.order")}">+</button>` : ""}
         ${isWatch ? "" : `<button class="b s" data-hide="${esc(r.hash)}" data-app="${r.appid}" title="${L("flip.hideItTheScannerWont")}">\u2715</button>`}</td>`;
-    el6.querySelector(target).innerHTML = (header ? `<div class="note">${header}</div>` : "") + `<table class="flipt"><thead><tr>${head}</tr></thead><tbody>${sorted.length ? sorted.map((r) => {
+    $(target).innerHTML = (header ? `<div class="note">${header}</div>` : "") + `<table class="flipt"><thead><tr>${head}</tr></thead><tbody>${sorted.length ? sorted.map((r) => {
       const m = meta2[r.hash] || {};
       const ok = good ? good(r) : true;
       const name = `<td>${itemCell({ hash: r.hash, name: m.name || r.hash, icon: m.icon || r.icon, color: m.color, appid: r.appid })}</td>`;
@@ -13909,7 +13984,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       return `<tr style="${good && !ok ? "opacity:.55" : ""}">${body2}${actions(r)}</tr>`;
     }).join("") : `<tr><td colspan="${cols}" class="empty">${isWatch ? Object.keys(watch.all()).length ? `${L("flip.youWatchClickScanWatchlist", { watch: Object.keys(watch.all()).length })}: ${Object.keys(watch.all()).slice(0, 8).map(esc).join(", ")}${Object.keys(watch.all()).length > 8 ? "\u2026" : ""}` : L("flip.addItemsToTheWatchlist") : esc(empty)}</td></tr>`}</tbody></table>`;
   }
-  async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh: fresh3 }, fn, info3 = {}) {
+  async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh: fresh4 }, fn, info3 = {}) {
     const meta2 = itemMeta;
     const types = cats.map((c) => c.replace(/^tag_/, ""));
     const query = String(q || "").replace(/\|/g, " ").replace(/\s+/g, " ").trim();
@@ -13917,13 +13992,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const range = `${price.unMin ?? ""}-${price.unMax ?? ""}`;
     const fetchPage2 = (at) => cached(
       `qs|730|${types.join(",")}|${query}|${range}|${at}`,
-      fresh3 ? 0 : ttl(),
+      fresh4 ? 0 : ttl(),
       () => marketSearchPage({ appid: 730, start: at, strQuery: query, ...types.length ? { filters: { Type: types } } : {}, price }, uiLanguage()),
       (x) => x?.results?.length > 0
     );
     const variantsOf = (r) => cached(
       `qv|${r.group}|${range}`,
-      fresh3 ? 0 : 3 * 36e5,
+      fresh4 ? 0 : 3 * 36e5,
       async () => {
         const d = await listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price });
         if (!d) throw new Error("no answer");
@@ -14058,23 +14133,23 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     scanning = true;
     const releaseClock = keepTime();
     await Promise.race([syncMax(), sleep(8e3)]);
-    el6.querySelector("#s-cat-pop").hidden = true;
+    $("#s-cat-pop").hidden = true;
     const filters = {
       ...catFilters(catPick),
-      q: el6.querySelector("#s-q").value.trim(),
-      min: parsePrice(el6.querySelector("#s-min").value) || 0,
-      max: parsePrice(el6.querySelector("#s-max").value) || Infinity,
-      minListings: +el6.querySelector("#s-list").value || 0,
+      q: $("#s-q").value.trim(),
+      min: parsePrice($("#s-min").value) || 0,
+      max: parsePrice($("#s-max").value) || Infinity,
+      minListings: +$("#s-list").value || 0,
       // flip scan with "korzystaj z zapamiętanych danych" unticked: everything is asked from Steam again
-      fresh: goalNow() === "flip" && !el6.querySelector("#s-skip").checked
+      fresh: goalNow() === "flip" && !$("#s-skip").checked
     };
     scanning = true;
     task6 = token();
-    el6.querySelector('[data-a="stop"]').hidden = false;
+    setStop(true);
     try {
       if (goalNow() === "flip") await scanFind(filters);
       else {
-        const n = Math.max(1, Math.min(300, +el6.querySelector("#s-n").value || 40));
+        const n = Math.max(1, Math.min(300, +$("#s-n").value || 40));
         log(L("flip.scannerDownloadingTheListOf"));
         findState = null;
         scanSet = /* @__PURE__ */ new Set();
@@ -14105,14 +14180,14 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     scanning = false;
     saveRows(true);
     progress(0);
-    el6.querySelector('[data-a="stop"]').hidden = true;
+    setStop(false);
   }
   async function scanFind(filters) {
-    const raw = el6.querySelector("#s-find").value.trim();
+    const raw = $("#s-find").value.trim();
     const want = +raw > 0 ? Math.floor(+raw) : Infinity;
     set("flipFind", want === Infinity ? "" : String(want));
     const of = want === Infinity ? "" : ` ${L("flip.of3")} ${want}`;
-    const useSeen = el6.querySelector("#s-skip").checked;
+    const useSeen = $("#s-skip").checked;
     set("flipSkipSeen", useSeen);
     scanSet = /* @__PURE__ */ new Set();
     const st = findState = { want, checked: 0, found: 0, risky: 0, failed: 0, quick: 0, skipped: 0, state: "run", walk: {} };
@@ -14247,11 +14322,72 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     else if (end === "limit") log(L("flip.scannerSteamIsLimitingRequests", { sum }), "warn");
     else log(L("flip.scannerStoppedScanResumesWhere", { sum }), want === Infinity ? "ok" : "warn");
   }
-  async function exportResearch2() {
+  async function exportResearch2(root2 = el6) {
     if (scanning) return;
-    const shown3 = [...new Set([...el6.querySelectorAll("section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]")].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
+    const shown3 = [...new Set([...root2.querySelectorAll("section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]")].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
     const list2 = (shown3.length ? shown3 : [...new Set(RESEARCH_ITEMS)]).map((hash) => ({ hash, appid: 730 }));
-    await exportResearch(list2, shown3.length ? L("flip.shownOnTheListRight") : L("flip.fromTheFixedSampleOf"), { onBusy: (b) => el6.querySelector('[data-a="stop"]').hidden = !b });
+    await exportResearch(list2, shown3.length ? L("flip.shownOnTheListRight") : L("flip.fromTheFixedSampleOf"), { onBusy: setStop });
+  }
+
+  // src/core/openings.js
+  var rng2 = (seed) => () => {
+    seed |= 0;
+    seed = seed + 1831565813 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  function dropQuantile(outcomes, q) {
+    const os = (outcomes || []).filter((o) => o.p > 0).sort((a, b) => a.value - b.value);
+    const tot = os.reduce((s, o) => s + o.p, 0);
+    if (!tot) return null;
+    let acc = 0;
+    for (const o of os) {
+      acc += o.p / tot;
+      if (acc >= q - 1e-12) return o.value;
+    }
+    return os[os.length - 1].value;
+  }
+  function runPercentiles(outcomes, n, { sims = 2e4, seed = 1 } = {}) {
+    const os = (outcomes || []).filter((o) => o.p > 0);
+    const tot = os.reduce((s, o) => s + o.p, 0);
+    if (!tot || !(n > 0)) return null;
+    const cum = [];
+    let acc = 0;
+    for (const o of os) {
+      acc += o.p / tot;
+      cum.push(acc);
+    }
+    const pick2 = (u) => {
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi) {
+        const m = lo + hi >> 1;
+        if (cum[m] < u) lo = m + 1;
+        else hi = m;
+      }
+      return os[lo].value;
+    };
+    const rnd = rng2(seed);
+    const sums = new Float64Array(sims);
+    for (let i = 0; i < sims; i++) {
+      let s = 0;
+      for (let k = 0; k < n; k++) s += pick2(rnd());
+      sums[i] = s;
+    }
+    sums.sort();
+    return Array.from({ length: 101 }, (_, i) => Math.round(sums[Math.round(i / 100 * (sims - 1))]));
+  }
+  function runChance(pcts, x) {
+    if (!pcts?.length) return null;
+    if (x <= pcts[0]) return 1;
+    for (let i = 1; i < pcts.length; i++) {
+      if (pcts[i] >= x) {
+        const span = pcts[i] - pcts[i - 1];
+        const pos = i - 1 + (span > 0 ? (x - pcts[i - 1]) / span : 1);
+        return Math.max(0, 1 - pos / 100);
+      }
+    }
+    return 0;
   }
 
   // src/features/cases.js
@@ -14266,6 +14402,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var TTL2 = 6 * 36e5;
   var LIST_V = 3;
   var EV_TTL = 6 * 36e5;
+  var RESULT_V = 5;
+  var RUN_N = 10;
   var cache3 = bucket("caseEV2");
   var el7;
   var task7 = null;
@@ -14320,7 +14458,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       tail.push([x, Math.round(pAtLeast(x) * 1e5) / 1e5]);
     }
     const top = outcomes.reduce((b, o) => !b || o.value > b.value ? o : b, null);
-    return { pOk: pAtLeast(cost), tail, best: top ? { hash: top.hash, value: top.value } : null };
+    return {
+      pOk: pAtLeast(cost),
+      tail,
+      best: top ? { hash: top.hash, value: top.value } : null,
+      // sold right away to the best buy order instead of listed (a variant nobody bids on brings nothing right away)
+      evBid: outcomes.reduce((s, o) => s + o.p * (o.bid || 0), 0),
+      median: dropQuantile(outcomes, 0.5),
+      // the drop of a typical opening: half of them bring less
+      run: runPercentiles(outcomes, RUN_N)
+      // what RUN_N openings bring together, percentiles 0-100
+    };
   }
   var qCache = bucket("caseQ");
   var priceAt = 0;
@@ -14334,21 +14482,22 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     qCache.set(key, { at: Date.now(), res });
     return res;
   }
-  var bookOf = (h) => cachedQ(`book|${h}`, async () => {
+  var bookOf = (h) => cachedQ(`book2|${h}`, async () => {
     try {
       const x = await hist(730, h, 10 * 6e4);
-      return { low: x.lowestSell || 0, n: x.sellCount || 0 };
+      return { low: x.lowestSell || 0, n: x.sellCount || 0, bid: x.highestBuy || 0 };
     } catch (e) {
       if (e.status === 429) throw e;
-      return { low: 0, n: 0 };
+      return { low: 0, n: 0, bid: 0 };
     }
   });
   var step = { name: "", i: 0, n: 0 };
+  var batch = "";
   var tick2 = () => {
     step.i++;
     progress(step.i, step.n);
     const b = el7?.querySelector("#k-info");
-    if (b && task7) b.textContent = L("cases.computingPrices", { name: step.name, i: step.i, n: step.n });
+    if (b && task7) b.textContent = L("cases.computingPrices", { name: step.name + batch, i: step.i, n: step.n });
   };
   function variantNames(s) {
     const gold = s.tier === "gold";
@@ -14360,12 +14509,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function skinValue(variants, st, range) {
     const v = variants.filter((x) => x.st === st && x.price > 0);
     if (!v.length) return null;
-    if (v.length === 1 && !v[0].wear) return { ev: net3(v[0].price), outcomes: [{ p: 1, value: net3(v[0].price), hash: v[0].hash }] };
+    const bidOf = (x) => x.bid > 0 ? net3(x.bid) : 0;
+    if (v.length === 1 && !v[0].wear) return { ev: net3(v[0].price), outcomes: [{ p: 1, value: net3(v[0].price), bid: bidOf(v[0]), hash: v[0].hash }] };
     const wp = range ? wearProbs(range) : WEAR_P;
     const w = v.map((x) => ({ ...x, w: wp[x.wear] || 0 })).filter((x) => x.w > 0);
     const sum = w.reduce((s, x) => s + x.w, 0);
     if (!sum) return null;
-    const outcomes = w.map((x) => ({ p: x.w / sum, value: net3(x.price), hash: x.hash }));
+    const outcomes = w.map((x) => ({ p: x.w / sum, value: net3(x.price), bid: bidOf(x), hash: x.hash }));
     return { ev: outcomes.reduce((s, o) => s + o.p * o.value, 0), outcomes };
   }
   async function computeCapsule(c, def) {
@@ -14387,16 +14537,16 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const per = [];
       let unpriced = 0;
       for (const [n] of def.items.filter(([, tt]) => tt === t)) {
-        const price = found.get(pre + n)?.low || 0;
-        if (!price) {
+        const b = found.get(pre + n);
+        if (!b?.low) {
           unpriced++;
           continue;
         }
-        const v = net3(price);
-        per.push({ base: n, color: null, ev: v, n: { ev: v }, t: null, hash: pre + n });
+        const v = net3(b.low);
+        per.push({ base: n, color: null, ev: v, bid: b.bid > 0 ? net3(b.bid) : 0, n: { ev: v }, t: null, hash: pre + n });
       }
       if (!per.length) continue;
-      for (const s of per) outcomes.push({ p: odds[t] / per.length, value: s.ev, hash: s.hash, tier: t });
+      for (const s of per) outcomes.push({ p: odds[t] / per.length, value: s.ev, bid: s.bid, hash: s.hash, tier: t });
       tiers[t] = { p: odds[t], unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n, t: null })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
     }
     if (!Object.keys(tiers).length) throw new Error(L("cases.couldntFindStickerPricesFor"));
@@ -14404,7 +14554,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const cost = casePrice;
     const covered = Object.keys(tiers).reduce((s, k) => s + odds[k], 0);
     const evv = Object.entries(tiers).reduce((s, [k, x]) => s + odds[k] * x.ev, 0);
-    const r = { hash: c.hash, at: priceAt, v: 4, kind: "capsule", exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
+    const r = { hash: c.hash, at: priceAt, v: RESULT_V, kind: "capsule", exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
     cache3.set(c.hash, r);
     return r;
   }
@@ -14450,7 +14600,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         tick2();
         if (b.low > 0) {
           const { st, wear } = parseHash(h);
-          arr.push({ hash: h, st, wear, price: b.low, listings: b.n });
+          arr.push({ hash: h, st, wear, price: b.low, bid: b.bid || 0, listings: b.n });
         }
       }
       variantsOf.set(s.base, arr);
@@ -14478,8 +14628,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (!per.length) continue;
       for (const s of per) {
         const ps = p / per.length;
-        for (const o of s.n?.outcomes || []) outcomes.push({ p: ps * (1 - s.stShare) * o.p, value: o.value, hash: o.hash, tier });
-        for (const o of s.t?.outcomes || []) outcomes.push({ p: ps * s.stShare * o.p, value: o.value, hash: o.hash, tier });
+        for (const o of s.n?.outcomes || []) outcomes.push({ p: ps * (1 - s.stShare) * o.p, value: o.value, bid: o.bid, hash: o.hash, tier });
+        for (const o of s.t?.outcomes || []) outcomes.push({ p: ps * s.stShare * o.p, value: o.value, bid: o.bid, hash: o.hash, tier });
       }
       tiers[tier] = { p, unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n && { ev: x.n.ev }, t: x.t && { ev: x.t.ev } })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
     }
@@ -14488,7 +14638,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const cost = casePrice + keyCost2;
     const covered = Object.keys(tiers).reduce((s, k) => s + ODDS[k], 0);
     const ev = Object.entries(tiers).reduce((s, [k, t]) => s + ODDS[k] * t.ev, 0);
-    const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
+    const r = { hash: c.hash, at: priceAt, v: RESULT_V, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
     cache3.set(c.hash, r);
     return r;
   }
@@ -14503,6 +14653,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     root2.innerHTML = `
     <div class="bar">
       <button class="b g" data-a="scan">\u27F3 ${L("cases.recalculateCases")}</button>
+      <button class="b" data-a="all" title="${L("cases.computeAllTip")}">${L("cases.computeAll")}</button>
       <button class="b" data-a="stop" hidden>\u25A0 Stop</button>
       <select id="k-kind" title="${L("cases.whatToShowAndRecalculate")}"><option value="case">${L("cases.cases2")}</option><option value="cap">${L("cases.stickerCapsules")}</option><option value="all">${L("cases.casesAndCapsules")}</option></select>
       <label class="tgl" title="${L("cases.skipsCasesAndCapsulesWith")}"><input type="checkbox" id="k-liq" checked><span class="tr"></span>${L("cases.hideRarelySold100Listings")}</label>
@@ -14524,6 +14675,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
       const a = e.target.closest("button")?.dataset.a;
       if (a === "scan") return scan2();
+      if (a === "all") return computeAll2();
       if (a === "stop") return task7?.cancel();
       if (a === "more") {
         const h = e.target.closest("button").dataset.hash;
@@ -14536,10 +14688,19 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         const h = tr.dataset.hash, r = cache3.get(h);
         open3 = open3 === h ? null : h;
         render6();
-        if (open3 === h && !task7 && (!r || r.v !== 4 || Date.now() - r.at > EV_TTL)) scan2([h]);
+        if (open3 === h && !task7 && (!r || r.v !== RESULT_V || Date.now() - r.at > EV_TTL)) scan2([h]);
       }
     });
     del("caseKeyManual");
+    {
+      const all3 = qCache.all(), lim = Date.now() - EV_TTL;
+      let n = 0;
+      for (const k of Object.keys(all3)) if (!(all3[k]?.at > lim)) {
+        delete all3[k];
+        n++;
+      }
+      if (n) qCache.replace(all3);
+    }
     recalcKey();
     keyPriceReady().then(() => {
       recalcKey();
@@ -14606,10 +14767,15 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         for (const c of todo) {
           if (task7.cancelled) break;
           log(L("cases.computingCase", { name: c.name, price: fmt(k.price), src: k.src }));
+          batch = todo.length > 1 ? ` (${todo.indexOf(c) + 1}/${todo.length})` : "";
           try {
             await (c.kind === "capsule" ? computeCapsule(c, db.caps[c.hash]) : computeCase(c, k.price));
           } catch (e) {
             log(L("cases.cases4", { name: c.name, message: e.message }), "warn");
+            if (e.status === 429) {
+              log(L("cases.rateLimitedStop"), "warn");
+              break;
+            }
           }
           render6();
         }
@@ -14620,6 +14786,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     releaseClock();
     progress(0);
+    batch = "";
     task7 = null;
     el7.querySelector('[data-a="stop"]').hidden = true;
     render6();
@@ -14633,6 +14800,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return (owns(r.hash) ? net3(r.casePrice) : r.casePrice) + r.keyCost;
   }
   var resOf = (r) => r.ev - costOf2(r);
+  function evSub(r) {
+    const parts = [];
+    if (r.evBid != null) parts.push(`<span title="${esc(L("cases.atBidsTip"))}">${L("cases.atBids", { v: fmt(Math.round(r.evBid)) })}</span>`);
+    if (r.median != null) parts.push(`<span title="${esc(L("cases.typicalTip"))}">${L("cases.typical", { v: fmt(Math.round(r.median)) })}</span>`);
+    return parts.length ? `<div class="sub">${parts.join(" \xB7 ")}</div>` : "";
+  }
+  function runLine(r) {
+    if (!r.run) return "";
+    const cost = costOf2(r) * RUN_N, q = (i) => fmt(Math.round(r.run[i])), plus = runChance(r.run, cost);
+    return `<div class="sub" style="margin:4px 0 8px;color:#c6d4df" title="${esc(L("cases.runTip", { n: RUN_N }))}">${L("cases.runLine", { n: RUN_N, cost: fmt(Math.round(cost)), p50: q(50), p90: q(90), plus: plus < 0.01 ? "<1%" : pct(plus, 0) })}</div>`;
+  }
   function pOkOf(r) {
     const c = costOf2(r), t = r.tail;
     if (!t?.length || c < t[0][0] || c > t[t.length - 1][0]) return r.pOk;
@@ -14642,12 +14820,22 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     return r.pOk;
   }
+  var shownCases = () => {
+    const liq = el7.querySelector("#k-liq").checked, kind2 = kindSel();
+    return list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100));
+  };
+  var fresh3 = (r) => r && r.v === RESULT_V && Date.now() - r.at < EV_TTL;
+  async function computeAll2() {
+    if (task7) return;
+    const todo = shownCases().filter((c) => !fresh3(cache3.get(c.hash)));
+    if (!todo.length) return log(L("cases.allFresh"), "ok");
+    if (!await ask(L("cases.computeAll"), L("cases.computeAllAsk", { n: todo.length }), { ok: L("cases.computeAllOk") })) return;
+    return scan2(todo.map((c) => c.hash));
+  }
   function render6() {
     if (!el7) return;
-    const liq = el7.querySelector("#k-liq").checked;
     const k = keyCost();
-    const kind2 = kindSel();
-    const rows4 = list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100)).map((c) => ({ c, r: cache3.get(c.hash) }));
+    const rows4 = shownCases().map((c) => ({ c, r: cache3.get(c.hash) }));
     const done2 = rows4.filter((x) => x.r);
     el7.querySelector("#k-info").textContent = task7 ? el7.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done2.length, rows: rows4.length, price: fmt(k.price), src: k.src, done2: done2.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done2.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
     const leastZl = [...done2].sort((a, b) => resOf(b.r) - resOf(a.r))[0];
@@ -14678,17 +14866,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       <td>${itemCell({ hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.set || c.kind === "capsule" || r ? "" : L("cases.collectionNotRecognised") })}</td>
       <td class="${r ? resOf(r) >= 0 ? "pos" : "neg" : ""}">${r ? `<b style="font-size:15px">${resOf(r) >= 0 ? "+" : "\u2212"}${fmt(Math.round(Math.abs(resOf(r))))}</b><div class="sub">${L("cases.returns")} ${pct(r.ev / costOf2(r), 0)} ${L("cases.ofTheCost")}</div>` : '<span class="sub">\u2026</span>'}</td>
       <td>${r ? `${fmt(costOf2(r))}<div class="sub">${r.kind === "capsule" ? owns(c.hash) ? L("cases.capsuleAfterTheFeeNo") : L("cases.noKey") : owns(c.hash) ? L("cases.keyCaseAfterTheFee", { keyCost: fmt(r.keyCost) }) : L("cases.key", { keyCost: fmt(r.keyCost) })}</div><label class="sub" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;margin-top:2px" title="${L("cases.youHaveThisCaseSo")}"><input type="checkbox" data-own="${esc(c.hash)}" ${owns(c.hash) ? "checked" : ""}> ${L("cases.iHaveIt")}${ownedCount(c.hash) ? ` (${ownedCount(c.hash)} ${L("cases.inInventory")})` : ""}</label>` : ""}</td>
-      <td>${r ? fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== 4 ? ` <span class="warn" title="${r.v !== 4 ? L("cases.calculatedTheOldWayClick") : L("cases.noPricesForSomeRarities", { covered: pct(1 - r.covered, 2) })}">!</span>` : "") : ""}</td>
+      <td>${r ? fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== RESULT_V ? ` <span class="warn" title="${r.v !== RESULT_V ? L("cases.calculatedTheOldWayClick") : L("cases.noPricesForSomeRarities", { covered: pct(1 - r.covered, 2) })}">!</span>` : "") + evSub(r) : ""}</td>
       <td>${r ? pct(pOkOf(r), 1) : ""}</td>
       <td>${r?.best ? `<span class="sub">${esc(r.best.hash)}</span><div>${fmt(r.best.value)}</div>` : ""}</td>
       <td>${r ? fmt(r.casePrice) : c.price > 0 ? fmt(c.price) : ""}</td>
       <td>${c.listings ?? ""}</td>
-      <td style="text-align:right;width:1%">${!r || r.v !== 4 ? `<button class="b" data-a="one" data-hash="${esc(c.hash)}" title="${L("cases.calculateOnlyThisCase")}" style="white-space:nowrap">\u27F3 ${L("cases.calculate")}</button>` : ""}</td></tr>`;
+      <td style="text-align:right;width:1%">${!r || r.v !== RESULT_V ? `<button class="b" data-a="one" data-hash="${esc(c.hash)}" title="${L("cases.calculateOnlyThisCase")}" style="white-space:nowrap">\u27F3 ${L("cases.calculate")}</button>` : ""}</td></tr>`;
       if (open3 !== c.hash || !r) return main2;
       const det = Object.entries(r.tiers).map(([t, x]) => `
       <div style="margin:6px 0 2px"><b style="color:#${TIER_COLOR[t]}">${(r.kind === "capsule" ? CAP_NAME : TIER_NAME)[t]}</b> <span class="sub">${L("cases.chance")} ${pct((r.odds || ODDS)[t], 2)} \xB7 ${L("cases.average")} ${fmt(Math.round(x.ev))} \xB7 ${L("cases.shareOfEv")} ${fmt(Math.round((r.odds || ODDS)[t] * x.ev))}</span></div>
       ${x.skins.slice(0, t === "gold" && !allGold.has(c.hash) ? 12 : 999).map((s) => `<span class="tag" style="margin:2px" title="${esc(r.kind === "capsule" ? L("cases.youGetAfterSelling", { ev: fmt(Math.round(s.ev)) }) : L("cases.normalStattrakAfterTheFee", { n: s.n ? fmt(Math.round(s.n.ev)) : "-", t: s.t ? fmt(Math.round(s.t.ev)) : "-" }))}"><span style="color:#${esc(t === "gold" ? TIER_COLOR.gold : s.color || TIER_COLOR[t])}">${esc(s.base)}</span> ${fmt(Math.round(s.ev))}</span>`).join("")}${t === "gold" && x.skins.length > 12 ? ` <button class="b" data-a="more" data-hash="${esc(c.hash)}" style="padding:2px 8px">${allGold.has(c.hash) ? L("cases.collapse") : L("cases.more", { skins: x.skins.length - 12 })}</button>` : ""}`).join("");
-      return main2 + `<tr><td colspan="9" style="background:rgba(0,0,0,.15)">${det}</td></tr>`;
+      return main2 + `<tr><td colspan="9" style="background:rgba(0,0,0,.15)">${runLine(r)}${det}</td></tr>`;
     }).join("") || L("cases.clickRecalculateCasesCalculatingAll");
   }
 
@@ -14844,6 +15032,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         <div class="txt"><div class="d">${L("settings.howManyRequestsFlipsterSent")} <button class="b s" data-a="reqstats">${L("settings.refresh")}</button></div></div>
         <div id="st-req"></div>
       </div>
+      ${row(
+      L("settings.marketSample"),
+      L("settings.marketSampleTip"),
+      `<button class="b" data-a="sample">\u2B07 ${L("settings.download")}</button><button class="b" data-a="samplestop" hidden>\u25A0 Stop</button>`
+    )}
     </div>
 
     <div class="set-sec">
@@ -14931,6 +15124,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     };
     root2.addEventListener("click", async (e) => {
       const a = e.target.closest("button")?.dataset.a;
+      if (a === "sample" && !researchRunning()) exportMarketSample({ onBusy: (on) => {
+        root2.querySelector('[data-a="samplestop"]').hidden = !on;
+        root2.querySelector('[data-a="sample"]').disabled = on;
+      } });
+      if (a === "samplestop") cancelResearch();
       if (a === "export") {
         const data3 = Object.fromEntries(BACKUP_KEYS.map((k) => [k, get(k, null)]));
         downloadText(`flipster-backup-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, JSON.stringify(data3), "application/json");
@@ -14939,9 +15137,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (a === "reqstats") reqInfo(root2);
       if (a === "patdb") {
         root2.querySelector("#st-patdb").textContent = L("settings.downloading");
-        const fresh3 = await load({ force: true });
+        const fresh4 = await load({ force: true });
         dbInfo();
-        log(fresh3 ? L("settings.downloadedTheRarePatternDatabase") : L("settings.couldntDownloadThePatternDatabase") + `${error() ? ": " + error() : ""}.`, fresh3 ? "ok" : "warn");
+        log(fresh4 ? L("settings.downloadedTheRarePatternDatabase") : L("settings.couldntDownloadThePatternDatabase") + `${error() ? ": " + error() : ""}.`, fresh4 ? "ok" : "warn");
       }
       if (a === "resetlanes") {
         del("lanes");
@@ -15029,8 +15227,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     tab({ id: "inv", title: L("main.inventory"), mount, show: show2 });
     tab({ id: "hist", title: L("main.history"), mount: mount2, show: show3 });
+    tab({ id: "item", title: L("main.item"), mount: mountItem, show: showItem });
     tab({ id: "flip", title: L("main.deals"), mount: mount6, show: show6 });
-    tab({ id: "cases", title: L("main.worthOpening"), mount: mount7, show: show7 });
+    onAnalyze(openAnalysis);
+    tab({ id: "cases", title: L("main.cases"), mount: mount7, show: show7 });
     tab({ id: "set", title: L("main.settings"), icon: "\u2699", mount: mount8 });
     setBuyOrderOpener((hash, price, appid) => {
       open("market");
@@ -15063,5 +15263,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 02:04:59" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 12:15:37" : "?");
 })();

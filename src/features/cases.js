@@ -12,6 +12,7 @@ import { token } from '../core/jobs.js';
 import { esc, pct, timeAgo, keepTime, wearOf } from '../core/util.js';
 import { isWeaponCase, baseName } from '../core/analysis.js';
 import { keyPriceNow, keyPriceReady } from './history.js';
+import { dropQuantile, runPercentiles, runChance } from '../core/openings.js';
 import * as casedb from './casedb.js';
 import { ownedCount } from './inventory.js';
 import { L } from '../core/i18n.js';
@@ -31,6 +32,8 @@ const kindSel = () => el?.querySelector('#k-kind')?.value || 'case';
 const TTL = 6 * 3600000; // case list (case prices)
 const LIST_V = 3; // 3: prices in the wallet currency (the old search's USD and its rate are gone); older lists are loaded again
 const EV_TTL = 6 * 3600000; // a computed case and the prices behind it are reused this long, also after Stop or a reload
+const RESULT_V = 5; // 5: + the value at the buy orders, the typical drop and a run of RUN_N openings; older ones show "!"
+const RUN_N = 10; // openings in the "what a run of openings brings" line
 
 const cache = store.bucket('caseEV2'); // case hash -> result
 let el, task = null, list = []; // [{hash, name, icon, price (wallet currency), listings, set, kind}]
@@ -97,7 +100,13 @@ function openingOdds(outcomes, cost) {
   const tail = [];
   for (let i = 0; i <= 32; i++) { const x = Math.round(cost * 16 ** (i / 32 - 0.5)); tail.push([x, Math.round(pAtLeast(x) * 1e5) / 1e5]); }
   const top = outcomes.reduce((b, o) => (!b || o.value > b.value ? o : b), null);
-  return { pOk: pAtLeast(cost), tail, best: top ? { hash: top.hash, value: top.value } : null };
+  return {
+    pOk: pAtLeast(cost), tail, best: top ? { hash: top.hash, value: top.value } : null,
+    // sold right away to the best buy order instead of listed (a variant nobody bids on brings nothing right away)
+    evBid: outcomes.reduce((s, o) => s + o.p * (o.bid || 0), 0),
+    median: dropQuantile(outcomes, 0.5), // the drop of a typical opening: half of them bring less
+    run: runPercentiles(outcomes, RUN_N), // what RUN_N openings bring together, percentiles 0-100
+  };
 }
 
 // prices cached across cases (knife/glove pools are shared by many cases) and across runs
@@ -111,12 +120,14 @@ async function cachedQ(key, load) {
   return res;
 }
 /** an item's cheapest listing and number of listings from its order book, kept with the case prices; low 0 = not on the market */
-const bookOf = (h) => cachedQ(`book|${h}`, async () => {
-  try { const x = await prices.hist(730, h, 10 * 60000); return { low: x.lowestSell || 0, n: x.sellCount || 0 }; } catch (e) { if (e.status === 429) throw e; return { low: 0, n: 0 }; }
+// (book2: + the best buy order, the value of selling right away; the order book has it, no extra request)
+const bookOf = (h) => cachedQ(`book2|${h}`, async () => {
+  try { const x = await prices.hist(730, h, 10 * 60000); return { low: x.lowestSell || 0, n: x.sellCount || 0, bid: x.highestBuy || 0 }; } catch (e) { if (e.status === 429) throw e; return { low: 0, n: 0, bid: 0 }; }
 });
 /** progress of the case being computed: "Revolution Case: 45 of 170 prices" */
 let step = { name: '', i: 0, n: 0 };
-const tick = () => { step.i++; ui.progress(step.i, step.n); const b = el?.querySelector('#k-info'); if (b && task) b.textContent = L('cases.computingPrices', { name: step.name, i: step.i, n: step.n }); };
+let batch = ''; // " (3/40)" while "Policz wszystkie" runs
+const tick = () => { step.i++; ui.progress(step.i, step.n); const b = el?.querySelector('#k-info'); if (b && task) b.textContent = L('cases.computingPrices', { name: step.name + batch, i: step.i, n: step.n }); };
 /** the market names of a skin's variants: its wears (from the float range) × normal / StatTrak, ★ for the rare drops */
 function variantNames(s) {
   const gold = s.tier === 'gold';
@@ -129,12 +140,13 @@ function variantNames(s) {
 function skinValue(variants, st, range) {
   const v = variants.filter((x) => x.st === st && x.price > 0);
   if (!v.length) return null;
-  if (v.length === 1 && !v[0].wear) return { ev: net(v[0].price), outcomes: [{ p: 1, value: net(v[0].price), hash: v[0].hash }] };
+  const bidOf = (x) => (x.bid > 0 ? net(x.bid) : 0);
+  if (v.length === 1 && !v[0].wear) return { ev: net(v[0].price), outcomes: [{ p: 1, value: net(v[0].price), bid: bidOf(v[0]), hash: v[0].hash }] };
   const wp = range ? casedb.wearProbs(range) : WEAR_P;
   const w = v.map((x) => ({ ...x, w: wp[x.wear] || 0 })).filter((x) => x.w > 0);
   const sum = w.reduce((s, x) => s + x.w, 0);
   if (!sum) return null;
-  const outcomes = w.map((x) => ({ p: x.w / sum, value: net(x.price), hash: x.hash }));
+  const outcomes = w.map((x) => ({ p: x.w / sum, value: net(x.price), bid: bidOf(x), hash: x.hash }));
   return { ev: outcomes.reduce((s, o) => s + o.p * o.value, 0), outcomes };
 }
 
@@ -158,13 +170,13 @@ async function computeCapsule(c, def) {
     const per = [];
     let unpriced = 0;
     for (const [n] of def.items.filter(([, tt]) => tt === t)) {
-      const price = found.get(pre + n)?.low || 0;
-      if (!price) { unpriced++; continue; }
-      const v = net(price);
-      per.push({ base: n, color: null, ev: v, n: { ev: v }, t: null, hash: pre + n });
+      const b = found.get(pre + n);
+      if (!b?.low) { unpriced++; continue; }
+      const v = net(b.low);
+      per.push({ base: n, color: null, ev: v, bid: b.bid > 0 ? net(b.bid) : 0, n: { ev: v }, t: null, hash: pre + n });
     }
     if (!per.length) continue;
-    for (const s of per) outcomes.push({ p: odds[t] / per.length, value: s.ev, hash: s.hash, tier: t });
+    for (const s of per) outcomes.push({ p: odds[t] / per.length, value: s.ev, bid: s.bid, hash: s.hash, tier: t });
     tiers[t] = { p: odds[t], unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n, t: null })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
   }
   if (!Object.keys(tiers).length) throw new Error(L('cases.couldntFindStickerPricesFor'));
@@ -172,7 +184,7 @@ async function computeCapsule(c, def) {
   const cost = casePrice;
   const covered = Object.keys(tiers).reduce((s, k) => s + odds[k], 0);
   const evv = Object.entries(tiers).reduce((s, [k, x]) => s + odds[k] * x.ev, 0);
-  const r = { hash: c.hash, at: priceAt, v: 4, kind: 'capsule', exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
+  const r = { hash: c.hash, at: priceAt, v: RESULT_V, kind: 'capsule', exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
   cache.set(c.hash, r);
   return r;
 }
@@ -213,7 +225,7 @@ async function computeCase(c, keyCost) {
       if (task?.cancelled) break;
       const b = await bookOf(h);
       tick();
-      if (b.low > 0) { const { st, wear } = parseHash(h); arr.push({ hash: h, st, wear, price: b.low, listings: b.n }); }
+      if (b.low > 0) { const { st, wear } = parseHash(h); arr.push({ hash: h, st, wear, price: b.low, bid: b.bid || 0, listings: b.n }); }
     }
     variantsOf.set(s.base, arr);
   }
@@ -237,8 +249,8 @@ async function computeCase(c, keyCost) {
     if (!per.length) continue;
     for (const s of per) {
       const ps = p / per.length;
-      for (const o of s.n?.outcomes || []) outcomes.push({ p: ps * (1 - s.stShare) * o.p, value: o.value, hash: o.hash, tier });
-      for (const o of s.t?.outcomes || []) outcomes.push({ p: ps * s.stShare * o.p, value: o.value, hash: o.hash, tier });
+      for (const o of s.n?.outcomes || []) outcomes.push({ p: ps * (1 - s.stShare) * o.p, value: o.value, bid: o.bid, hash: o.hash, tier });
+      for (const o of s.t?.outcomes || []) outcomes.push({ p: ps * s.stShare * o.p, value: o.value, bid: o.bid, hash: o.hash, tier });
     }
     tiers[tier] = { p, unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n && { ev: x.n.ev }, t: x.t && { ev: x.t.ev } })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
   }
@@ -247,7 +259,7 @@ async function computeCase(c, keyCost) {
   const cost = casePrice + keyCost;
   const covered = Object.keys(tiers).reduce((s, k) => s + ODDS[k], 0);
   const ev = Object.entries(tiers).reduce((s, [k, t]) => s + ODDS[k] * t.ev, 0);
-  const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
+  const r = { hash: c.hash, at: priceAt, v: RESULT_V, exact: !!def, casePrice, keyCost, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
   cache.set(c.hash, r);
   return r;
 }
@@ -267,6 +279,7 @@ export function mount(root) {
   root.innerHTML = `
     <div class="bar">
       <button class="b g" data-a="scan">⟳ ${L('cases.recalculateCases')}</button>
+      <button class="b" data-a="all" title="${L('cases.computeAllTip')}">${L('cases.computeAll')}</button>
       <button class="b" data-a="stop" hidden>■ Stop</button>
       <select id="k-kind" title="${L('cases.whatToShowAndRecalculate')}"><option value="case">${L('cases.cases2')}</option><option value="cap">${L('cases.stickerCapsules')}</option><option value="all">${L('cases.casesAndCapsules')}</option></select>
       <label class="tgl" title="${L('cases.skipsCasesAndCapsulesWith')}"><input type="checkbox" id="k-liq" checked><span class="tr"></span>${L('cases.hideRarelySold100Listings')}</label>
@@ -284,6 +297,7 @@ export function mount(root) {
     if (th) { sort.click(th.dataset.sort); render(); return; }
     const a = e.target.closest('button')?.dataset.a;
     if (a === 'scan') return scan();
+    if (a === 'all') return computeAll();
     if (a === 'stop') return task?.cancel();
     if (a === 'more') { const h = e.target.closest('button').dataset.hash; allGold.has(h) ? allGold.delete(h) : allGold.add(h); return render(); }
     if (a === 'one') return scan([e.target.closest('button').dataset.hash]);
@@ -293,10 +307,12 @@ export function mount(root) {
       open = open === h ? null : h;
       render();
       // a case is computed when you open it (its prices take a minute the first time)
-      if (open === h && !task && (!r || r.v !== 4 || Date.now() - r.at > EV_TTL)) scan([h]);
+      if (open === h && !task && (!r || r.v !== RESULT_V || Date.now() - r.at > EV_TTL)) scan([h]);
     }
   });
   store.del('caseKeyManual');
+  // prices older than their 6 h are never read again (and the order books saved before v5 sit under another key)
+  { const all = qCache.all(), lim = Date.now() - EV_TTL; let n = 0; for (const k of Object.keys(all)) if (!(all[k]?.at > lim)) { delete all[k]; n++; } if (n) qCache.replace(all); }
   recalcKey();
   keyPriceReady().then(() => { recalcKey(); render(); }).catch(() => {}); // saved results get the key at the real rate
   root.querySelector('#k-liq').onchange = render;
@@ -360,7 +376,11 @@ async function scan(only) {
       for (const c of todo) {
         if (task.cancelled) break;
         ui.log(L('cases.computingCase', { name: c.name, price: steam.fmt(k.price), src: k.src }));
-        try { await (c.kind === 'capsule' ? computeCapsule(c, db.caps[c.hash]) : computeCase(c, k.price)); } catch (e) { ui.log(L('cases.cases4', { name: c.name, message: e.message }), 'warn'); }
+        batch = todo.length > 1 ? ` (${todo.indexOf(c) + 1}/${todo.length})` : '';
+        try { await (c.kind === 'capsule' ? computeCapsule(c, db.caps[c.hash]) : computeCase(c, k.price)); } catch (e) {
+          ui.log(L('cases.cases4', { name: c.name, message: e.message }), 'warn');
+          if (e.status === 429) { ui.log(L('cases.rateLimitedStop'), 'warn'); break; } // the next cases would only add to it
+        }
         render();
       }
       if (!task.cancelled) ui.log(L('cases.casesDone'), 'ok');
@@ -370,6 +390,7 @@ async function scan(only) {
   }
   releaseClock();
   ui.progress(0);
+  batch = '';
   task = null;
   el.querySelector('[data-a="stop"]').hidden = true;
   render();
@@ -384,6 +405,20 @@ function owns(hash) {
 }
 function costOf(r) { return (owns(r.hash) ? net(r.casePrice) : r.casePrice) + r.keyCost; }
 const resOf = (r) => r.ev - costOf(r);
+/** under the EV: the same sold right away to the buy orders, and the typical drop (results from before v5 have neither) */
+function evSub(r) {
+  const parts = [];
+  if (r.evBid != null) parts.push(`<span title="${esc(L('cases.atBidsTip'))}">${L('cases.atBids', { v: steam.fmt(Math.round(r.evBid)) })}</span>`);
+  if (r.median != null) parts.push(`<span title="${esc(L('cases.typicalTip'))}">${L('cases.typical', { v: steam.fmt(Math.round(r.median)) })}</span>`);
+  return parts.length ? `<div class="sub">${parts.join(' · ')}</div>` : '';
+}
+/** what RUN_N openings bring at today's cost: half the time at most…, 9 times in 10 at most…, the chance to come out ahead */
+function runLine(r) {
+  if (!r.run) return '';
+  const cost = costOf(r) * RUN_N, q = (i) => steam.fmt(Math.round(r.run[i])), plus = runChance(r.run, cost);
+  return `<div class="sub" style="margin:4px 0 8px;color:#c6d4df" title="${esc(L('cases.runTip', { n: RUN_N }))}">${L('cases.runLine', { n: RUN_N, cost: steam.fmt(Math.round(cost)), p50: q(50), p90: q(90), plus: plus < 0.01 ? '<1%' : pct(plus, 0) })}</div>`;
+}
+
 /** chance that one drop is worth at least the current cost (from the saved tail; older results: as computed then) */
 function pOkOf(r) {
   const c = costOf(r), t = r.tail;
@@ -392,12 +427,26 @@ function pOkOf(r) {
   return r.pOk;
 }
 
+/** the cases the table shows with the current switches (kind, rarely sold hidden) */
+const shownCases = () => {
+  const liq = el.querySelector('#k-liq').checked, kind = kindSel();
+  return list.filter((c) => (kind === 'all' || (kind === 'cap') === (c.kind === 'capsule')) && (!liq || c.listings >= 100));
+};
+const fresh = (r) => r && r.v === RESULT_V && Date.now() - r.at < EV_TTL;
+
+/** "Policz wszystkie": every case on screen without a fresh result, one after another (Stop and a 429 end it) */
+async function computeAll() {
+  if (task) return;
+  const todo = shownCases().filter((c) => !fresh(cache.get(c.hash)));
+  if (!todo.length) return ui.log(L('cases.allFresh'), 'ok');
+  if (!(await ui.ask(L('cases.computeAll'), L('cases.computeAllAsk', { n: todo.length }), { ok: L('cases.computeAllOk') }))) return;
+  return scan(todo.map((c) => c.hash));
+}
+
 function render() {
   if (!el) return;
-  const liq = el.querySelector('#k-liq').checked;
   const k = keyCost();
-  const kind = kindSel();
-  const rows = list.filter((c) => (kind === 'all' || (kind === 'cap') === (c.kind === 'capsule')) && (!liq || c.listings >= 100)).map((c) => ({ c, r: cache.get(c.hash) }));
+  const rows = shownCases().map((c) => ({ c, r: cache.get(c.hash) }));
   const done = rows.filter((x) => x.r);
   el.querySelector('#k-info').textContent = task ? el.querySelector('#k-info').textContent
     : list.length ? L('cases.casesCalculatedKey', { done: done.length, rows: rows.length, price: steam.fmt(k.price), src: k.src, done2: done.length ? L('cases.dataFrom', { done: timeAgo(Math.min(...done.map((x) => x.r.at))) }) : '' }) : L('cases.clickRecalculateCases');
@@ -420,16 +469,16 @@ function render() {
       <td>${ui.itemCell({ hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.set || c.kind === 'capsule' || r ? '' : L('cases.collectionNotRecognised') })}</td>
       <td class="${r ? (resOf(r) >= 0 ? 'pos' : 'neg') : ''}">${r ? `<b style="font-size:15px">${resOf(r) >= 0 ? '+' : '−'}${steam.fmt(Math.round(Math.abs(resOf(r))))}</b><div class="sub">${L('cases.returns')} ${pct(r.ev / costOf(r), 0)} ${L('cases.ofTheCost')}</div>` : '<span class="sub">…</span>'}</td>
       <td>${r ? `${steam.fmt(costOf(r))}<div class="sub">${r.kind === 'capsule' ? (owns(c.hash) ? L('cases.capsuleAfterTheFeeNo') : L('cases.noKey')) : owns(c.hash) ? L('cases.keyCaseAfterTheFee', { keyCost: steam.fmt(r.keyCost) }) : L('cases.key', { keyCost: steam.fmt(r.keyCost) })}</div><label class="sub" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;margin-top:2px" title="${L('cases.youHaveThisCaseSo')}"><input type="checkbox" data-own="${esc(c.hash)}" ${owns(c.hash) ? 'checked' : ''}> ${L('cases.iHaveIt')}${ownedCount(c.hash) ? ` (${ownedCount(c.hash)} ${L('cases.inInventory')})` : ''}</label>` : ''}</td>
-      <td>${r ? steam.fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== 4 ? ` <span class="warn" title="${r.v !== 4 ? L('cases.calculatedTheOldWayClick') : L('cases.noPricesForSomeRarities', { covered: pct(1 - r.covered, 2) })}">!</span>` : '') : ''}</td>
+      <td>${r ? steam.fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== RESULT_V ? ` <span class="warn" title="${r.v !== RESULT_V ? L('cases.calculatedTheOldWayClick') : L('cases.noPricesForSomeRarities', { covered: pct(1 - r.covered, 2) })}">!</span>` : '') + evSub(r) : ''}</td>
       <td>${r ? pct(pOkOf(r), 1) : ''}</td>
       <td>${r?.best ? `<span class="sub">${esc(r.best.hash)}</span><div>${steam.fmt(r.best.value)}</div>` : ''}</td>
       <td>${r ? steam.fmt(r.casePrice) : c.price > 0 ? steam.fmt(c.price) : ''}</td>
       <td>${c.listings ?? ''}</td>
-      <td style="text-align:right;width:1%">${(!r || r.v !== 4) ? `<button class="b" data-a="one" data-hash="${esc(c.hash)}" title="${L('cases.calculateOnlyThisCase')}" style="white-space:nowrap">⟳ ${L('cases.calculate')}</button>` : ''}</td></tr>`;
+      <td style="text-align:right;width:1%">${(!r || r.v !== RESULT_V) ? `<button class="b" data-a="one" data-hash="${esc(c.hash)}" title="${L('cases.calculateOnlyThisCase')}" style="white-space:nowrap">⟳ ${L('cases.calculate')}</button>` : ''}</td></tr>`;
     if (open !== c.hash || !r) return main;
     const det = Object.entries(r.tiers).map(([t, x]) => `
       <div style="margin:6px 0 2px"><b style="color:#${TIER_COLOR[t]}">${(r.kind === 'capsule' ? CAP_NAME : TIER_NAME)[t]}</b> <span class="sub">${L('cases.chance')} ${pct((r.odds || ODDS)[t], 2)} · ${L('cases.average')} ${steam.fmt(Math.round(x.ev))} · ${L('cases.shareOfEv')} ${steam.fmt(Math.round((r.odds || ODDS)[t] * x.ev))}</span></div>
       ${x.skins.slice(0, t === 'gold' && !allGold.has(c.hash) ? 12 : 999).map((s) => `<span class="tag" style="margin:2px" title="${esc(r.kind === 'capsule' ? L('cases.youGetAfterSelling', { ev: steam.fmt(Math.round(s.ev)) }) : L('cases.normalStattrakAfterTheFee', { n: s.n ? steam.fmt(Math.round(s.n.ev)) : '-', t: s.t ? steam.fmt(Math.round(s.t.ev)) : '-' }))}"><span style="color:#${esc(t === 'gold' ? TIER_COLOR.gold : s.color || TIER_COLOR[t])}">${esc(s.base)}</span> ${steam.fmt(Math.round(s.ev))}</span>`).join('')}${t === 'gold' && x.skins.length > 12 ? ` <button class="b" data-a="more" data-hash="${esc(c.hash)}" style="padding:2px 8px">${allGold.has(c.hash) ? L('cases.collapse') : L('cases.more', { skins: x.skins.length - 12 })}</button>` : ''}`).join('');
-    return main + `<tr><td colspan="9" style="background:rgba(0,0,0,.15)">${det}</td></tr>`;
+    return main + `<tr><td colspan="9" style="background:rgba(0,0,0,.15)">${runLine(r)}${det}</td></tr>`;
   }).join('') || L('cases.clickRecalculateCasesCalculatingAll');
 }

@@ -66,6 +66,7 @@
     "networkError": "Network error"
   },
   "ui": {
+    "analyzeItem": "Item analysis: prices, flip and hold verdicts, up to what price to buy",
     "automations": "Automations",
     "dragUpToMakeThe": "Drag up to make the log bigger (the window above gets smaller) · double-click to switch between big and small",
     "theLogIsTurnedOff": "The log is turned off in ⚙ Settings",
@@ -195,6 +196,18 @@
     "caseContentsData": "case contents data: "
   },
   "cases": {
+    "runTip": "The result of {n} openings in a row, from 20 000 simulated runs at today's drop prices (after the fee) and today's opening cost. Shows how far a short run usually is from the average.",
+    "runLine": "{n} openings for {cost}: half the time you get back at most {p50}, 9 times in 10 at most {p90}. Chance to come out ahead {plus}.",
+    "typicalTip": "The drop of a typical opening (median): half of the openings bring this much or less. Rare, dear drops lift the average, a typical opening is usually far below it.",
+    "typical": "typically {v}",
+    "atBidsTip": "The average drop value when sold right away to the best buy order instead of listed. A variant nobody bids on counts as 0 here, it can't be sold right away.",
+    "atBids": "right away {v}",
+    "rateLimitedStop": "Steam is limiting requests, the next cases are not computed. The computed ones stay, do the rest later.",
+    "allFresh": "Every case on screen has a fresh result.",
+    "computeAllOk": "Compute",
+    "computeAllAsk": "{n} cases to compute. Each takes from dozens to a few hundred requests to Steam, so all of them can take up to an hour. Meanwhile refreshing your listings and valuing the inventory wait in the same queue. Stop ends it, the computed cases stay.",
+    "computeAllTip": "Computes every case on screen without a fresh result, one after another. One case takes from dozens to a few hundred prices, all of them can take up to an hour. Stop ends it, the computed ones stay.",
+    "computeAll": "Compute all",
     "milSpecBlue": "Mil-Spec (blue)",
     "restrictedPurple": "Restricted (purple)",
     "classifiedPink": "Classified (pink)",
@@ -291,8 +304,6 @@
     "marketScanner": "Market scanner",
     "downloadsFromTheSteamMarket": "Downloads the order book and the full price history of the items now on the list (scanner, watchlist or the analysed item) from the Steam market and saves them to a file, to check whether they really pay off. When the list is empty, it takes a fixed sample of about 100 popular items. Nothing is bought or listed.",
     "dataForAnalysis": "Data for analysis",
-    "picksAFewHundredRandom": "Picks a few hundred random items from the most popular ones on the Steam market (evenly from every kind and price range) and saves their price history and order book to a file, to test Flipster's algorithms on a wider market. Nothing is bought or listed.",
-    "marketSample": "Market sample",
     "itemNameInEnglishOr": "Item (name in English or Polish, or a market link)",
     "eG": "e.g.",
     "yourBuyPriceOptional": "Your buy price (optional)",
@@ -1412,6 +1423,9 @@
     "ofCs2OverThatTime": "{who} in CS2 over the same time: {m} (median of {n} popular items, checked {at})."
   },
   "settings": {
+    "marketSample": "Market sample",
+    "marketSampleTip": "Picks a few hundred random items from the most popular ones on the Steam market (evenly from every kind and price range) and saves their price history and order book to a file, to test Flipster's algorithms on a wider market. Nothing is bought or listed.",
+    "download": "Download",
     "sources": "Sources",
     "pricesOrders": "prices/orders",
     "volume": "volume",
@@ -1521,6 +1535,7 @@
     "pricesAreTheLowestSteam": "Prices are the lowest Steam listing. Stickers and float aren't included, check them yourself."
   },
   "main": {
+    "item": "Item",
     "rateLimited": "Steam is limiting requests ({lane}), waiting {secs} s…",
     "market": "Market",
     "myListings": "My listings",
@@ -1528,7 +1543,7 @@
     "inventory": "Inventory",
     "history": "History",
     "deals": "Deals",
-    "worthOpening": "Worth opening?",
+    "cases": "Cases",
     "settings": "Settings"
   },
   "stickerhunt": {

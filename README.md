@@ -28,8 +28,9 @@ A Tampermonkey userscript for trading on the Steam Community Market, mostly CS2 
 | Market | Your sell listings and buy orders. Undercuts the competition within your min/max (also automatically in the background) and suggests a price at which the item will really sell. |
 | Inventory | Values everything you own, shows "in profit" / "pricey now" / "price falling" badges, float, rare patterns 💎 and bulk selling. On the regular Steam inventory page it shows prices and float on the items. |
 | History | How much you really made or lost on purchases, sales, drops, trades and opened cases. |
-| Deals | A scanner for quick flips (buy with an order, sell after the 7-day trade lock) and a verdict on what is worth holding longer. |
-| Worth opening? | How much opening each case returns on average. |
+| Item | The analysis of one item (flip and hold verdicts, up to what price to buy) and your watchlist. 🔎 next to any item's name opens it. |
+| Deals | A scanner for quick flips (buy with an order, sell after the 7-day trade lock) and a verdict on what is worth holding longer, and a finder for skins with valuable stickers. |
+| Cases | How much opening each case returns: on average, sold right away, the typical drop and a run of 10 openings. |
 
 On a trade offer page it shows the value of both sides.
 

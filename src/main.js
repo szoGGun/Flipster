@@ -49,8 +49,10 @@ function main() {
   });
   ui.tab({ id: 'inv', title: L('main.inventory'), mount: inventory.mount, show: inventory.show });
   ui.tab({ id: 'hist', title: L('main.history'), mount: history.mount, show: history.show });
+  ui.tab({ id: 'item', title: L('main.item'), mount: flip.mountItem, show: flip.showItem });
   ui.tab({ id: 'flip', title: L('main.deals'), mount: flip.mount, show: flip.show });
-  ui.tab({ id: 'cases', title: L('main.worthOpening'), mount: cases.mount, show: cases.show });
+  ui.onAnalyze(flip.openAnalysis); // 🔎 next to an item's name, anywhere in the panel
+  ui.tab({ id: 'cases', title: L('main.cases'), mount: cases.mount, show: cases.show });
   ui.tab({ id: 'set', title: L('main.settings'), icon: '⚙', mount: settingsTab.mount });
 
   flip.setBuyOrderOpener((hash, price, appid) => {

@@ -780,3 +780,23 @@ test('variant tags pick one variant out of an item group', () => {
   assert.deepEqual(A.variantTags('★ Karambit'), { Quality: ['unusual'] });
   assert.deepEqual(A.variantTags('Revolution Case'), {});
 });
+
+test('case openings: the typical drop and a run of openings', async () => {
+  const O = await import('../src/core/openings.js');
+  // 80% a 1,00 drop, 19% a 5,00 drop, 1% a 300,00 drop: average 7,75, typical 1,00
+  const os = [{ p: 0.8, value: 100 }, { p: 0.19, value: 500 }, { p: 0.01, value: 30000 }];
+  assert.equal(O.dropQuantile(os, 0.5), 100);
+  assert.equal(O.dropQuantile(os, 0.9), 500);
+  assert.equal(O.dropQuantile(os.map((o) => ({ ...o, p: o.p / 2 })), 0.5), 100); // chances of unpriced rarities left out: normalised
+  assert.equal(O.dropQuantile([], 0.5), null);
+  const run = O.runPercentiles(os, 10);
+  assert.equal(run.length, 101);
+  assert.deepEqual(O.runPercentiles(os, 10), run); // fixed seed: the same numbers every time
+  assert.ok(run[50] < 10 * 775, 'a typical run of 10 stays under 10 × the average');
+  // P(no 300 zł drop in 10) = 0.99^10 ≈ 0.904: the 90th percentile is still without it, the top one has it
+  assert.ok(run[89] < 30000 && run[100] >= 30000);
+  const p = O.runChance(run, 30000);
+  assert.ok(p > 0.07 && p < 0.12, `chance to get the big drop in 10: ${p}`);
+  assert.equal(O.runChance(run, 0), 1);
+  assert.equal(O.runChance(run, 1e9), 0);
+});

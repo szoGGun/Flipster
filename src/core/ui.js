@@ -58,6 +58,10 @@ const CSS = `
 #stt .it{display:flex;align-items:center;gap:8px;min-width:220px}
 #stt .it img{width:46px;height:34px;object-fit:contain;background:var(--bg3);border-radius:3px;flex:none}
 #stt .it a{color:inherit;text-decoration:none}#stt .it a:hover{text-decoration:underline}
+#stt .stt-an{margin-left:5px;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;cursor:pointer;opacity:.4;filter:grayscale(1);vertical-align:1px;transition:opacity .12s,filter .12s}
+#stt tr:hover .stt-an,#stt .stt-an:focus-visible{opacity:.8}#stt .stt-an:hover{opacity:1;filter:none}
+#stt .gi .an{position:absolute;top:4px;left:60px;z-index:1;width:24px;height:24px;padding:0;border-radius:6px;background:rgba(23,29,37,.88);border:1px solid rgba(102,192,244,.28);font-size:12px;line-height:1;cursor:pointer;opacity:.45;filter:grayscale(1);transition:opacity .12s,filter .12s}
+#stt .gi:hover .an{opacity:.85}#stt .gi .an:hover{opacity:1;filter:none}
 #stt .sub{font-size:11px;color:var(--mut)}
 #stt .ok{color:var(--ok)}#stt .err{color:var(--err)}#stt .warn{color:var(--warn)}#stt .acc{color:var(--acc)}#stt .mut{color:var(--mut)}
 #stt .pos{color:var(--ok)}#stt .neg{color:var(--err)}
@@ -344,6 +348,14 @@ export function init() {
   root.querySelector('[data-x]').onclick = close;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden && !root.querySelector('.modal')) close(); });
   initTips();
+  // before the tabs' own handlers (capture): a click on 🔎 must not also select the row or the card it sits in
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-analyze]');
+    if (!b || !analyzeFn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    analyzeFn(b.dataset.analyze, +b.dataset.app || 730);
+  }, true);
 }
 
 // ---------------------------------------------------------------- ⓘ info icons on cards
@@ -574,10 +586,17 @@ export function marketUrl(appid = 730, hash = '') {
   return q.length ? `${url}?${q.join('&')}` : url;
 }
 
+// ---------------------------------------------------------------- 🔎 the item analysis from anywhere
+let analyzeFn = null;
+/** who opens the analysis of an item (flip.openAnalysis), set once by main */
+export const onAnalyze = (fn) => { analyzeFn = fn; };
+/** the 🔎 button next to an item's name: opens its analysis in the "Przedmiot" tab ('' without a market name) */
+export const analyzeBtn = (hash, appid = 730, cls = 'stt-an') => (hash ? `<button type="button" class="${cls}" data-analyze="${esc(hash)}" data-app="${esc(String(appid))}" title="${esc(L('ui.analyzeItem'))}">🔎</button>` : '');
+
 export function itemCell({ icon: ic, name, hash, color, appid = 730, sub = '' }) {
   const url = marketUrl(appid, hash || '');
   return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ''}
-    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
+    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${analyzeBtn(hash, appid)}${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
 }
 
 /** rows of a name search dropdown (.sugg): icon and name in its colour, a click hands pick(row) to data-pick as JSON */

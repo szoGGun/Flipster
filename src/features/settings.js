@@ -6,6 +6,7 @@ import { toInput, parsePrice, downloadText } from '../core/util.js';
 import * as disk from '../core/cache.js';
 import { parseUser, starterSummary } from '../core/patterns.js';
 import * as patterndb from './patterndb.js';
+import * as research from './research.js';
 import { esc } from '../core/util.js';
 import { L } from '../core/i18n.js';
 
@@ -70,6 +71,8 @@ export function mount(root) {
         <div class="txt"><div class="d">${L('settings.howManyRequestsFlipsterSent')} <button class="b s" data-a="reqstats">${L('settings.refresh')}</button></div></div>
         <div id="st-req"></div>
       </div>
+      ${row(L('settings.marketSample'), L('settings.marketSampleTip'),
+        `<button class="b" data-a="sample">⬇ ${L('settings.download')}</button><button class="b" data-a="samplestop" hidden>■ Stop</button>`)}
     </div>
 
     <div class="set-sec">
@@ -136,6 +139,9 @@ export function mount(root) {
   };
   root.addEventListener('click', async (e) => {
     const a = e.target.closest('button')?.dataset.a;
+    // the research export of a market sample (diagnostics): its own Stop next to it
+    if (a === 'sample' && !research.researchRunning()) research.exportMarketSample({ onBusy: (on) => { root.querySelector('[data-a="samplestop"]').hidden = !on; root.querySelector('[data-a="sample"]').disabled = on; } });
+    if (a === 'samplestop') research.cancelResearch();
     if (a === 'export') {
       const data = Object.fromEntries(BACKUP_KEYS.map((k) => [k, store.get(k, null)]));
       downloadText(`flipster-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');

@@ -66,6 +66,7 @@
     "networkError": "Błąd sieci"
   },
   "ui": {
+    "analyzeItem": "Analiza przedmiotu: ceny, werdykt flip i trzymanie, do jakiej ceny kupować",
     "automations": "Automaty",
     "dragUpToMakeThe": "Przeciągnij w górę, żeby powiększyć log (kosztem okna powyżej) · dwuklik: duży / mały",
     "theLogIsTurnedOff": "Dziennik jest wyłączony w ⚙ Ustawieniach",
@@ -195,6 +196,18 @@
     "caseContentsData": "dane o zawartości skrzyń: "
   },
   "cases": {
+    "runTip": "Wynik {n} otwarć z rzędu, z 20 000 symulowanych serii przy dzisiejszych cenach dropów (po prowizji) i dzisiejszym koszcie otwarcia. Pokazuje, jak daleko od średniej jest zwykle krótka seria.",
+    "runLine": "{n} otwarć za {cost}: w połowie przypadków odzyskasz najwyżej {p50}, w 9 na 10 najwyżej {p90}. Szansa wyjścia na plus {plus}.",
+    "typicalTip": "Drop typowego otwarcia (mediana): połowa otwarć daje tyle albo mniej. Średnią podnoszą rzadkie, drogie dropy, typowe otwarcie jest zwykle dużo niżej.",
+    "typical": "typowo {v}",
+    "atBidsTip": "Średnia wartość dropu przy sprzedaży od razu do najwyższego zlecenia kupna, zamiast wystawiania. Wariant, na który nikt nie składa zlecenia, liczy się tu jako 0, bo od ręki go nie sprzedasz.",
+    "atBids": "od ręki {v}",
+    "rateLimitedStop": "Steam ogranicza zapytania, przerywam liczenie kolejnych skrzyń. Policzone zostają, resztę policz później.",
+    "allFresh": "Wszystkie widoczne skrzynie mają świeży wynik.",
+    "computeAllOk": "Policz",
+    "computeAllAsk": "Do policzenia jest {n} skrzyń. Każda to od kilkudziesięciu do kilkuset zapytań do Steama, więc całość może potrwać nawet godzinę. W tym czasie odświeżanie ofert i wycena ekwipunku czekają w tej samej kolejce. Możesz przerwać przyciskiem Stop, policzone skrzynie zostaną.",
+    "computeAllTip": "Liczy po kolei każdą widoczną skrzynię, która nie ma świeżego wyniku. Jedna skrzynia to od kilkudziesięciu do kilkuset cen, całość może potrwać nawet godzinę. Stop przerywa, policzone zostają.",
+    "computeAll": "Policz wszystkie",
     "milSpecBlue": "Mil-Spec (niebieskie)",
     "restrictedPurple": "Restricted (fioletowe)",
     "classifiedPink": "Classified (różowe)",
@@ -291,8 +304,6 @@
     "marketScanner": "Skaner rynku",
     "downloadsFromTheSteamMarket": "Pobiera z Rynku Steam księgę zleceń i pełną historię cen przedmiotów widocznych teraz na liście (skaner, obserwowane albo analizowany przedmiot) i zapisuje je do pliku, do sprawdzenia, czy faktycznie się opłacają. Gdy lista jest pusta, bierze stałą próbkę ok. 100 popularnych przedmiotów. Niczego nie kupuje ani nie wystawia.",
     "dataForAnalysis": "Dane do analizy",
-    "picksAFewHundredRandom": "Losuje kilkaset przedmiotów z listy najpopularniejszych na Rynku Steam (po równo z każdego rodzaju i przedziału cen) i zapisuje ich historię cen i księgę zleceń do pliku, do sprawdzania algorytmów Flipstera na szerszym rynku. Niczego nie kupuje ani nie wystawia.",
-    "marketSample": "Próbka rynku",
     "itemNameInEnglishOr": "Przedmiot (nazwa po polsku lub angielsku, albo link do rynku)",
     "eG": "np.",
     "yourBuyPriceOptional": "Twoja cena zakupu (opcjonalnie)",
@@ -1416,6 +1427,9 @@
     "ofCs2OverThatTime": "{who} CS2 w tym czasie: {m} (mediana z {n} popularnych przedmiotów, sprawdzone {at})."
   },
   "settings": {
+    "marketSample": "Próbka rynku",
+    "marketSampleTip": "Losuje kilkaset przedmiotów z listy najpopularniejszych na Rynku Steam (po równo z każdego rodzaju i przedziału cen) i zapisuje ich historię cen i księgę zleceń do pliku, do sprawdzania algorytmów Flipstera na szerszym rynku. Niczego nie kupuje ani nie wystawia.",
+    "download": "Pobierz",
     "sources": "Źródła",
     "pricesOrders": "ceny/zlecenia",
     "volume": "wolumen",
@@ -1525,6 +1539,7 @@
     "pricesAreTheLowestSteam": "Ceny: najniższa oferta Steam. Naklejki i float nie są wliczone, sprawdź je ręcznie."
   },
   "main": {
+    "item": "Przedmiot",
     "rateLimited": "Steam ogranicza zapytania ({lane}), czekam {secs} s…",
     "market": "Rynek",
     "myListings": "Moje oferty",
@@ -1532,7 +1547,7 @@
     "inventory": "Ekwipunek",
     "history": "Historia",
     "deals": "Okazje",
-    "worthOpening": "Czy warto otwierać?",
+    "cases": "Skrzynie",
     "settings": "Ustawienia"
   },
   "stickerhunt": {

@@ -368,7 +368,7 @@ await run('Panel: otwieranie i zamykanie', async () => {
   check(!(await visible()), 'Esc zamyka panel');
   await clickEl('#stt-fab button');
   const tabs = await page.$$eval('#stt nav button', (b) => b.map((x) => x.textContent));
-  check(tabs.join('|') === 'Rynek|Ekwipunek|Historia|Okazje|Czy warto otwierać?', 'zakładki: ' + tabs.join(', '));
+  check(tabs.join('|') === 'Rynek|Ekwipunek|Historia|Przedmiot|Okazje|Skrzynie', 'zakładki: ' + tabs.join(', '));
   check(/build \d/.test(await page.$eval('#stt header h2', (e) => e.textContent)), 'nagłówek ma datę builda (widać ją w trybie debugowania)');
 });
 
@@ -644,8 +644,9 @@ await run('Historia', async () => {
   check(Object.keys(await gm('trades')).length === 6, 'ponowna pełna synchronizacja: nadal 6 transakcji, bez duplikatów');
 });
 
-await run('Okazje', async () => {
-  await navTab('Okazje');
+await run('Przedmiot i Okazje', async () => {
+  // the item analysis and the watchlist have their own tab, the scanner and the sticker finder stay in Okazje
+  await navTab('Przedmiot');
   await clickEl(`${T} [data-v="analyze"]`);
   await setInput('#f-q', 'Revolution Case');
   await clickEl(`${T} [data-a="analyze"]`);
@@ -661,7 +662,7 @@ await run('Okazje', async () => {
   const plan3 = (await text('#f-plan')).replace(/\s+/g, ' ');
   check(/Od ręki 3 szt\.: ustaw zlecenie na 0,60 zł, zapłacisz razem 1,77 zł/.test(plan3), '3 szt. od ręki: jedna za 0,57 i dwie za 0,60 → zlecenie na 0,60 zł, razem 1,77 zł');
   check(Object.values(histHits).reduce((s, x) => s + x, 0) === reqs, 'zmiana liczby sztuk nie odpytuje Steama ponownie');
-  await checkTips('Okazje');
+  await checkTips('Przedmiot');
   // watchlist
   await clickEl(`${T} [data-v="watch"]`);
   await setInput('#w-add', 'Fracture Case');
@@ -673,6 +674,8 @@ await run('Okazje', async () => {
   console.log('    obserwowane: ' + (await text('#w-table tbody')).replace(/\s+/g, ' ').slice(0, 250));
   check(true, 'obserwowane: Fracture Case policzona');
   // scanner
+  await navTab('Okazje');
+  check(!(await page.$(`${T} [data-v="analyze"]`)) && !(await page.$(`${T} [data-a="sample"]`)), 'Okazje: tylko skaner i naklejki, bez analizy i próbki rynku');
   await clickEl(`${T} [data-v="scan"]`);
   check((await page.$eval('#s-max', (i) => i.value)) === '31,07', 'cena „do” domyślnie = saldo portfela (31,07 zł)');
   await setInput('#s-min', '0,10'); await setInput('#s-n', '2'); await setInput('#s-list', '1');
@@ -706,9 +709,15 @@ await run('Okazje', async () => {
   await sleep(300);
   check(/Ustaw filtry i kliknij/.test(await text('#s-table tbody')), 'po przełączeniu na „szybki flip” lista jest pusta (żadna z tych skrzyń się nie opłaca), z podpowiedzią');
   await setInput('#s-goal', 'hold');
+  // 🔎 next to an item's name opens its analysis in the Przedmiot tab, from any table
+  await scanAgain();
+  await clickEl(`${T} #s-table .stt-an[data-analyze="Fracture Case"]`);
+  await page.waitForFunction(() => document.querySelector('#stt nav button.on')?.textContent === 'Przedmiot' && document.querySelector('#f-q')?.value === 'Fracture Case', { timeout: 5000 });
+  check(true, '🔎 przy nazwie otwiera analizę przedmiotu w zakładce Przedmiot');
 });
 
 await run('Okazje → szybki flip, szukanie do skutku', async () => {
+  await navTab('Okazje');
   await clickEl(`${T} [data-v="scan"]`);
   await setInput('#s-goal', 'flip');
   check(await page.evaluate(() => document.querySelector('#s-n').closest('label').hidden && !document.querySelector('#s-find').closest('label').hidden), 'w trybie flip jest pole „Ile znaleźć” zamiast „Ile przedmiotów sprawdzić”');
@@ -753,8 +762,8 @@ await run('Okazje → szybki flip, szukanie do skutku', async () => {
   await setInput('#s-goal', 'hold');
 });
 
-await run('Czy warto otwierać?', async () => {
-  await navTab('Czy warto otwierać?');
+await run('Skrzynie', async () => {
+  await navTab('Skrzynie');
   const logCount = (re) => page.evaluate((src) => (document.querySelector('#stt .log').innerText.match(new RegExp(src, 'g')) || []).length, re.source);
   // the button refreshes the case list only; a case is computed when you open it
   await clickEl(`${T} [data-a="scan"]`);
