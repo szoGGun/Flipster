@@ -248,7 +248,6 @@ const LANES = {
   page:   { start: 4000, min: 3000, max: 20000 },  // legacy listing page
   inv:    { start: 2500, min: 1500, max: 20000 },  // /inventory, strict
   market: { start: 600,  min: 600,  max: 10000 },  // mylistings, history, search
-  search: { start: 500,  min: 500,  max: 15000 },  // /market/search/render (case contents), own lane so a long scan doesn't slow relisting
   quote:  { start: 1000, min: 600,  max: 15000 },  // /market/actions Search (Steam items, 100 per request), own lane so a scan doesn't hold up a refresh
   write:  { fixed: () => settings.delay },         // remove/sell/order, never adaptive
   ext:    { fixed: () => 500 },                    // outside services (NBP exchange rates)

@@ -68,15 +68,6 @@ export function put(key, v) {
   });
 }
 
-/** a market search answer cut down to the fields the script reads (the full one is ~150 KB per page) */
-export const slimSearch = (d) => (d && Array.isArray(d.results) ? {
-  total_count: d.total_count,
-  results: d.results.map((r) => ({
-    name: r.name, hash_name: r.hash_name, sell_listings: r.sell_listings, sell_price: r.sell_price, sell_price_text: r.sell_price_text,
-    asset_description: { icon_url: r.asset_description?.icon_url, name_color: r.asset_description?.name_color, type: r.asset_description?.type },
-  })),
-} : d);
-
 /**
  * The cached value if it is younger than maxAgeMs, else fetch(), and remember the result when keep(result) says so
  * (e.g. not the empty page Steam hands out under load). maxAgeMs 0 always fetches, but still saves for later.

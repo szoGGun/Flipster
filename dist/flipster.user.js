@@ -239,8 +239,7 @@
       gmXmlhttprequestUnavailable: "GM_xmlhttpRequest unavailable",
       externalServiceRequestLimitTry: "External service: request limit, try again in a few minutes",
       invalidResponse: "Invalid response",
-      networkError: "Network error",
-      oldSearchGone: "Steam has switched off the old market search this feature uses. It is waiting to be moved to the new one."
+      networkError: "Network error"
     },
     ui: {
       dragUpToMakeThe: "Drag up to make the log bigger (the window above gets smaller) \xB7 double-click to switch between big and small",
@@ -380,7 +379,6 @@
       highGradeNormal: "High Grade (normal)",
       remarkableHoloGlitterEmbroidered: "Remarkable (holo / glitter / embroidered)",
       extraordinaryGold: "Extraordinary (gold)",
-      steamTooManyRequests429: "Steam: too many requests (429)",
       noUsdRate: "no USD rate",
       couldntFindStickerPricesFor: "couldn't find sticker prices for this capsule",
       cases: "Cases: ",
@@ -388,7 +386,7 @@
       contentsNotRecognisedSearchResults: "contents not recognised ({found} search results)",
       likeYourLastKey: "like your last key ({t})",
       "249UsdAtThe": "2.49 USD at the exchange rate",
-      recalculateCases: "Recalculate cases",
+      recalculateCases: "Refresh the case list",
       whatToShowAndRecalculate: "What to show and recalculate",
       cases2: "Cases",
       stickerCapsules: "Sticker capsules",
@@ -414,17 +412,11 @@
       casePrice: "Case price",
       listings: "Listings",
       casesLoadingTheCaseList: "Cases: loading the case list\u2026",
-      capsules: "capsules",
-      casesAndCapsules2: "cases and capsules",
-      cases3: "cases",
-      casesCalculatingKey: "Cases: calculating {todo} {kind} (key {price}, {src})\u2026",
-      aboutMinLeft: " \xB7 about {left} min left",
-      calculatingResultsShowUpAs: "calculating {name} ({i}/{todo}){left}, results appear as they're ready, you can use the rest of Flipster meanwhile",
       cases4: "Cases: {name}, {message}",
       casesDone: "Cases: done.",
       dataFrom: " \xB7 data from {done}",
       casesCalculatedKey: "{done}/{rows} cases calculated \xB7 key {price} ({src}){done2}",
-      clickRecalculateCases: 'Click "Recalculate cases"',
+      clickRecalculateCases: "Click a case to compute its contents.",
       whatOneOpeningOfThis: "What one opening of this case costs you on average, the least of all calculated",
       smallestLossPerOpening: "Smallest loss per opening",
       openingCost2: "opening cost",
@@ -445,7 +437,7 @@
       youHaveThisCaseSo: "You have this case, so an opening costs the key plus what selling it would bring you (after the fee), not its market price",
       iHaveIt: "I have it",
       inInventory: "in inventory",
-      calculatedTheOldWayClick: 'Calculated the old way, click "Recalculate cases"',
+      calculatedTheOldWayClick: "Computed the old way, click the case to compute it again",
       noPricesForSomeRarities: "No prices for some rarities ({covered} of the odds), EV is too low",
       calculateOnlyThisCase: "Calculate only this case",
       calculate: "calculate",
@@ -456,7 +448,12 @@
       normalStattrakAfterTheFee: "normal: {n} \xB7 StatTrak\u2122: {t} (after the fee, averaged over wear)",
       collapse: "collapse",
       more: "+{skins} more",
-      clickRecalculateCasesCalculatingAll: `<tr><td colspan="9" class="empty">Click "Recalculate cases". Calculating all cases takes about 10-30 min and results appear as they're ready. They are saved, so after reloading the page there's no need to start over.</td></tr>`
+      clickRecalculateCasesCalculatingAll: '<tr><td colspan="9" class="empty">Click \u201CRefresh the case list\u201D, then the case you want computed. The first time takes about a minute, as Steam gives the price of every skin variant separately. The result is kept for 6 hours.</td></tr>',
+      noCaseList: "Steam returned no case list",
+      listRefreshed: "Cases: list refreshed ({n}). Click a case to compute its contents.",
+      computingPrices: "Computing {name}: price {i} of {n}\u2026",
+      stopped: "stopped",
+      computingCase: "Cases: computing {name} (key {price}, {src})\u2026"
     },
     flip: {
       everything: "Everything",
@@ -681,7 +678,6 @@
       today: "today",
       youWatchClickScanWatchlist: "You're watching {watch}, click \u201CScan watchlist\u201D to analyse them",
       addItemsToTheWatchlist: "Add items to the watchlist (\u2606) and click \u201CScan watchlist\u201D.",
-      steamTooManyRequests429: "Steam: too many requests (429)",
       of2: " of {total}",
       scannerSteamReturnedAnEmpty: "Scanner: Steam returned an empty page at position {start}{total}, retrying in {secs} s\u2026",
       resultsFromIKeepThem: "Results from {oldest}, I keep them for 30 minutes after the check (until {oldest2}), also across a page reload. After that \u201CScan\u201D downloads new ones.",
@@ -1577,7 +1573,6 @@
     How many items: <select id="ms-n"><option value="200">200 (about 5-8 min)</option><option value="400" selected>400 (about 10-15 min)</option><option value="800">800 (about 20-30 min)</option></select><br>
     <span class="sub">Read only, nothing is bought or listed. When Steam limits requests I wait and carry on, and Stop saves what's already there. Other Flipster features may be slower meanwhile.</span>`,
       downloadSample: "Download sample",
-      steamTooManyRequests429: "Steam: too many requests (429)",
       marketSamplePopularList: "Market sample: popular list {pool}\u2026",
       marketSampleStoppedBeforeDownloading: "Market sample: stopped before downloading histories.",
       marketSampleDrewOfPopular: "Market sample: drew {pick} of {pool} popular items ({byKind}). Downloading price histories\u2026",
@@ -1614,7 +1609,6 @@
       pages: "pages",
       quickPrices: "quick prices",
       quickPriceCheck: "Quick price check of Steam items",
-      search: "search",
       every: "every",
       general: "General",
       language: "Language",
@@ -1685,7 +1679,6 @@
       yourListingsHistoryPriceHistories: "your listings, history, price histories",
       "24HVolume": "24 h volume",
       itemPages: "item pages",
-      marketSearchScannerCases: "market search (scanner, cases)",
       listingRemovingOrders: "listing, removing, orders",
       nothingCountedYet: "Nothing counted yet.",
       kind: "Kind",
@@ -1834,8 +1827,7 @@
       gmXmlhttprequestUnavailable: "GM_xmlhttpRequest niedost\u0119pne",
       externalServiceRequestLimitTry: "Serwis zewn\u0119trzny: limit zapyta\u0144, spr\xF3buj za kilka minut",
       invalidResponse: "Nieprawid\u0142owa odpowied\u017A",
-      networkError: "B\u0142\u0105d sieci",
-      oldSearchGone: "Steam wy\u0142\u0105czy\u0142 star\u0105 wyszukiwark\u0119 rynku, z kt\xF3rej korzysta ta funkcja. Czeka na przeniesienie na now\u0105."
+      networkError: "B\u0142\u0105d sieci"
     },
     ui: {
       dragUpToMakeThe: "Przeci\u0105gnij w g\xF3r\u0119, \u017Ceby powi\u0119kszy\u0107 log (kosztem okna powy\u017Cej) \xB7 dwuklik: du\u017Cy / ma\u0142y",
@@ -1974,7 +1966,6 @@
       highGradeNormal: "High Grade (zwyk\u0142e)",
       remarkableHoloGlitterEmbroidered: "Remarkable (holo / glitter / haft)",
       extraordinaryGold: "Extraordinary (z\u0142ote)",
-      steamTooManyRequests429: "Steam: za du\u017Co zapyta\u0144 (429)",
       noUsdRate: "brak kursu USD",
       couldntFindStickerPricesFor: "nie znalaz\u0142em cen naklejek z tej kapsu\u0142y",
       cases: "Skrzynie: ",
@@ -1982,7 +1973,7 @@
       contentsNotRecognisedSearchResults: "nie rozpoznano zawarto\u015Bci ({found} pozycji z wyszukiwarki)",
       likeYourLastKey: "jak Tw\xF3j ostatni klucz ({t})",
       "249UsdAtThe": "2,49 USD po kursie",
-      recalculateCases: "Przelicz skrzynie",
+      recalculateCases: "Od\u015Bwie\u017C list\u0119 skrzy\u0144",
       whatToShowAndRecalculate: "Co pokaza\u0107 i przeliczy\u0107",
       cases2: "Skrzynie",
       stickerCapsules: "Kapsu\u0142y z naklejkami",
@@ -2002,17 +1993,11 @@
       casePrice: "Cena skrzyni",
       listings: "Ofert",
       casesLoadingTheCaseList: "Skrzynie: pobieram list\u0119 skrzy\u0144\u2026",
-      capsules: "kapsu\u0142",
-      casesAndCapsules2: "skrzy\u0144 i kapsu\u0142",
-      cases3: "skrzy\u0144",
-      casesCalculatingKey: "Skrzynie: licz\u0119 {todo} {kind} (klucz {price}, {src})\u2026",
-      aboutMinLeft: " \xB7 zosta\u0142o ok. {left} min",
-      calculatingResultsShowUpAs: "licz\u0119 {name} ({i}/{todo}){left}, wyniki pojawiaj\u0105 si\u0119 na bie\u017C\u0105co, mo\u017Cesz w tym czasie korzysta\u0107 z reszty",
       cases4: "Skrzynie: {name}, {message}",
       casesDone: "Skrzynie: gotowe.",
       dataFrom: " \xB7 dane sprzed {done}",
       casesCalculatedKey: "{done}/{rows} skrzy\u0144 policzonych \xB7 klucz {price} ({src}){done2}",
-      clickRecalculateCases: "Kliknij \u201EPrzelicz skrzynie\u201D",
+      clickRecalculateCases: "Kliknij skrzyni\u0119, \u017Ceby policzy\u0107 jej zawarto\u015B\u0107.",
       whatOneOpeningOfThis: "Tyle \u015Brednio p\u0142acisz za jedno otwarcie tej skrzyni, najmniej ze wszystkich policzonych",
       smallestLossPerOpening: "Najmniejsza strata na otwarciu",
       openingCost2: "koszt otwarcia",
@@ -2033,7 +2018,7 @@
       youHaveThisCaseSo: "Masz t\u0119 skrzyni\u0119: otwarcie kosztuje klucz + to, co dosta\u0142by\u015B za jej sprzeda\u017C (po prowizji), a nie jej cen\u0119 z rynku",
       iHaveIt: "mam j\u0105",
       inInventory: "w ekwipunku",
-      calculatedTheOldWayClick: "Policzone star\u0105 metod\u0105, kliknij \u201EPrzelicz skrzynie\u201D",
+      calculatedTheOldWayClick: "Policzone star\u0105 metod\u0105, kliknij skrzyni\u0119, \u017Ceby policzy\u0107 j\u0105 od nowa",
       noPricesForSomeRarities: "Brak cen dla cz\u0119\u015Bci rzadko\u015Bci ({covered} szans), EV zani\u017Cone",
       calculateOnlyThisCase: "Policz tylko t\u0119 skrzyni\u0119",
       calculate: "policz",
@@ -2044,7 +2029,12 @@
       normalStattrakAfterTheFee: "zwyk\u0142y: {n} \xB7 StatTrak\u2122: {t} (na r\u0119k\u0119, \u015Brednio po stanach)",
       collapse: "zwi\u0144",
       more: "+{skins} wi\u0119cej",
-      clickRecalculateCasesCalculatingAll: '<tr><td colspan="9" class="empty">Kliknij \u201EPrzelicz skrzynie\u201D. Policzenie wszystkich skrzy\u0144 trwa ok. 10-30 min, wyniki pojawiaj\u0105 si\u0119 na bie\u017C\u0105co. Zostaj\u0105 zapisane, wi\u0119c po od\u015Bwie\u017Ceniu strony nie trzeba liczy\u0107 od nowa.</td></tr>'
+      clickRecalculateCasesCalculatingAll: '<tr><td colspan="9" class="empty">Kliknij \u201EOd\u015Bwie\u017C list\u0119 skrzy\u0144\u201D, a potem skrzyni\u0119, kt\xF3r\u0105 chcesz policzy\u0107. Za pierwszym razem trwa to oko\u0142o minuty, bo Steam podaje cen\u0119 ka\u017Cdego wariantu skina osobno. Wynik zostaje zapisany na 6 godzin.</td></tr>',
+      noCaseList: "Steam nie zwr\xF3ci\u0142 listy skrzy\u0144",
+      listRefreshed: "Skrzynie: lista od\u015Bwie\u017Cona ({n}). Kliknij skrzyni\u0119, \u017Ceby policzy\u0107 jej zawarto\u015B\u0107.",
+      computingPrices: "Licz\u0119 {name}: ceny {i} z {n}\u2026",
+      stopped: "przerwane",
+      computingCase: "Skrzynie: licz\u0119 {name} (klucz {price}, {src})\u2026"
     },
     flip: {
       everything: "Wszystko",
@@ -2269,7 +2259,6 @@
       today: "dzi\u015B",
       youWatchClickScanWatchlist: "Obserwujesz {watch}, kliknij \u201ESkanuj obserwowane\u201D, \u017Ceby je policzy\u0107",
       addItemsToTheWatchlist: "Dodaj przedmioty do obserwowanych (\u2606) i kliknij \u201ESkanuj obserwowane\u201D.",
-      steamTooManyRequests429: "Steam: za du\u017Co zapyta\u0144 (429)",
       of2: " z {total}",
       scannerSteamReturnedAnEmpty: "Skaner: Steam zwr\xF3ci\u0142 pust\u0105 stron\u0119 na pozycji {start}{total}, ponawiam za {secs} s\u2026",
       resultsFromIKeepThem: "Wyniki z {oldest}, pami\u0119tam je 30 minut od sprawdzenia (do {oldest2}), tak\u017Ce po od\u015Bwie\u017Ceniu strony. Potem \u201ESkanuj\u201D pobierze nowe.",
@@ -3167,7 +3156,6 @@
       marketSampleForAnalysis: "Pr\xF3bka rynku do analizy",
       firstIllGoThroughA: 'Najpierw przejrz\u0119 list\u0119 ok. 3000 najpopularniejszych przedmiot\xF3w CS2 na Rynku Steam (same nazwy i ceny, kilka minut: Steam podaje je po 10). Z niej wylosuj\u0119 tyle przedmiot\xF3w, ile wybierzesz poni\u017Cej, po r\xF3wno z ka\u017Cdego rodzaju ({KINDS}) i przedzia\u0142u cen, i tylko dla nich pobior\u0119 pe\u0142n\u0105 histori\u0119 cen i ksi\u0119g\u0119 zlece\u0144. Zapisz\u0119 to do pliku <b>flipster-probka-rynku.json</b>, do sprawdzania algorytm\xF3w Flipstera na czym\u015B wi\u0119cej ni\u017C Twoje przedmioty.<br><br>\n    Ile przedmiot\xF3w: <select id="ms-n"><option value="200">200 (ok. 5-8 min)</option><option value="400" selected>400 (ok. 10-15 min)</option><option value="800">800 (ok. 20-30 min)</option></select><br>\n    <span class="sub">Tylko odczyt, niczego nie kupuj\u0119 ani nie wystawiam. Przy limitach Steama czekam i jad\u0119 dalej; Stop zapisuje to, co ju\u017C jest. Inne funkcje Flipstera mog\u0105 w tym czasie dzia\u0142a\u0107 wolniej.</span>',
       downloadSample: "Pobierz pr\xF3bk\u0119",
-      steamTooManyRequests429: "Steam: za du\u017Co zapyta\u0144 (429)",
       marketSamplePopularList: "Pr\xF3bka rynku: lista popularnych {pool}\u2026",
       marketSampleStoppedBeforeDownloading: "Pr\xF3bka rynku: przerwano przed pobieraniem historii.",
       marketSampleDrewOfPopular: "Pr\xF3bka rynku: z {pool} popularnych wylosowa\u0142em {pick} ({byKind}). Pobieram historie cen\u2026",
@@ -3204,7 +3192,6 @@
       pages: "strony",
       quickPrices: "szybkie ceny",
       quickPriceCheck: "Szybkie sprawdzanie cen przedmiot\xF3w Steam",
-      search: "wyszukiwarka",
       every: "co",
       general: "Og\xF3lne",
       language: "J\u0119zyk",
@@ -3275,7 +3262,6 @@
       yourListingsHistoryPriceHistories: "Twoje oferty, historia, historie cen",
       "24HVolume": "obr\xF3t z 24 h",
       itemPages: "strony przedmiot\xF3w",
-      marketSearchScannerCases: "wyszukiwarka rynku (skaner, skrzynie)",
       listingRemovingOrders: "wystawianie, zdejmowanie, zlecenia",
       nothingCountedYet: "Jeszcze nic nie policzone.",
       kind: "Rodzaj",
@@ -4149,7 +4135,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:00:32" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:22:54" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -4570,17 +4556,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (++puts % 500 === 0) prune(d);
     });
   }
-  var slimSearch = (d) => d && Array.isArray(d.results) ? {
-    total_count: d.total_count,
-    results: d.results.map((r) => ({
-      name: r.name,
-      hash_name: r.hash_name,
-      sell_listings: r.sell_listings,
-      sell_price: r.sell_price,
-      sell_price_text: r.sell_price_text,
-      asset_description: { icon_url: r.asset_description?.icon_url, name_color: r.asset_description?.name_color, type: r.asset_description?.type }
-    }))
-  } : d;
   async function cached(key, maxAgeMs, fetch2, keep = (v) => v != null) {
     const hit = await get2(key, maxAgeMs);
     if (hit !== void 0) return hit;
@@ -4680,17 +4655,17 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return { price: target, reason };
   }
   function buyOrderTarget({ current: current2, myQty, buyGraph, rule, net: net4 = null, minQty = 1 }) {
-    const step = rule.step ?? 1;
+    const step2 = rule.step ?? 1;
     const shown3 = net4 ? realPrice(current2, net4) : current2;
     const up = (p) => net4 ? priceAbove(p - 1, net4) : p;
     const comp = competitorBuy(buyGraph, shown3, myQty, minQty);
     if (comp == null) return { price: null, reason: L("analysis.noCompetition") };
     if (comp >= shown3) {
-      const t = up(comp + step);
+      const t = up(comp + step2);
       if (rule.max != null && t > rule.max) return { price: null, reason: L("analysis.outbiddingMax", { t }), outbid: true };
       return { price: t, reason: L("analysis.outbidding") };
     }
-    if (rule.lower && up(comp + step) < current2) return { price: up(comp + step), reason: L("analysis.loweringTo2ndPlaceStep") };
+    if (rule.lower && up(comp + step2) < current2) return { price: up(comp + step2), reason: L("analysis.loweringTo2ndPlaceStep") };
     return { price: null, reason: L("analysis.youAreTheHighest") };
   }
   function dealCheck({ price, sellPrice, pub = 0.1, wallet: wallet2 }) {
@@ -4987,11 +4962,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       else names2.add(pre + base);
     }
     return [...names2];
-  }
-  function searchRate(fresh3, old) {
-    const low = new Map((fresh3 || []).map((r) => [r.hash_name, r.sell_price]));
-    const rs = (old || []).filter((r) => r.sell_price >= 20 && low.get(r.hash_name) > 0).sort((a, b) => b.sell_price - a.sell_price).slice(0, 5).map((r) => low.get(r.hash_name) / r.sell_price).sort((a, b) => a - b);
-    return rs.length >= 3 ? rs[Math.floor(rs.length / 2)] : null;
   }
   var savedAskGood = (c, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!c?.ask && !!q && c.lowest === q.low && c.sell === q.sell && now - (c.bookAt || 0) < maxAge;
   var quoteUnchanged = (a, b) => !!a && !!b && a.low > 0 && a.low === b.low && Math.abs((a.sell || 0) - (b.sell || 0)) <= Math.max(3, Math.round((a.sell || 0) * 0.1));
@@ -5649,8 +5619,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     // /inventory, strict
     market: { start: 600, min: 600, max: 1e4 },
     // mylistings, history, search
-    search: { start: 500, min: 500, max: 15e3 },
-    // /market/search/render (case contents), own lane so a long scan doesn't slow relisting
     quote: { start: 1e3, min: 600, max: 15e3 },
     // /market/actions Search (Steam items, 100 per request), own lane so a scan doesn't hold up a refresh
     write: { fixed: () => settings.delay },
@@ -6397,7 +6365,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return leader;
   }
   function startLeaderElection(onChange) {
-    const tick2 = () => {
+    const tick3 = () => {
       const cur = get("leader", null);
       const now = Date.now();
       const mine = cur?.id === TAB_ID;
@@ -6412,8 +6380,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         onChange?.(false);
       }
     };
-    tick2();
-    setInterval(tick2, 15e3);
+    tick3();
+    setInterval(tick3, 15e3);
     window.addEventListener("beforeunload", () => {
       if (leader) set("leader", null);
     });
@@ -6615,9 +6583,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   function niceTicks(lo, hi, count = 4) {
     const raw = (hi - lo) / count || 1;
     const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw);
+    const step2 = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw);
     const out = [];
-    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(Math.round(v * 100) / 100);
+    for (let v = Math.ceil(lo / step2) * step2; v <= hi + step2 * 1e-6; v += step2) out.push(Math.round(v * 100) / 100);
     return out;
   }
   function priceChart(box2, { points, bid, ask: ask2, fmt: fmt2 }) {
@@ -7459,7 +7427,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     sticker: L("sample.stickers"),
     other: L("sample.other")
   };
-  var BANDS = [25, 100, 500, 2500, 1e4];
+  var BANDS = [100, 400, 2e3, 1e4, 4e4];
   var WEARS = /\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/;
   function kindOf(hash = "", type = "") {
     if (hash.startsWith("\u2605")) return "knife";
@@ -7468,7 +7436,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (hash.includes(" | ") && WEARS.test(hash)) return "skin";
     return "other";
   }
-  var bandOf = (usd) => BANDS.findIndex((b) => usd < b) === -1 ? BANDS.length : BANDS.findIndex((b) => usd < b);
+  var bandOf = (price) => BANDS.findIndex((b) => price < b) === -1 ? BANDS.length : BANDS.findIndex((b) => price < b);
   var rng = (seed) => () => {
     seed |= 0;
     seed = seed + 1831565813 | 0;
@@ -7583,13 +7551,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const pool = [];
       const POOL = 3e3;
       let logged = 0;
-      for (let start = 0, empties = 0; start < POOL && !tk.cancelled; ) {
-        const d = await patient(() => schedule("search", async () => {
-          const r = await fetch(`${ORIGIN}/market/search/render/?norender=1&appid=730&l=english&start=${start}&count=100&search_descriptions=0&sort_column=popular&sort_dir=desc`, { credentials: "include" });
-          if (r.status === 429) throw new HttpError(429, L("research.steamTooManyRequests429"));
-          if (r.status === 404) throw new Error(L("steam.oldSearchGone"));
-          return r.ok ? r.json() : null;
-        }), tk, "lista");
+      for (let start = 0, empties = 0, total = Infinity; start < Math.min(POOL, total) && !tk.cancelled; ) {
+        const d = await patient(() => marketSearchPage({ appid: 730, start }), tk, "lista");
         const res = d?.results || [];
         if (!res.length) {
           if (++empties > 3) break;
@@ -7597,14 +7560,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           continue;
         }
         empties = 0;
-        for (const r of res) if (r.hash_name && r.sell_price > 0) pool.push({ hash: r.hash_name, kind: kindOf(r.hash_name, r.asset_description?.type), band: bandOf(r.sell_price), usd: r.sell_price, listings: r.sell_listings });
+        total = d.total_count || total;
+        for (const r of res) if (r.hash_name && r.sell_price > 0) pool.push({ hash: r.hash_name, kind: kindOf(r.hash_name, r.asset_description?.type), band: bandOf(r.sell_price), price: r.sell_price, listings: r.sell_listings });
         start += res.length;
         progress(Math.min(start, POOL), POOL);
         if (pool.length - logged >= 500) {
           logged = pool.length;
           log(L("research.marketSamplePopularList", { pool: pool.length }));
         }
-        if (d?.total_count && start >= d.total_count) break;
       }
       if (tk.cancelled) return log(L("research.marketSampleStoppedBeforeDownloading"), "warn");
       const today = /* @__PURE__ */ new Date();
@@ -7635,7 +7598,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             appid: 730,
             kind: x.kind,
             band: x.band,
-            usd: x.usd,
+            price: x.price,
             listings: x.listings,
             book: h ? { hb: h.highestBuy, ls: h.lowestSell, bc: h.buyCount, sc: h.sellCount, bg: (h.buyGraph || []).slice(0, 80), sg: (h.sellGraph || []).slice(0, 80) } : null,
             prices: hist3.map((p) => [Math.round(p.t / 1e3), p.price, p.vol])
@@ -14195,34 +14158,15 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var CAP_NAME = { mil: L("cases.highGradeNormal"), res: L("cases.remarkableHoloGlitterEmbroidered"), cla: "Exotic (foil / holo)", cov: L("cases.extraordinaryGold") };
   var kindSel = () => el7?.querySelector("#k-kind")?.value || "case";
   var TTL2 = 6 * 36e5;
-  var LIST_V = 2;
+  var LIST_V = 3;
   var EV_TTL = 6 * 36e5;
   var cache3 = bucket("caseEV2");
   var el7;
   var task7 = null;
   var list = [];
   var sort5 = sorter("res");
-  var fullScan = false;
   var allGold = /* @__PURE__ */ new Set();
   var open3 = null;
-  var search2 = (params) => cached(`q|/market/search/render/?norender=1&appid=730&l=english&${params}`, ttl(), () => schedule("search", async () => {
-    const r = await fetch(`${ORIGIN}/market/search/render/?norender=1&appid=730&l=english&${params}`, { credentials: "include" });
-    if (r.status === 429) throw new HttpError(429, L("cases.steamTooManyRequests429"));
-    if (r.status === 404) throw new HttpError(404, L("steam.oldSearchGone"));
-    if (!r.ok) throw new HttpError(r.status);
-    return slimSearch(await r.json());
-  }), (d) => d?.results?.length > 0);
-  async function searchAll(params, max = 600) {
-    const out = [];
-    for (let start = 0; start < max; ) {
-      const d = await search2(`${params}&start=${start}&count=100`);
-      const res = d.results || [];
-      out.push(...res);
-      if (!res.length || out.length >= (d.total_count || 0)) break;
-      start += res.length;
-    }
-    return out;
-  }
   var SPECIAL = { "CS:GO Weapon Case": "The Arms Deal Collection", "CS:GO Weapon Case 2": "The Arms Deal 2 Collection", "CS:GO Weapon Case 3": "The Arms Deal 3 Collection", "Revolver Case": "The Revolver Case Collection" };
   function setNames(caseName) {
     if (SPECIAL[caseName]) return [SPECIAL[caseName]];
@@ -14239,49 +14183,24 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     set("caseSetTags", { at: Date.now(), tags });
     return setTags = new Map(tags);
   }
-  var usdRate = null;
-  async function refreshRate(cases2) {
-    const rs = [];
-    for (const c of cases2.filter((x) => x.priceUsd > 0).slice(0, 3)) {
-      const local = (await steamPrice(730, c.hash).catch(() => null))?.lowest;
-      if (local) rs.push(local / c.priceUsd);
-    }
-    if (rs.length) usdRate = rs.sort((a, b) => a - b)[Math.floor(rs.length / 2)];
-    return usdRate;
-  }
-  var CASES_QUERY = "category_730_Type%5B%5D=tag_CSGO_Type_WeaponCase&sort_column=popular&sort_dir=desc";
-  async function quickCaseList() {
-    try {
-      const out = [];
-      let total = Infinity;
-      for (let start = 0; start < total && start < 1e3; ) {
-        const d = await marketSearchPage({ appid: 730, start, filters: { Type: ["CSGO_Type_WeaponCase"] } });
-        if (!d.results.length) return null;
-        total = d.total_count;
-        out.push(...d.results);
-        start += d.results.length;
-      }
-      const old = await search2(`${CASES_QUERY}&start=0&count=100`);
-      const rate = searchRate(out, old?.results);
-      return rate ? { rate, res: out.map((r) => ({ ...r, name: r.hash_name, sell_price: r.sell_price / rate })) } : null;
-    } catch (e) {
-      console.warn("[Flipster] quick case list failed, using the old search", e);
-      return null;
-    }
-  }
   async function loadCases() {
-    const quick2 = await quickCaseList();
-    const res = quick2 ? quick2.res : await searchAll(CASES_QUERY, 1e3);
-    const tags = await loadSetTags();
+    const res = [];
+    for (let start = 0, total = Infinity; start < total && start < 2e3; ) {
+      const d = await marketSearchPage({ appid: 730, start, filters: { Type: ["CSGO_Type_WeaponCase"] } });
+      if (!d.results.length) break;
+      total = d.total_count;
+      res.push(...d.results);
+      start += d.results.length;
+    }
+    if (!res.length) throw new Error(L("cases.noCaseList"));
+    const tags = await loadSetTags().catch(() => /* @__PURE__ */ new Map());
     const db = await load().catch(() => null);
     list = res.filter((r) => isWeaponCase(r.hash_name) || db?.caps?.[r.hash_name]).map((r) => {
       const cap = !!db?.caps?.[r.hash_name] && !isWeaponCase(r.hash_name);
       const set2 = cap ? null : setNames(r.hash_name).map((n) => tags.get(n.toLowerCase())).find(Boolean) || null;
-      return { hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, priceUsd: r.sell_price, listings: r.sell_listings, set: set2, kind: cap ? "capsule" : "case" };
+      return { hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, price: r.sell_price, listings: r.sell_listings, set: set2, kind: cap ? "capsule" : "case" };
     });
-    if (quick2) usdRate = quick2.rate;
-    else await refreshRate(list);
-    set("caseList", { at: Date.now(), v: LIST_V, list, usdRate });
+    set("caseList", { at: Date.now(), v: LIST_V, list });
   }
   var COLOR_TIER = { "4b69ff": "mil", "8847ff": "res", "d32ce6": "cla", "eb4b4b": "cov" };
   var tierOf = (hash = "", color = "", type = "") => /★/.test(hash) || /★/.test(type) ? "gold" : COLOR_TIER[String(color).toLowerCase()] || (/Covert/i.test(type) ? "cov" : /Classified/i.test(type) ? "cla" : /Restricted/i.test(type) ? "res" : /Mil-Spec/i.test(type) ? "mil" : null);
@@ -14304,7 +14223,29 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     qCache.set(key, { at: Date.now(), res });
     return res;
   }
-  var searchCached = (params, max) => cachedQ(params, async () => (await searchAll(params, max)).map((r) => ({ hash_name: r.hash_name, sell_price: r.sell_price, sell_listings: r.sell_listings, asset_description: { name_color: r.asset_description?.name_color, icon_url: r.asset_description?.icon_url, type: r.asset_description?.type } })));
+  var bookOf = (h) => cachedQ(`book|${h}`, async () => {
+    try {
+      const x = await hist(730, h, 10 * 6e4);
+      return { low: x.lowestSell || 0, n: x.sellCount || 0 };
+    } catch (e) {
+      if (e.status === 429) throw e;
+      return { low: 0, n: 0 };
+    }
+  });
+  var step = { name: "", i: 0, n: 0 };
+  var tick2 = () => {
+    step.i++;
+    progress(step.i, step.n);
+    const b = el7?.querySelector("#k-info");
+    if (b && task7) b.textContent = L("cases.computingPrices", { name: step.name, i: step.i, n: step.n });
+  };
+  function variantNames(s) {
+    const gold = s.tier === "gold";
+    if (gold && !s.base.includes("|")) return [`\u2605 ${s.base}`, `\u2605 StatTrak\u2122 ${s.base}`];
+    const wears = s.range ? Object.keys(wearProbs(s.range)) : Object.keys(WEAR_P);
+    const st = !/Gloves|Hand Wraps/.test(s.base);
+    return wears.flatMap((w) => [`${gold ? "\u2605 " : ""}${s.base} (${w})`, ...st ? [`${gold ? "\u2605 StatTrak\u2122 " : "StatTrak\u2122 "}${s.base} (${w})`] : []]);
+  }
   function skinValue(variants, st, range) {
     const v = variants.filter((x) => x.st === st && x.price > 0);
     if (!v.length) return null;
@@ -14316,25 +14257,16 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const outcomes = w.map((x) => ({ p: x.w / sum, value: net3(x.price), hash: x.hash }));
     return { ev: outcomes.reduce((s, o) => s + o.p * o.value, 0), outcomes };
   }
-  function commonEvent(names2) {
-    const ev = names2.map((n) => n.includes(" | ") ? n.slice(n.lastIndexOf(" | ") + 3) : null);
-    return ev[0] && ev.every((x) => x === ev[0]) ? ev[0] : null;
-  }
   async function computeCapsule(c, def) {
-    const rate = usdRate || get("caseList", {}).usdRate;
-    if (!rate) throw new Error(L("cases.noUsdRate"));
     priceAt = Date.now();
     const pre = def.kind === "Patch" ? "Patch | " : "Sticker | ";
-    const found = new Map(def.items.map(([n]) => [pre + n, null]));
-    const ev = commonEvent(def.items.map(([n]) => n));
-    if (ev) {
-      const res = await searchCached(`category_730_Type%5B%5D=${def.kind === "Patch" ? "tag_CSGO_Tool_Patch" : "tag_CSGO_Tool_Sticker"}&query=${encodeURIComponent(ev)}&search_descriptions=0&sort_column=name&sort_dir=asc`, 2e3);
-      for (const r2 of res) if (found.has(r2.hash_name)) found.set(r2.hash_name, r2);
-    }
-    for (const [h, v] of found) {
-      if (v || task7?.cancelled) continue;
-      const r2 = (await searchCached(`query=${encodeURIComponent(h)}&search_descriptions=0`, 10)).find((x) => x.hash_name === h);
-      if (r2) found.set(h, r2);
+    const found = /* @__PURE__ */ new Map();
+    step = { name: c.name, i: 0, n: def.items.length };
+    for (const [n] of def.items) {
+      if (task7?.cancelled) break;
+      const b = await bookOf(pre + n);
+      tick2();
+      if (b.low > 0) found.set(pre + n, b);
     }
     const present = [...new Set(def.items.map(([, t]) => t))];
     const W = present.reduce((s, t) => s + CAP_W[t], 0);
@@ -14344,21 +14276,20 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const per = [];
       let unpriced = 0;
       for (const [n] of def.items.filter(([, tt]) => tt === t)) {
-        const r2 = found.get(pre + n);
-        const price = r2?.sell_price > 0 ? Math.round(r2.sell_price * rate) : 0;
+        const price = found.get(pre + n)?.low || 0;
         if (!price) {
           unpriced++;
           continue;
         }
         const v = net3(price);
-        per.push({ base: n, color: r2.asset_description?.name_color, ev: v, n: { ev: v }, t: null, hash: pre + n });
+        per.push({ base: n, color: null, ev: v, n: { ev: v }, t: null, hash: pre + n });
       }
       if (!per.length) continue;
       for (const s of per) outcomes.push({ p: odds[t] / per.length, value: s.ev, hash: s.hash, tier: t });
       tiers[t] = { p: odds[t], unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n, t: null })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
     }
     if (!Object.keys(tiers).length) throw new Error(L("cases.couldntFindStickerPricesFor"));
-    const casePrice = Math.round(c.priceUsd * rate);
+    const casePrice = c.price;
     const cost = casePrice;
     const covered = Object.keys(tiers).reduce((s, k) => s + odds[k], 0);
     const evv = Object.entries(tiers).reduce((s, [k, x]) => s + odds[k] * x.ev, 0);
@@ -14374,8 +14305,6 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return r;
   }
   async function computeCase(c, keyCost2) {
-    const rate = usdRate || get("caseList", {}).usdRate;
-    if (!rate) throw new Error(L("cases.noUsdRate"));
     priceAt = Date.now();
     const db = await load().catch((e) => {
       log(L("cases.cases") + e.message, "warn");
@@ -14383,45 +14312,47 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     const def = db?.cases[c.hash];
     if (!def && !c.set) throw new Error(L("cases.caseContentsNotFound"));
-    const found = c.set ? await searchCached(`category_730_ItemSet%5B%5D=tag_${c.set}`, 1500) : [];
-    const variantsOf = /* @__PURE__ */ new Map();
-    const tierFromMarket = /* @__PURE__ */ new Map();
-    const iconOf = /* @__PURE__ */ new Map(), colorOf = /* @__PURE__ */ new Map();
-    const add = (r2) => {
-      if (/souvenir/i.test(r2.hash_name)) return;
-      const { st, wear, base } = parseHash(r2.hash_name);
-      const arr = variantsOf.get(base) || variantsOf.set(base, []).get(base);
-      if (arr.some((x) => x.hash === r2.hash_name)) return;
-      arr.push({ hash: r2.hash_name, st, wear, price: r2.sell_price > 0 ? Math.round(r2.sell_price * rate) : 0, listings: r2.sell_listings });
-      const t = tierOf(r2.hash_name, r2.asset_description?.name_color, r2.asset_description?.type || "");
-      if (t && !tierFromMarket.has(base)) tierFromMarket.set(base, t);
-      if (!st && r2.asset_description?.name_color && !colorOf.has(base)) colorOf.set(base, r2.asset_description.name_color);
-      if (!iconOf.has(base)) iconOf.set(base, r2.asset_description?.icon_url);
-    };
-    found.forEach(add);
+    const strip = (n) => n.replace(/^★\s*/, "");
     let skinList;
     if (def) {
-      const strip = (n) => n.replace(/^★\s*/, "");
-      const missingRare = def.rare.filter((n) => !variantsOf.has(strip(n)));
-      for (const n of missingRare) {
-        if (task7?.cancelled) break;
-        const base = strip(n);
-        if (base.includes("|")) {
-          (await searchCached(`query=${encodeURIComponent(base)}&search_descriptions=0`, 20)).filter((r2) => r2.hash_name.startsWith("\u2605") && parseHash(r2.hash_name).base === base).forEach(add);
-        } else {
-          for (const h of [`\u2605 ${base}`, `\u2605 StatTrak\u2122 ${base}`]) {
-            const b = await cachedQ(`book|${h}`, async () => {
-              const x = await hist(730, h, 0);
-              return { low: x.lowestSell, n: x.sellCount };
-            }).catch(() => null);
-            if (b?.low) add({ hash_name: h, sell_price: b.low / rate, sell_listings: b.n || 1, asset_description: {} });
-          }
-        }
-      }
       skinList = [...def.items.map(([n, t]) => ({ base: strip(n), tier: t, range: db.floats[n] })), ...def.rare.map((n) => ({ base: strip(n), tier: "gold", range: db.floats[n] }))];
     } else {
-      skinList = [...variantsOf.keys()].filter((b) => tierFromMarket.get(b) && !/case$/i.test(b)).map((b) => ({ base: b, tier: tierFromMarket.get(b), range: null }));
+      const rows4 = await cachedQ(`set|${c.set}`, async () => {
+        const out = [];
+        for (let start = 0, total = Infinity; start < total && start < 500; ) {
+          const d = await marketSearchPage({ appid: 730, start, filters: { ItemSet: [c.set] } });
+          if (!d.results.length) break;
+          total = d.total_count;
+          out.push(...d.results.map((r2) => ({ hash: r2.hash_name, color: r2.asset_description?.name_color, type: r2.asset_description?.type })));
+          start += d.results.length;
+        }
+        return out;
+      });
+      const seen = /* @__PURE__ */ new Map();
+      for (const r2 of rows4) {
+        const t = tierOf(r2.hash, r2.color, r2.type), { base } = parseHash(r2.hash.replace(/^Souvenir /, ""));
+        if (t && !/case$/i.test(base) && !seen.has(base)) seen.set(base, t);
+      }
+      skinList = [...seen].map(([base, tier]) => ({ base, tier, range: null }));
     }
+    const variantsOf = /* @__PURE__ */ new Map();
+    const names2 = skinList.map((s) => [s, variantNames(s)]);
+    step = { name: c.name, i: 0, n: names2.reduce((q, [, v]) => q + v.length, 0) };
+    for (const [s, vs] of names2) {
+      const arr = [];
+      for (const h of vs) {
+        if (task7?.cancelled) break;
+        const b = await bookOf(h);
+        tick2();
+        if (b.low > 0) {
+          const { st, wear } = parseHash(h);
+          arr.push({ hash: h, st, wear, price: b.low, listings: b.n });
+        }
+      }
+      variantsOf.set(s.base, arr);
+    }
+    if (task7?.cancelled) throw new Error(L("cases.stopped"));
+    const colorOf = /* @__PURE__ */ new Map();
     const tiers = {};
     const outcomes = [];
     for (const [tier, p] of Object.entries(ODDS)) {
@@ -14448,8 +14379,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
       tiers[tier] = { p, unpriced, skins: per.sort((a, b) => b.ev - a.ev).map((x) => ({ base: x.base, color: x.color, ev: x.ev, n: x.n && { ev: x.n.ev }, t: x.t && { ev: x.t.ev } })), ev: per.reduce((s, x) => s + x.ev, 0) / per.length };
     }
-    if (!Object.keys(tiers).length) throw new Error(L("cases.contentsNotRecognisedSearchResults", { found: found.length }));
-    const casePrice = Math.round(c.priceUsd * rate);
+    if (!Object.keys(tiers).length) throw new Error(L("cases.contentsNotRecognisedSearchResults", { found: skinList.length }));
+    const casePrice = c.price;
     const cost = casePrice + keyCost2;
     const covered = Object.keys(tiers).reduce((s, k) => s + ODDS[k], 0);
     const ev = Object.entries(tiers).reduce((s, [k, t]) => s + ODDS[k] * t.ev, 0);
@@ -14460,7 +14391,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       tail.push([x, Math.round(outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0) * 1e5) / 1e5]);
     }
     const top = [...outcomes].sort((a, b) => b.value - a.value)[0];
-    const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, pOk, tail, covered, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: found.length };
+    const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, pOk, tail, covered, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: skinList.length };
     cache3.set(c.hash, r);
     return r;
   }
@@ -14471,10 +14402,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function mount7(root2) {
     el7 = root2;
     const saved = get("caseList", null);
-    if (saved) {
-      list = saved.list || [];
-      usdRate = saved.usdRate || null;
-    }
+    if (saved?.v === LIST_V) list = saved.list || [];
     root2.innerHTML = `
     <div class="bar">
       <button class="b g" data-a="scan">\u27F3 ${L("cases.recalculateCases")}</button>
@@ -14508,8 +14436,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (a === "one") return scan2([e.target.closest("button").dataset.hash]);
       const tr = e.target.closest("tr[data-hash]");
       if (tr && !e.target.closest("a, button, label, input")) {
-        open3 = open3 === tr.dataset.hash ? null : tr.dataset.hash;
+        const h = tr.dataset.hash, r = cache3.get(h);
+        open3 = open3 === h ? null : h;
         render6();
+        if (open3 === h && !task7 && (!r || r.v !== 4 || Date.now() - r.at > EV_TTL)) scan2([h]);
       }
     });
     del("caseKeyManual");
@@ -14543,12 +14473,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   function recalcKey() {
     const k = keyCost().price;
-    const rate = usdRate || get("caseList", {}).usdRate;
     let changed = false;
     for (const c of list) {
       const r = cache3.get(c.hash);
       if (!r) continue;
-      if (rate && c.priceUsd > 0) r.casePrice = Math.round(c.priceUsd * rate);
+      if (c.price > 0) r.casePrice = c.price;
       r.keyCost = r.kind === "capsule" ? 0 : k ?? r.keyCost;
       r.cost = r.casePrice + r.keyCost;
       r.roi = r.cost ? r.ev / r.cost - 1 : null;
@@ -14563,59 +14492,38 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     el7.querySelector('[data-a="stop"]').hidden = false;
     try {
       const savedList = get("caseList", {});
-      if (!list.length || list.some((c) => !c.kind) || savedList.v !== LIST_V || Date.now() - (savedList.at || 0) > TTL2) {
+      if (!only || !list.length || list.some((c) => !c.kind) || savedList.v !== LIST_V || Date.now() - (savedList.at || 0) > TTL2) {
         log(L("cases.casesLoadingTheCaseList"));
         await loadCases();
         recalcKey();
-      }
-      await keyPriceReady();
-      const k = keyCost();
-      const db = await load().catch(() => null);
-      const liq = el7.querySelector("#k-liq").checked;
-      fullScan = !only;
-      const kind2 = kindSel();
-      const want = (c) => kind2 === "all" || kind2 === "cap" === (c.kind === "capsule");
-      if (!only) {
-        const now = Date.now();
-        cache3.replace(Object.fromEntries(Object.entries(cache3.all()).filter(([h, r]) => {
-          const c = list.find((x) => x.hash === h);
-          return c && (!want(c) || r.v === 4 && now - r.at <= EV_TTL);
-        })));
-        qCache.replace(Object.fromEntries(Object.entries(qCache.all()).filter(([, q]) => now - q.at < EV_TTL)));
-        recalcKey();
         render6();
+        if (!only) log(L("cases.listRefreshed", { n: list.length }), "ok");
       }
-      const stale2 = (c) => {
-        const r = cache3.get(c.hash);
-        return !r || r.v !== 4 || Date.now() - r.at > EV_TTL;
-      };
-      const todo = list.filter((c) => (only ? only.includes(c.hash) : want(c) && (!liq || c.listings >= 100) && stale2(c)) && (c.kind === "capsule" ? db?.caps?.[c.hash] : c.set || db?.cases[c.hash]));
-      if (k.price == null && todo.some((c) => c.kind !== "capsule")) throw new Error(L("cases.noUsdRate"));
-      log(L("cases.casesCalculatingKey", { todo: todo.length, price: fmt(k.price), src: k.src, kind: kind2 === "cap" ? L("cases.capsules") : kind2 === "all" ? L("cases.casesAndCapsules2") : L("cases.cases3") }));
-      let i = 0;
-      const tStart = Date.now();
-      for (const c of todo) {
-        if (task7.cancelled) break;
-        progress(i++, todo.length);
-        const left2 = i > 1 ? Math.round((Date.now() - tStart) / (i - 1) * (todo.length - i + 1) / 6e4) : null;
-        el7.querySelector("#k-info").textContent = L("cases.calculatingResultsShowUpAs", { name: c.name, i, todo: todo.length, left: left2 != null ? L("cases.aboutMinLeft", { left: left2 || "<1" }) : "" });
-        try {
-          await (c.kind === "capsule" ? computeCapsule(c, db.caps[c.hash]) : computeCase(c, k.price));
-        } catch (e) {
-          log(L("cases.cases4", { name: c.name, message: e.message }), "warn");
+      if (only) {
+        await keyPriceReady();
+        const k = keyCost();
+        const db = await load().catch(() => null);
+        const todo = list.filter((c) => only.includes(c.hash) && (c.kind === "capsule" ? db?.caps?.[c.hash] : c.set || db?.cases[c.hash]));
+        if (!todo.length) throw new Error(L("cases.caseContentsNotFound"));
+        if (k.price == null && todo.some((c) => c.kind !== "capsule")) throw new Error(L("cases.noUsdRate"));
+        for (const c of todo) {
+          if (task7.cancelled) break;
+          log(L("cases.computingCase", { name: c.name, price: fmt(k.price), src: k.src }));
+          try {
+            await (c.kind === "capsule" ? computeCapsule(c, db.caps[c.hash]) : computeCase(c, k.price));
+          } catch (e) {
+            log(L("cases.cases4", { name: c.name, message: e.message }), "warn");
+          }
+          render6();
         }
-        render6();
+        if (!task7.cancelled) log(L("cases.casesDone"), "ok");
       }
-      const miss = list.filter((c) => c.kind !== "capsule" && !c.set && !db?.cases[c.hash]);
-      if (miss.length) console.warn("[Flipster] skrzynie bez rozpoznanej kolekcji (pomini\u0119te)", miss.map((c) => c.hash));
-      log(L("cases.casesDone"), "ok");
     } catch (e) {
       log(L("cases.cases") + e.message, "err");
     }
     releaseClock();
     progress(0);
     task7 = null;
-    fullScan = false;
     el7.querySelector('[data-a="stop"]').hidden = true;
     render6();
   }
@@ -14642,7 +14550,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const liq = el7.querySelector("#k-liq").checked;
     const k = keyCost();
     const kind2 = kindSel();
-    const rows4 = list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100)).map((c) => ({ c, r: cache3.get(c.hash) })).filter((x) => x.r || !fullScan);
+    const rows4 = list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100)).map((c) => ({ c, r: cache3.get(c.hash) }));
     const done = rows4.filter((x) => x.r);
     el7.querySelector("#k-info").textContent = task7 ? el7.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done.length, rows: rows4.length, price: fmt(k.price), src: k.src, done2: done.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
     const leastZl = [...done].sort((a, b) => resOf(b.r) - resOf(a.r))[0];
@@ -14660,7 +14568,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     <div class="card" title="${L("cases.howOftenADropIs")}"><div class="k">${L("cases.bestChanceToBreakEven")}</div><div class="v">${pct(pOkOf(safest.r), 1)}</div>${nameLine(safest)}<div class="sub">${L("cases.ofOpeningsGiveADrop")} \u2265 ${fmt(costOf2(safest.r))}</div></div>` : "";
     const sorted = sort5.apply(rows4, {
       name: (x) => x.c.name,
-      case: (x) => x.r?.casePrice ?? x.c.priceUsd,
+      case: (x) => x.r?.casePrice ?? x.c.price,
       cost: (x) => x.r ? costOf2(x.r) : null,
       ev: (x) => x.r?.ev,
       res: (x) => x.r ? resOf(x.r) : null,
@@ -14676,7 +14584,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       <td>${r ? fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== 4 ? ` <span class="warn" title="${r.v !== 4 ? L("cases.calculatedTheOldWayClick") : L("cases.noPricesForSomeRarities", { covered: pct(1 - r.covered, 2) })}">!</span>` : "") : ""}</td>
       <td>${r ? pct(pOkOf(r), 1) : ""}</td>
       <td>${r?.best ? `<span class="sub">${esc(r.best.hash)}</span><div>${fmt(r.best.value)}</div>` : ""}</td>
-      <td>${r ? fmt(r.casePrice) : ""}</td>
+      <td>${r ? fmt(r.casePrice) : c.price > 0 ? fmt(c.price) : ""}</td>
       <td>${c.listings ?? ""}</td>
       <td style="text-align:right;width:1%">${!r || r.v !== 4 ? `<button class="b" data-a="one" data-hash="${esc(c.hash)}" title="${L("cases.calculateOnlyThisCase")}" style="white-space:nowrap">\u27F3 ${L("cases.calculate")}</button>` : ""}</td></tr>`;
       if (open3 !== c.hash || !r) return main2;
@@ -14779,7 +14687,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const tg = (k) => `<label class="tgl"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span class="tr"></span></label>`;
     const row = (t, d, ctl = "") => `<div class="set-row"><div class="txt"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ""}</div>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>`;
     const famous = starterSummary().join("\n") + "\n\n" + L("settings.sources") + ": csdb.gg, csgoskins.gg, skinscanner.gg";
-    const lanes2 = () => Object.entries(laneStats()).map(([k, v]) => `${{ hist: L("settings.pricesOrders"), price: L("settings.volume"), inv: L("settings.inventory"), market: L("settings.listingsHistory"), page: L("settings.pages"), search: L("settings.search"), quote: L("settings.quickPrices") }[k] || k} ${L("settings.every")} ${(v / 1e3).toFixed(1).replace(".", ",")} s`).join(" \xB7 ");
+    const lanes2 = () => Object.entries(laneStats()).map(([k, v]) => `${{ hist: L("settings.pricesOrders"), price: L("settings.volume"), inv: L("settings.inventory"), market: L("settings.listingsHistory"), page: L("settings.pages"), quote: L("settings.quickPrices") }[k] || k} ${L("settings.every")} ${(v / 1e3).toFixed(1).replace(".", ",")} s`).join(" \xB7 ");
     root2.innerHTML = `
     <style>
       #stt .set{padding:12px 14px 24px;display:flex;flex-direction:column;gap:12px}
@@ -14962,7 +14870,6 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     price: L("settings.24HVolume"),
     inv: L("settings.inventory"),
     page: L("settings.itemPages"),
-    search: L("settings.marketSearchScannerCases"),
     quote: L("settings.quickPriceCheck"),
     write: L("settings.listingRemovingOrders")
   };
@@ -15059,5 +14966,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 01:00:32" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 01:22:54" : "?");
 })();

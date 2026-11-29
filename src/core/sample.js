@@ -5,7 +5,9 @@ export const KINDS = {
   skin: L('sample.skins'), knife: L('sample.knivesAndGloves'), container: L('sample.casesCapsulesTerminals'),
   sticker: L('sample.stickers'), other: L('sample.other'),
 };
-export const BANDS = [25, 100, 500, 2500, 10000]; // USD cents (Steam's search answers in USD): < 0,25 $, < 1 $, < 5 $, < 25 $, < 100 $, more
+// wallet cents of the new search (the old one answered in USD: 0,25 / 1 / 5 / 25 / 100 $, about these in złoty); only
+// for spreading the sample over cheap and dear items
+export const BANDS = [100, 400, 2000, 10000, 40000];
 const WEARS = /\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/;
 export function kindOf(hash = '', type = '') {
   if (hash.startsWith('★')) return 'knife';
@@ -15,7 +17,7 @@ export function kindOf(hash = '', type = '') {
   if (hash.includes(' | ') && WEARS.test(hash)) return 'skin';
   return 'other';
 }
-export const bandOf = (usd) => BANDS.findIndex((b) => usd < b) === -1 ? BANDS.length : BANDS.findIndex((b) => usd < b);
+export const bandOf = (price) => BANDS.findIndex((b) => price < b) === -1 ? BANDS.length : BANDS.findIndex((b) => price < b);
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** pool [{hash, kind, band}] → n of them: an equal share for every kind × price band that has items, the rest at random */
 export function stratify(pool, n, seed = 1) {

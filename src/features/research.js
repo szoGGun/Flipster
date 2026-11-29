@@ -83,27 +83,21 @@ export async function exportMarketSample({ onBusy = () => {} } = {}) {
   const w = steam.wallet();
   const out = { at: Date.now(), kind: 'market-sample', currency: w.currency, fees: { feePercent: w.feePercent, feeMin: w.feeMin, feeBase: w.feeBase, pub: w.pubDefault }, items: [] };
   try {
-    // 1. the popular list (search answers in USD; the band is only for spreading the sample)
+    // 1. the market list from the new search: one row per item group (a skin's wears are one row, under one of its
+    // names, with the group's price), 100 a request. The price band is only for spreading the sample
     const pool = [];
-    // Steam hands out pages of 10 however many are asked for (2026-11-20: 30 pages "of 100" gave 300 items, every
-    // tenth ten of the list) → walk by what really came, up to ~3000 items (≈ 300 pages, a few minutes)
     const POOL = 3000;
     let logged = 0;
-    for (let start = 0, empties = 0; start < POOL && !tk.cancelled;) {
-      const d = await patient(() => steam.schedule('search', async () => {
-        const r = await fetch(`${steam.ORIGIN}/market/search/render/?norender=1&appid=730&l=english&start=${start}&count=100&search_descriptions=0&sort_column=popular&sort_dir=desc`, { credentials: 'include' });
-        if (r.status === 429) throw new steam.HttpError(429, L('research.steamTooManyRequests429'));
-        if (r.status === 404) throw new Error(L('steam.oldSearchGone')); // switched off with the new market
-        return r.ok ? r.json() : null;
-      }), tk, 'lista');
+    for (let start = 0, empties = 0, total = Infinity; start < Math.min(POOL, total) && !tk.cancelled;) {
+      const d = await patient(() => steam.marketSearchPage({ appid: 730, start }), tk, 'lista');
       const res = d?.results || [];
       if (!res.length) { if (++empties > 3) break; await sleep(empties * 10000); continue; } // Steam's empty page under load
       empties = 0;
-      for (const r of res) if (r.hash_name && r.sell_price > 0) pool.push({ hash: r.hash_name, kind: kindOf(r.hash_name, r.asset_description?.type), band: bandOf(r.sell_price), usd: r.sell_price, listings: r.sell_listings });
-      start += res.length; // the real page size, not the one asked for
+      total = d.total_count || total;
+      for (const r of res) if (r.hash_name && r.sell_price > 0) pool.push({ hash: r.hash_name, kind: kindOf(r.hash_name, r.asset_description?.type), band: bandOf(r.sell_price), price: r.sell_price, listings: r.sell_listings });
+      start += res.length;
       ui.progress(Math.min(start, POOL), POOL);
       if (pool.length - logged >= 500) { logged = pool.length; ui.log(L('research.marketSamplePopularList', { pool: pool.length })); }
-      if (d?.total_count && start >= d.total_count) break;
     }
     if (tk.cancelled) return ui.log(L('research.marketSampleStoppedBeforeDownloading'), 'warn');
     const today = new Date();
@@ -122,7 +116,7 @@ export async function exportMarketSample({ onBusy = () => {} } = {}) {
         ]);
         if (!hist) { failed++; continue; }
         out.items.push({
-          hash: x.hash, appid: 730, kind: x.kind, band: x.band, usd: x.usd, listings: x.listings,
+          hash: x.hash, appid: 730, kind: x.kind, band: x.band, price: x.price, listings: x.listings,
           book: h ? { hb: h.highestBuy, ls: h.lowestSell, bc: h.buyCount, sc: h.sellCount, bg: (h.buyGraph || []).slice(0, 80), sg: (h.sellGraph || []).slice(0, 80) } : null,
           prices: hist.map((p) => [Math.round(p.t / 1000), p.price, p.vol]),
         });

@@ -229,7 +229,9 @@ function respond(url, method, body) {
     : { success: true, lowest_price: '2,41zł', volume: '120', median_price: '2,40zł' };
   if (p.startsWith('/market/orderbook')) {
     const [, hash] = JSON.parse(u.searchParams.get('qp'));
-    const b = BOOK[hash] || DEFAULT_BOOK;
+    // the contents of the test cases at their catalogue prices (the old search used to give them), anything else the default
+    const cat = [...SET_REVOLUTION, ...SET_FRACTURE, ...GLOVES].find((r) => r.hash_name === hash);
+    const b = BOOK[hash] || (cat ? { buy: [Math.round(cat.sell_price * 3.5), 10], sell: [cat.sell_price * 4, cat.sell_listings] } : DEFAULT_BOOK);
     bookHits[hash] = (bookHits[hash] || 0) + 1;
     const sum = (a) => a.reduce((s, v, i) => s + (i % 2 ? v : 0), 0);
     return { data: { success: true, data: { amtMaxBuyOrder: b.buy[0], amtMinSellOrder: b.sell[0], eCurrency: 6, cBuyOrders: sum(b.buy), cSellOrders: sum(b.sell), rgCompactBuyOrders: b.buy, rgCompactSellOrders: b.sell } } };
@@ -241,7 +243,9 @@ function respond(url, method, body) {
     if (u.searchParams.get('norender')) return +u.searchParams.get('start') ? { success: true, total_count: 2, events: [] } : histJson();
     return +u.searchParams.get('start') ? { success: true, total_count: HIST.length, results_html: '' } : histHtml();
   }
-  if (p.startsWith('/market/search/render')) return search(u.searchParams);
+  // the old search (/market/search/render) is gone: not answered, any call to it shows as an error
+  // an item's listings with floats (the inventory's background float check): nothing listed in the test
+  if (/^\/market\/listings\/\d+\/.+\/render/.test(p)) return { success: true, start: 0, pagesize: 100, total_count: 0, listinginfo: {}, assets: {} };
   if (p === '/market/actions' && u.searchParams.get('q') === 'Search') {
     // the old search is gone (2026-11-29), this is the only one: the old search's catalogue (its text match, types and
     // pages, the empty page under load) in the new search's rows. state.newSearch: a fixed container list instead
@@ -723,8 +727,18 @@ await run('Okazje → szybki flip, szukanie do skutku', async () => {
 
 await run('Czy warto otwierać?', async () => {
   await navTab('Czy warto otwierać?');
+  const logCount = (re) => page.evaluate((src) => (document.querySelector('#stt .log').innerText.match(new RegExp(src, 'g')) || []).length, re.source);
+  // the button refreshes the case list only; a case is computed when you open it
   await clickEl(`${T} [data-a="scan"]`);
-  await waitLog(/Skrzynie: gotowe\./, 90000);
+  await waitLog(/Skrzynie: lista odświeżona \(2\)/, 30000);
+  check((await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.length)) === 2, 'lista skrzyń z nowej wyszukiwarki: 2 skrzynie');
+  const openCase = async (h) => {
+    const n = await logCount(/Skrzynie: gotowe\./);
+    await clickEl(`#k-tbl tbody tr[data-hash="${h}"] td:nth-child(2)`);
+    await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/Skrzynie: gotowe\./g) || []).length > n, { timeout: 90000 }, n);
+  };
+  await openCase('Revolution Case');
+  await openCase('Fracture Case');
   const log = await logText();
   check(/klucz 10,35 zł, jak Twój ostatni klucz/.test(log), 'koszt klucza wzięty z Twojego ostatniego zakupu (10,35 zł)');
   check(!/Skrzynie: (Revolution|Fracture) Case,/.test(log), 'obie skrzynie policzone bez ostrzeżeń');
@@ -735,15 +749,16 @@ await run('Czy warto otwierać?', async () => {
   check(!!ev && ev.exact && Math.abs(ev.covered - 1) < 1e-9, 'Revolution Case: zawartość z plików gry, wszystkie rzadkości wycenione');
   check(!!ev && ev.cost === ev.casePrice + 1035 && ev.best?.hash.startsWith('★ Sport Gloves'), `koszt = skrzynia + klucz (${ev && zl(ev.cost)}), najlepszy drop: rękawice`);
   check(bookHits['★ Flip Knife'] === 1 && bookHits['★ StatTrak™ Flip Knife'] === 1, 'nóż bez wzoru: cena z arkusza zleceń, po jednym zapytaniu');
-  const doneLogs = () => page.evaluate(() => (document.querySelector('#stt .log').innerText.match(/Skrzynie: gotowe\./g) || []).length);
-  const setHits = state.setHits, doneBefore = await doneLogs();
-  await clickEl(`${T} [data-a="scan"]`);
-  await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/Skrzynie: gotowe\./g) || []).length > n, { timeout: 30000 }, doneBefore);
-  check(state.setHits === setHits && bookHits['★ Flip Knife'] === 1, 'ponowne „Przelicz” w ciągu 6 h nie pyta Steama o te same ceny');
-  check((await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.length)) === 2, 'po ponownym „Przelicz” obie skrzynie zostają w tabeli');
+  const hitsBefore = JSON.stringify(bookHits);
+  // opened again within 6 h: from memory, no request
   await clickEl('#k-tbl tbody tr[data-hash="Revolution Case"] td:nth-child(2)');
   await waitText('#k-tbl', /Mil-Spec/, 5000);
+  check(JSON.stringify(bookHits) === hitsBefore, 'ponowne otwarcie skrzyni w ciągu 6 h nie pyta Steama o te same ceny');
   check(/nóż \/ rękawice/.test(await text('#k-tbl')), 'rozwinięcie skrzyni pokazuje rzadkości i skiny');
+  const refreshed = await logCount(/Skrzynie: lista odświeżona/);
+  await clickEl(`${T} [data-a="scan"]`);
+  await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/Skrzynie: lista odświeżona/g) || []).length > n, { timeout: 30000 }, refreshed);
+  check((await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.length)) === 2 && (await gm('caseEV2'))?.['Fracture Case'], 'po odświeżeniu listy policzone skrzynie zostają');
   await checkTips('Skrzynie');
 });
 

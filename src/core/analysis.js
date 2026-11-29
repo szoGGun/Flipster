@@ -414,7 +414,7 @@ export const bookStillGood = (h, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => 
 /** 5-10 minutes, fixed per item: books fetched together don't all expire in the same refresh */
 export const bookMaxAge = (hash) => { let n = 0; for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1000; return BOOK_MAX_AGE * (0.5 + n / 2000); };
 /**
- * Rows of the Search action in the shape of the old /market/search/render, prices in the wallet currency. It groups the
+ * Rows of the Search action in the shape the script reads (hash_name, sell_price…), prices in the wallet currency. It groups the
  * wears and StatTrak of a skin into one row, so it only stands in for the old search on items without variants (containers).
  */
 export const searchRows = (rows) => (rows || []).filter((x) => x?.strHash).map((x) => {
@@ -440,15 +440,6 @@ export function groupVariants(rep, d) {
   const base = baseName(rep);
   if (base) for (const pre of pres) { if (wears.length) for (const w of wears) names.add(`${pre}${base} (${w})`); else names.add(pre + base); }
   return [...names];
-}
-/**
- * Wallet cents per price unit of the old search: the median over the 5 dearest items in both lists (the cheap ones are
- * rounded too coarsely, under 20 units they don't count); null with fewer than 3 such items
- */
-export function searchRate(fresh, old) {
-  const low = new Map((fresh || []).map((r) => [r.hash_name, r.sell_price]));
-  const rs = (old || []).filter((r) => r.sell_price >= 20 && low.get(r.hash_name) > 0).sort((a, b) => b.sell_price - a.sell_price).slice(0, 5).map((r) => low.get(r.hash_name) / r.sell_price).sort((a, b) => a - b);
-  return rs.length >= 3 ? rs[Math.floor(rs.length / 2)] : null;
 }
 /** a valuation's saved listings (prices cache) still hold: same cheapest price and number of listings, not too old */
 export const savedAskGood = (c, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!c?.ask && !!q && c.lowest === q.low && c.sell === q.sell && now - (c.bookAt || 0) < maxAge;

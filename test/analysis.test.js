@@ -572,7 +572,7 @@ test('valuation: saved listings are reused only while the search shows the same 
   assert.equal(A.savedAskGood(c, undefined, now, 3600000), false);
 });
 
-test('new search rows: the shape of the old search, and the rate between the two', () => {
+test('new search rows: the shape the script reads', () => {
   const rows = A.searchRows([
     { strHash: 'Revolution Case', cSellOrders: 5000, eCurrency: 6, strMinSellSubtotal: '3,28 zł', asset_description: { name: 'Skrzynia', icon_url: 'i', name_color: 'fff', type: 'Container' } },
     { strHash: 'Empty Case', cSellOrders: 0, eCurrency: 6, strMinSellSubtotal: '' },
@@ -581,11 +581,6 @@ test('new search rows: the shape of the old search, and the rate between the two
   assert.equal(rows.length, 2);
   assert.deepEqual(rows[0], { hash_name: 'Revolution Case', name: 'Skrzynia', sell_price: 328, sell_price_text: '3,28 zł', sell_listings: 5000, group: null, asset_description: { icon_url: 'i', name_color: 'fff', type: 'Container' } });
   assert.equal(rows[1].sell_price, 0);
-  const fresh = [['A', 360], ['B', 720], ['C', 1080], ['D', 40], ['E', 900]].map(([hash_name, sell_price]) => ({ hash_name, sell_price }));
-  const old = [['A', 100], ['B', 200], ['C', 300], ['D', 11], ['F', 500]].map(([hash_name, sell_price]) => ({ hash_name, sell_price }));
-  assert.equal(A.searchRate(fresh, old), 3.6);                        // D is too cheap to trust, F isn't in the new list
-  assert.equal(A.searchRate(fresh, old.slice(0, 2)), null);           // too few items
-  assert.equal(A.searchRate(fresh, []), null);
 });
 
 test('store buckets: one per key, edits from another tab are seen and not overwritten, caches written later', async () => {
@@ -656,9 +651,6 @@ test('cache: reuses a value within its lifetime, one fetch for two askers, never
   assert.equal(await C.get('t', 2), undefined);   // older than this caller accepts
   await C.clear();
   assert.equal(await C.get('k', 60000), undefined);
-  const slim = C.slimSearch({ total_count: 7, results: [{ name: 'A', hash_name: 'A', sell_listings: 3, sell_price: 10, sell_price_text: '$0.10', app_icon: 'x', asset_description: { icon_url: 'i', name_color: 'c', type: 't', descriptions: [1, 2, 3] } }] });
-  assert.deepEqual(slim, { total_count: 7, results: [{ name: 'A', hash_name: 'A', sell_listings: 3, sell_price: 10, sell_price_text: '$0.10', asset_description: { icon_url: 'i', name_color: 'c', type: 't' } }] });
-  assert.equal(C.slimSearch(null), null);
 });
 
 test('patterns: known seeds are found in any wear / StatTrak, your own lines too', async () => {
@@ -717,7 +709,7 @@ test('market sample: kinds and an even spread over kind and price band', async (
   assert.equal(S.kindOf('AK-47 | Redline (Field-Tested)', 'Classified Rifle'), 'skin');
   assert.equal(S.kindOf("Charm | Lil' Zen", 'Remarkable Charm'), 'other');
   assert.equal(S.bandOf(10), 0);
-  assert.equal(S.bandOf(300), 2);
+  assert.equal(S.bandOf(1500), 2);
   assert.equal(S.bandOf(50000), 5);
   // 1000 cheap skins and 10 knives: the knives aren't drowned out
   const pool = [...Array.from({ length: 1000 }, (_, i) => ({ hash: 's' + i, kind: 'skin', band: 0 })), ...Array.from({ length: 10 }, (_, i) => ({ hash: 'k' + i, kind: 'knife', band: 5 }))];
