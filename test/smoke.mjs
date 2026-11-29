@@ -192,7 +192,9 @@ function search(q) {
     return { success: true, start, total_count: 6, results: start === 4 ? FLIPS2 : [] };
   }
   if (cat === 'tag_CSGO_Type_WeaponCase') return page([sr('Austin 2025 Legends Sticker Capsule', 30, 9000, 'D2D2D2', 'Base Grade Container'), ...CASES]); // Steam's container type also holds capsules
-  return page([...CASES, sr(TEC, 60, 300, '4b69ff', 'Mil-Spec Grade Pistol')].filter((r) => !text || r.name.toLowerCase().includes(text.toLowerCase())));
+  // the new search finds "Tec-9 Groundwater" in "Tec-9 | Groundwater" (a "|" in the query itself finds nothing)
+  const norm = (x) => x.toLowerCase().replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+  return page([...CASES, sr(TEC, 60, 300, '4b69ff', 'Mil-Spec Grade Pistol')].filter((r) => !text || norm(r.name).includes(norm(text))));
 }
 
 const posts = [];
@@ -244,8 +246,18 @@ function respond(url, method, body) {
     return +u.searchParams.get('start') ? { success: true, total_count: HIST.length, results_html: '' } : histHtml();
   }
   // the old search (/market/search/render) is gone: not answered, any call to it shows as an error
-  // an item's listings with floats (the inventory's background float check): nothing listed in the test
-  if (/^\/market\/listings\/\d+\/.+\/render/.test(p)) return { success: true, start: 0, pagesize: 100, total_count: 0, listinginfo: {}, assets: {} };
+  // the old listings of one item answer with the new market's HTML page since 2026-11-29: counted as a miss
+  if (/^\/market\/listings\/\d+\/.+\/render/.test(p)) return null;
+  // the new market's listings of an item group, one variant picked by its tags: two copies with float and seed
+  if (p === '/market/actions' && u.searchParams.get('q') === 'QueryListingsForItem') {
+    const qp = JSON.parse(u.searchParams.get('qp') || '[{}]')[0] || {};
+    state.groupListings = (state.groupListings || 0) + 1;
+    const name = String(qp.strItemName || '').replace(/^G:/, '');
+    const wear = { WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred' }[qp.filters?.Exterior?.[0]];
+    const hash = wear ? `${qp.filters?.Quality?.[0] === 'strange' ? 'StatTrak™ ' : ''}${name} (${wear})` : name;
+    const l = (id, price, float, seed) => ({ listingid: id, unPrice: price, unFee: Math.round(price * 0.15), eCurrency: 6, description: { market_hash_name: hash }, asset: { asset_properties: [{ propertyid: 1, int_value: seed }, { propertyid: 2, float_value: float }] } });
+    return { data: { start: qp.start || 0, total_count: 2, more: false, listings: qp.start ? [] : [l('901', 200, 0.3, 77), l('902', 210, 0.16, 5)], facets: [] } };
+  }
   if (p === '/market/actions' && u.searchParams.get('q') === 'Search') {
     // the old search is gone (2026-11-29), this is the only one: the old search's catalogue (its text match, types and
     // pages, the empty page under load) in the new search's rows. state.newSearch: a fixed container list instead
@@ -259,6 +271,17 @@ function respond(url, method, body) {
     const type = qp.filters?.Type?.[0];
     const old = search(new URLSearchParams({ ...(qp.strQuery ? { query: qp.strQuery } : {}), ...(type ? { 'category_730_Type[]': 'tag_' + type } : {}), start: String(qp.start || 0) }));
     const results = (old.results || []).map((r) => row(r.hash_name, `${(r.sell_price / 100).toFixed(2).replace('.', ',')} zł`, r.sell_listings, { ...r.asset_description, name: r.name }));
+    // a short name lookup (the float checker's group id, count 10) gets the group ids a skin row carries on Steam;
+    // the scanner's pages (count 100) stay plain rows, as its steps expect
+    if (qp.count === 10) {
+      // the skins of the test inventory are on the market too: a name lookup finds them (one row a skin group)
+      const norm = (x) => x.toLowerCase().replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+      for (const d of inv.descriptions || []) {
+        const h = d.market_hash_name || '';
+        if (/ \| /.test(h) && qp.strQuery && norm(h).includes(norm(qp.strQuery)) && !results.some((r) => r.strHash === h)) results.push(row(h, '1,00 zł', 50, { type: d.type }));
+      }
+      for (const r of results) if (/ \| /.test(r.strHash)) r.asset_description.market_bucket_group_id = 'G:' + r.strHash.replace(/^(★ )?(StatTrak™ |Souvenir )?/, '').replace(/ \([^)]*\)$/, '');
+    }
     return { data: { total_count: old.total_count, results } };
   }
   if (p.startsWith('/market/appfilters')) return { success: true, facets: { '730_ItemSet': { tags: { set_community_32: { localized_name: 'The Revolution Collection' }, set_community_26: { localized_name: 'The Fracture Collection' } } } } };
@@ -472,6 +495,11 @@ await run('Ekwipunek', async () => {
   await checkTips('Ekwipunek');
   const withFloat = await page.evaluate((T) => [...document.querySelectorAll(`${T} .gi`)].find((g) => /seed/.test(g.innerText))?.innerText.replace(/\n+/g, ' '), T);
   check(!!withFloat, 'karta z floatem i seedem: ' + (withFloat || '').slice(0, 90));
+  // the float checker reads the market's listings through the item's group (the old /render answers HTML now)
+  await page.evaluate((T) => [...document.querySelectorAll(`${T} .gi [data-fc]`)].find((x) => /Tec-9/.test(x.closest('.gi').title))?.click(), T);
+  const fc = await page.waitForFunction(() => { const t = document.querySelector('#fc-mk')?.innerText || ''; return /sprawdziłem|Steam nie podał|Steam|rror/.test(t) && !/pobieram/.test(t) ? t : false; }, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => '');
+  check(/sprawdziłem 2 najtańszych \(2 z floatem\)/.test(fc), 'sprawdzacz floatów: oferty z rynku przez grupę przedmiotu: ' + fc.replace(/\s+/g, ' ').slice(0, 120));
+  await page.evaluate(() => document.querySelector('#stt .modal [data-r="1"]')?.click());
   const pat = await page.evaluate((T) => { const g = [...document.querySelectorAll(`${T} .gi`)].find((x) => x.title.startsWith('SG 553 | Bleached')); return g ? { cls: g.className, chip: g.querySelector('.pchip')?.innerText || '' } : null; }, T);
   check(!!pat && /pat-user/.test(pat.cls) && /💎 test smoke/.test(pat.chip), `znany wzór z Twojej listy: ramka i znaczek (${pat ? pat.chip : 'brak karty'})`);
   await page.evaluate(() => localStorage.removeItem('gm_patternsUser'));

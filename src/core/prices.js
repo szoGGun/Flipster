@@ -72,7 +72,7 @@ export async function lowestPrices(list, { onEach, isCancelled, force = false, m
     } catch (e) {
       // remember items without a market (no order book) so we don't ask again on every load; not after a network
       // hiccup or a Steam server error (that left a valued item without a price for 6 h)
-      if (e.status === 400 || e.status === 404 || /brak danych o zleceniach|nie udało się pobrać zleceń|no order data|couldn't load buy orders/.test(e.message || '')) { const k = appid + '|' + hash; const old = cached(appid, hash); cache.set(k, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] }); }
+      if (e.status === 400 || e.status === 404 || e.code === 'noOrders') { const old = cached(appid, hash); cache.set(appid + '|' + hash, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] }); }
       onEach?.(hash, null, e, ++done, todo.length);
       if (e.status === 429) break;
     }
@@ -90,11 +90,11 @@ export function pruneCache(days = 14) {
 
 // ---------------------------------------------------------------- order histogram (short memory cache)
 const hcache = new Map();
+const inflight = new Map(); // the same item requested twice at once (auto competition check + valuation) = one request
 export async function hist(appid, hash, maxAgeMs = 60000) {
   const k = appid + '|' + hash;
   const c = hcache.get(k);
   if (c && Date.now() - c.at < maxAgeMs) return c;
-  // the same item requested twice at once (e.g. auto competition check + valuation) → one request
   if (inflight.has(k)) return inflight.get(k);
   const p = (async () => {
     // a copy saved by an earlier page load or another tab, only if it is as fresh as this caller accepts
@@ -114,7 +114,6 @@ export async function peekHist(appid, hash, maxAgeMs) {
   if (d) hcache.set(k, d);
   return d || null;
 }
-const inflight = new Map();
 async function fetchHist(appid, hash, k) {
   const h = await steam.histogram(appid, hash);
   hcache.set(k, h);

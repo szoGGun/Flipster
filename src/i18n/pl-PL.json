@@ -45,6 +45,7 @@
     "other": "reszta"
   },
   "steam": {
+    "tradeProtection": "Ochrona handlu (trade protection)",
     "notLoggedIn": "Nie jesteś zalogowany na steamcommunity.com, a większość funkcji tego wymaga.",
     "loginNotChecked": "Steam nie odpowiedział, gdy sprawdzałem zalogowanie. Odśwież stronę za chwilę.",
     "noOrderData": "brak danych o zleceniach",
@@ -65,11 +66,10 @@
     "networkError": "Błąd sieci"
   },
   "ui": {
+    "automations": "Automaty",
     "dragUpToMakeThe": "Przeciągnij w górę, żeby powiększyć log (kosztem okna powyżej) · dwuklik: duży / mały",
     "theLogIsTurnedOff": "Dziennik jest wyłączony w ⚙ Ustawieniach",
-    "cancel": "Anuluj",
-    "noData": "<div class=\"empty\">Brak danych</div>",
-    "breakEven": "wyjście na zero"
+    "cancel": "Anuluj"
   },
   "util": {
     "onceUnlocked": "po odblokowaniu",
@@ -78,6 +78,8 @@
     "ago": "temu"
   },
   "buyorders": {
+    "outbidOverMax": "przebicie ({price}) przekracza Twoje max {max}",
+    "tie": "remis",
     "loadsYourOrdersAndChecks": "Wczytuje zlecenia i sprawdza konkurencję",
     "refresh": "Odśwież",
     "newOrder": "Nowe zlecenie",
@@ -491,7 +493,6 @@
     "hideItTheScannerWont": "Ukryj, skaner nie będzie go pokazywał ani sprawdzał (przywrócisz w „Ukryte” nad tabelą)",
     "todaySalesGoAtBut": "Dziś transakcje idą po {sell24}, ale liczę po niższej, typowej cenie z 7 dni, sprzedasz dopiero po blokadzie.",
     "youGet": "na rękę",
-    "today": "dziś",
     "youWatchClickScanWatchlist": "Obserwujesz {watch}, kliknij „Skanuj obserwowane”, żeby je policzyć",
     "addItemsToTheWatchlist": "Dodaj przedmioty do obserwowanych (☆) i kliknij „Skanuj obserwowane”.",
     "of2": " z {total}",
@@ -1120,11 +1121,11 @@
     "lowestPriceOnTheMarket": "najniższa cena na rynku"
   },
   "invhistory": {
-    "steamTooManyRequests429": "Steam: za dużo zapytań (429)",
     "steamReturnedNoInventoryHistory": "Steam nie zwrócił historii ekwipunku (zaloguj się)",
     "profileNotRecognised": "nie rozpoznano profilu"
   },
   "listings": {
+    "stopped": "Przerwano: {message}",
     "pcs": "szt.",
     "notOnTheMarketYet": "jeszcze nie na rynku",
     "youGet": "dostaniesz",
@@ -1172,7 +1173,6 @@
     "setSuggestedPrices": "Ustaw proponowane ceny",
     "remove": "Zdejmij",
     "deselect": "odznacz",
-    "selectAll": "zaznacz wszystkie",
     "item": "Przedmiot",
     "yourPrice2": "Twoja cena",
     "market": "Rynek",
@@ -1240,12 +1240,8 @@
     "theChanceThatSomeonePays": "Szansa, że ktoś zapłaci Twoją obecną cenę w ciągu {days}, z historii tego przedmiotu z ostatniego miesiąca, godzina po godzinie (tak samo liczona jest proponowana cena obok). Długość czekania ustawiasz w „sprzedaj w ciągu … dni”.",
     "chanceWithin2": "szansa w",
     "cheapestOther": "najtańsza inna",
-    "theCheaperListingsAreBelow": "Tańsze oferty są poniżej normalnej ceny tego przedmiotu i przy jego tempie sprzedaży zejdą w Twoim czasie na sprzedaż: bardziej opłaca się poczekać, niż schodzić do nich.",
     "skippingUnderpricedCheapest": "pomijam zaniżone, najtańsza",
-    "last30Days": "\nostatnie 30 dni: {d30}",
-    "theAveragePriceThisItem": "Średnia cena, za jaką ten przedmiot faktycznie się sprzedał:\nostatnie 7 dni: {d7} ({sold7} szt.){d30}",
     "sellsAt": "sprzedaje się po",
-    "market2": "rynek",
     "waitingForMarketData": "<span class=\"sub\">czekam na dane rynku…</span>",
     "removesTheListingAndLists": "Zdejmie ofertę i wystawi ją za {price} (z potwierdzeniem)",
     "set": "Ustaw",
@@ -1358,6 +1354,7 @@
     "knownPatternSeedSourceThe": "Znany wzór, seed {seed}: {what}{label}. Źródło: {src}.\nListy w serwisach nie zawsze się zgadzają: przed wyceną obejrzyj ten egzemplarz w grze albo w podglądzie (inspect)."
   },
   "relist-engine": {
+    "cancelled": "anulowano",
     "inventorySnapshot": "Snapshot ekwipunku {appid}/{contextid}…",
     "removing": "zdejmowanie…",
     "removedWaitingForTheInventory": "zdjęto, czekam na ekwipunek…",
@@ -1528,6 +1525,7 @@
     "pricesAreTheLowestSteam": "Ceny: najniższa oferta Steam. Naklejki i float nie są wliczone, sprawdź je ręcznie."
   },
   "main": {
+    "rateLimited": "Steam ogranicza zapytania ({lane}), czekam {secs} s…",
     "market": "Rynek",
     "myListings": "Moje oferty",
     "buyOrders": "Zlecenia kupna",

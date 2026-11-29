@@ -17,6 +17,7 @@ import { L, dec, locale } from '../core/i18n.js';
 const watch = store.bucket('watchlist'); // hash -> {appid, added}
 // items you don't want to see in the scanner: not listed and not even checked (saves requests); restored under "Ukryte"
 const hidden = store.bucket('flipHidden'); // hash -> {at, appid}
+const itemMeta = store.bucket('itemMeta'); // hash -> {name, icon, color, appid}, shared with Historia
 let showHidden = false;
 let el;
 let task;
@@ -255,7 +256,7 @@ async function suggest(text) {
   box.innerHTML = `<div class="sub">${L('flip.searching')}</div>`;
   const res = (await searchNames(text.trim()))?.results || [];
   if (el.querySelector('#f-q').value !== text) return; // typed on meanwhile
-  box.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name }))}"><img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span></div>`).join('') : `<div class="sub">${L('flip.nothingFound')}</div>`;
+  box.innerHTML = res.length ? ui.suggestRows(res, (x) => ({ hash: x.hash_name })) : `<div class="sub">${L('flip.nothingFound')}</div>`;
 }
 
 const parseQuery = (q) => {
@@ -338,7 +339,7 @@ async function analyze() {
   if (pq) { ({ hash, appid } = pq); el.querySelector('#f-q').value = hash; el.querySelector('#f-app').value = appid; }
   if (!hash) return;
   // a name in Polish (or any non-market spelling) → the market_hash_name; known names (from the lists) need no search
-  if (!pq && +appid === 730 && !results.has(hash) && !store.get('itemMeta', {})[hash]) {
+  if (!pq && +appid === 730 && !results.has(hash) && !itemMeta.get(hash)) {
     const r = await resolveHash(hash);
     if (!r) { el.querySelector('#f-out').innerHTML = `<div class="empty">${L('flip.noItemFoundOnThe', { hash: esc(hash) })}</div>`; return; }
     if (r.hash !== hash) { ui.log(`${L('flip.analysis')}: ${L('flip.is', { hash })} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ''}${r.guess ? L('flip.closestMatch') : ''}`); hash = r.hash; el.querySelector('#f-q').value = hash; }
@@ -365,7 +366,7 @@ async function analyze() {
     } : null;
 
     const depth = (g, n = 6) => g.slice(0, n).map(([p, c], i) => `<tr><td>${steam.fmt(p)}</td><td>${c - (i ? g[i - 1][1] : 0)}</td><td class="sub">${c}</td></tr>`).join('');
-    const m = store.get('itemMeta', {})[hash];
+    const m = itemMeta.get(hash);
     const box = (k, v, sub = '', c = '') => `<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
 
     out.innerHTML = `
@@ -523,7 +524,7 @@ function clearScan() {
 function hiddenNote() {
   const all = Object.keys(hidden.all());
   if (!all.length) return '';
-  const meta = store.get('itemMeta', {});
+  const meta = itemMeta.all();
   const btn = `<button class="b s" data-a="shidden" title="${L('flip.itemsYouHidWithThe')}">${showHidden ? '▾' : '▸'} ${L('flip.hidden')} (${all.length})</button>`;
   if (!showHidden) return `${btn}<br>`;
   return `${btn} <button class="b s" data-a="unhideall">${L('flip.restoreAll')}</button>
@@ -579,7 +580,7 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
     verdict: (r) => ({ ok: 4, risk: 3, slow: 2, no: 1, none: 0 }[flipVerdict(r).k] * 10 + (r.fr?.roi ?? -1)), // best verdict first, then ROI
   });
   const th = (k, t) => `<th data-sort="${k}">${t}${sort.arrow(k)}</th>`;
-  const meta = store.get('itemMeta', {});
+  const meta = itemMeta.all();
   const head = hold
     ? `${th('name', L('flip.item'))}${th('hold', L('flip.verdict'))}${th('sell', L('flip.priceNow'))}${th('winter', L('flip.wintersNovToMay'))}${th('y1', L('flip.after1Year'))}${th('y2', L('flip.after2Years'))}${th('vsyear', L('flip.vs1YearAvg'))}${th('trend', L('flip.30Days'))}${th('vol', L('flip.volume24h'))}<th></th>`
     : `${th('name', L('flip.item'))}${th('verdict', L('flip.verdict'))}${th('profit', L('flip.profitUnit2'))}${th('roi', 'ROI')}${th('buy', L('flip.buyOrder'))}${th('sell', L('flip.sellActualSales'))}${th('sigma', L('flip.weeklySwing'))}${th('fill', L('flip.fillChance'))}${th('vol', L('flip.volume24h'))}<th></th>`;
@@ -628,7 +629,7 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
  * of the list, so an empty page before the known total is asked for again (after 5, 15, 30, 60 s) instead of trusted.
  */
 async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, fn, info = {}) {
-  const meta = store.bucket('itemMeta');
+  const meta = itemMeta;
   const types = cats.map((c) => c.replace(/^tag_/, ''));
   const query = String(q || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(); // a "|" makes the search find nothing
   // Steam's price filter is a little loose (asked from 60 zł, it gave a 59,38 zł listing): asked a bit wider, the

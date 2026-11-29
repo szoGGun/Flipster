@@ -655,8 +655,8 @@ test('cache: reuses a value within its lifetime, one fetch for two askers, never
 
 test('patterns: known seeds are found in any wear / StatTrak, your own lines too', async () => {
   const P = await import('../src/core/patterns.js');
-  assert.equal(P.baseName('★ StatTrak™ Karambit | Case Hardened (Field-Tested)'), 'karambit | case hardened');
-  assert.equal(P.baseName('Souvenir AK-47 | Case Hardened (Well-Worn)'), 'ak-47 | case hardened');
+  assert.equal(P.patternKey('★ StatTrak™ Karambit | Case Hardened (Field-Tested)'), 'karambit | case hardened');
+  assert.equal(P.patternKey('Souvenir AK-47 | Case Hardened (Well-Worn)'), 'ak-47 | case hardened');
   const ak = P.patternOf('StatTrak™ AK-47 | Case Hardened (Battle-Scarred)', 661);
   assert.equal(ak.what, 'Blue gem');
   assert.equal(ak.level, 'top');
@@ -759,4 +759,24 @@ test('a skin group: the variants with listings in the price range', () => {
   assert.deepEqual(A.groupVariants('Music Kit | Noisestorm, Crab Rave', music), ['Music Kit | Noisestorm, Crab Rave', 'StatTrak™ Music Kit | Noisestorm, Crab Rave']);
   assert.deepEqual(A.groupVariants('AK-47 | Slate (Field-Tested)', null), []);
   assert.equal(A.baseName('Souvenir AWP | Dragon Lore (Factory New)'), 'AWP | Dragon Lore');
+});
+
+test('others listings: my own units are taken out of the book', () => {
+  const graph = [[100, 2], [105, 5], [110, 6]]; // 2 at 1,00, 3 at 1,05, 1 at 1,10
+  assert.deepEqual(A.othersLevels(graph, { 100: 1, 110: 1 }), [{ price: 100, qty: 1 }, { price: 105, qty: 3 }]);
+  assert.deepEqual(A.othersGraph(graph, { 100: 2 }), [[105, 3], [110, 4]]);
+  assert.deepEqual(A.othersLevels(graph), [{ price: 100, qty: 2 }, { price: 105, qty: 3 }, { price: 110, qty: 1 }]);
+  assert.deepEqual(A.myPrices([{ hash: 'a', buyer: 100 }, { hash: 'a', buyer: 100 }, { hash: 'b', buyer: 7 }]), { a: { 100: 2 }, b: { 7: 1 } });
+  // the competition and the queue model see the same book without me
+  assert.equal(A.competitorSell(graph, { 100: 2 }), 105);
+  assert.equal(A.optimalSellPrice({ sellGraph: graph, mine: { 100: 2, 105: 3 }, perDay: 10, undercut: 1 })?.price, 109);
+});
+
+test('variant tags pick one variant out of an item group', () => {
+  assert.deepEqual(A.variantTags('AK-47 | Redline (Field-Tested)'), { Exterior: ['WearCategory2'], Quality: ['normal'] });
+  assert.deepEqual(A.variantTags('StatTrak™ AK-47 | Redline (Minimal Wear)'), { Exterior: ['WearCategory1'], Quality: ['strange'] });
+  assert.deepEqual(A.variantTags('Souvenir AWP | Dragon Lore (Factory New)'), { Exterior: ['WearCategory0'], Quality: ['tournament'] });
+  assert.deepEqual(A.variantTags('★ StatTrak™ Karambit | Fade (Factory New)'), { Exterior: ['WearCategory0'], Quality: ['unusual_strange'] });
+  assert.deepEqual(A.variantTags('★ Karambit'), { Quality: ['unusual'] });
+  assert.deepEqual(A.variantTags('Revolution Case'), {});
 });

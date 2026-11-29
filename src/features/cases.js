@@ -9,8 +9,8 @@ import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import * as disk from '../core/cache.js';
 import { token } from '../core/jobs.js';
-import { esc, pct, timeAgo, keepTime } from '../core/util.js';
-import { isWeaponCase } from '../core/analysis.js';
+import { esc, pct, timeAgo, keepTime, wearOf } from '../core/util.js';
+import { isWeaponCase, baseName } from '../core/analysis.js';
 import { keyPriceNow, keyPriceReady } from './history.js';
 import * as casedb from './casedb.js';
 import { ownedCount } from './inventory.js';
@@ -52,7 +52,7 @@ async function loadSetTags() {
   if (setTags) return setTags;
   const saved = store.get('caseSetTags', null);
   if (saved && Date.now() - saved.at < 7 * 86400000) return (setTags = new Map(saved.tags));
-  const d = await steam.schedule('market', () => fetch(`${steam.ORIGIN}/market/appfilters/730?l=english`, { credentials: 'include' }).then((r) => r.json()));
+  const d = await steam.schedule('market', () => steam.getJSON(`${steam.ORIGIN}/market/appfilters/730?l=english`));
   const tags = Object.entries(d.facets?.['730_ItemSet']?.tags || {}).map(([k, v]) => [String(v.localized_name).toLowerCase(), k]);
   store.set('caseSetTags', { at: Date.now(), tags });
   return (setTags = new Map(tags));
@@ -85,13 +85,20 @@ async function loadCases() {
 const COLOR_TIER = { '4b69ff': 'mil', '8847ff': 'res', 'd32ce6': 'cla', 'eb4b4b': 'cov' };
 const tierOf = (hash = '', color = '', type = '') => (/★/.test(hash) || /★/.test(type) ? 'gold' : COLOR_TIER[String(color).toLowerCase()]
   || (/Covert/i.test(type) ? 'cov' : /Classified/i.test(type) ? 'cla' : /Restricted/i.test(type) ? 'res' : /Mil-Spec/i.test(type) ? 'mil' : null));
-const parseHash = (h) => {
-  const st = /StatTrak™/.test(h);
-  const wear = h.match(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/)?.[1] || null;
-  const base = h.replace(/^(★\s*)?(StatTrak™\s*)?/, '').replace(/\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/, '').trim();
-  return { st, wear, base };
-};
+const parseHash = (h) => ({ st: /StatTrak™/.test(h), wear: wearOf(h), base: baseName(h).trim() });
 const net = (p) => steam.receivedFromBuyer(p);
+/**
+ * What one opening is worth from its outcomes [{p, value, hash}] at a cost: the expected value, the chance a drop is
+ * worth the cost, P(drop worth ≥ x) for x from ¼ to 4 × the cost (so the chance follows the key / case price and
+ * "mam już skrzynię" without recomputing the case) and the best drop.
+ */
+function openingOdds(outcomes, cost) {
+  const pAtLeast = (x) => outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0);
+  const tail = [];
+  for (let i = 0; i <= 32; i++) { const x = Math.round(cost * 16 ** (i / 32 - 0.5)); tail.push([x, Math.round(pAtLeast(x) * 1e5) / 1e5]); }
+  const top = outcomes.reduce((b, o) => (!b || o.value > b.value ? o : b), null);
+  return { pOk: pAtLeast(cost), tail, best: top ? { hash: top.hash, value: top.value } : null };
+}
 
 // prices cached across cases (knife/glove pools are shared by many cases) and across runs
 const qCache = store.bucket('caseQ');
@@ -165,11 +172,7 @@ async function computeCapsule(c, def) {
   const cost = casePrice;
   const covered = Object.keys(tiers).reduce((s, k) => s + odds[k], 0);
   const evv = Object.entries(tiers).reduce((s, [k, x]) => s + odds[k] * x.ev, 0);
-  const pOk = outcomes.filter((o) => o.value >= cost).reduce((s, o) => s + o.p, 0);
-  const tail = [];
-  for (let i = 0; i <= 32; i++) { const x = Math.round(cost * 16 ** (i / 32 - 0.5)); tail.push([x, Math.round(outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0) * 1e5) / 1e5]); }
-  const top = [...outcomes].sort((a, b) => b.value - a.value)[0];
-  const r = { hash: c.hash, at: priceAt, v: 4, kind: 'capsule', exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, pOk, tail, covered, odds, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: def.items.length };
+  const r = { hash: c.hash, at: priceAt, v: 4, kind: 'capsule', exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
   cache.set(c.hash, r);
   return r;
 }
@@ -244,13 +247,7 @@ async function computeCase(c, keyCost) {
   const cost = casePrice + keyCost;
   const covered = Object.keys(tiers).reduce((s, k) => s + ODDS[k], 0);
   const ev = Object.entries(tiers).reduce((s, [k, t]) => s + ODDS[k] * t.ev, 0);
-  const pOk = outcomes.filter((o) => o.value >= cost).reduce((s, o) => s + o.p, 0);
-  // P(drop worth ≥ x) for x from ¼ to 4 × today's cost, so the chance follows the key / case price and "mam już
-  // skrzynię" without recomputing the case
-  const tail = [];
-  for (let i = 0; i <= 32; i++) { const x = Math.round(cost * 16 ** (i / 32 - 0.5)); tail.push([x, Math.round(outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0) * 1e5) / 1e5]); }
-  const top = [...outcomes].sort((a, b) => b.value - a.value)[0];
-  const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost, cost, ev, roi: cost ? ev / cost - 1 : null, pOk, tail, covered, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: skinList.length };
+  const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
   cache.set(c.hash, r);
   return r;
 }

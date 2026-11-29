@@ -4,15 +4,16 @@ import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import { settings } from '../core/store.js';
 import { withLock, token, every, isLeader } from '../core/jobs.js';
-import { competitorSell, relistTarget, optimalSellPrice, LIST_SHARE, listAdviceFill, levels, sellChance, horizonOf, bookStillGood, bookMaxAge, BOOK_MAX_AGE } from '../core/analysis.js';
+import { competitorSell, relistTarget, optimalSellPrice, LIST_SHARE, listAdviceFill, othersGraph as graphWithout, myPrices, sellChance, horizonOf, bookStillGood, bookMaxAge, BOOK_MAX_AGE } from '../core/analysis.js';
 import { parsePrice, toInput, esc, timeAgo, fmtWhen, daysTxt, wearShort, shareTxt } from '../core/util.js';
 import { relist } from './relist-engine.js';
 import * as sig from './sellsignals.js';
 import { patternFor, patternChip } from './patternmark.js';
 import * as patterndb from './patterndb.js';
 import * as research from './research.js';
-import { floatCheck, floatRankOf, ensureFloatDb, floatMarks, focusItem, adviceOf } from './inventory.js';
-import { L, dec } from '../core/i18n.js';
+import { focusItem, adviceOf } from './inventory.js';
+import { floatCheck, floatRankOf, ensureFloatDb, floatMarks } from './floatcheck.js';
+import { L, dec, locale } from '../core/i18n.js';
 
 const rules = store.bucket('sellRules'); // hash -> {min, max, auto, target}
 let rows = [];
@@ -108,16 +109,8 @@ const inPass = (fn) => {
   try { return fn(); } finally { pass = null; }
 };
 const myPriceMap = (hash) => {
-  if (pass) {
-    if (!pass.mine) {
-      pass.mine = new Map();
-      for (const r of rows) { const m = pass.mine.get(r.hash) || pass.mine.set(r.hash, {}).get(r.hash); m[r.buyer] = (m[r.buyer] || 0) + 1; }
-    }
-    return pass.mine.get(hash) || {};
-  }
-  const m = {};
-  for (const r of rows) if (r.hash === hash) m[r.buyer] = (m[r.buyer] || 0) + 1;
-  return m;
+  if (pass) return (pass.mine ||= myPrices(rows))[hash] || {};
+  return myPrices(rows.filter((r) => r.hash === hash))[hash] || {};
 };
 
 /** the waiting time as the fill table knows it (1, 2, 4 or 7 days) */
@@ -180,7 +173,7 @@ export function mount(root) {
     ({
       plandel: () => { sellPlans.del(btn.dataset.hash); ui.log(L('listings.salePlanRemoved', { hash: btn.dataset.hash })); render(); },
       planedit: () => { ui.show('inv'); focusItem(btn.dataset.hash, { appid: +btn.dataset.app || 730 }); },
-      reload: () => { lastComp = 0; refresh(); }, stop: () => { task?.cancel(); research.cancelResearch(); }, 
+      reload: () => { lastComp = 0; refresh(); }, stop: () => { task?.cancel(); research.cancelResearch(); },
       research: () => research.exportResearch([...rows, ...pend].map((x) => ({ hash: x.hash, appid: x.appid })), L('listings.youListedOnTheMarket'), { onBusy: (b) => (el.querySelector('[data-a="stop"]').hidden = !b) }),
       autopanel: autoDialog, autotoggle: () => setAuto(!settings.autoRelist),
       pricepanel: () => { const p = el.querySelector('#l-pricepanel'); p.hidden = !p.hidden; },
@@ -344,10 +337,6 @@ function onInput(e) {
   render();
 }
 
-/**
- * proposed price: one cent (the undercut) below the cheapest other seller, within your min/max, and compared with
- * what the item actually sold for in the last days (if the competition dumps far below that, say so)
- */
 // warnings shared by both ways of suggesting a price
 const NEAR_INSTANT = (r) => L('listings.youdGetAlmostTheSame', { highestBuy: steam.fmt(r.h.highestBuy) });
 const PLAIN_COPY = () => L('listings.pricedLikeAPlainCopy');
@@ -360,24 +349,16 @@ function othersGraph(r) {
   if (!pass.others.has(r.hash)) pass.others.set(r.hash, graphWithout(r.h.sellGraph, myPriceMap(r.hash)));
   return pass.others.get(r.hash);
 }
-/** a cumulative sell graph with my listings (price → how many) taken out */
-function graphWithout(sellGraph, mine = {}) {
-  const left = { ...mine };
-  let cum = 0;
-  const others = [];
-  for (const l of levels(sellGraph)) {
-    const own = Math.min(left[l.price] || 0, l.qty);
-    left[l.price] = (left[l.price] || 0) - own;
-    if (l.qty - own > 0) others.push([l.price, (cum += l.qty - own)]);
-  }
-  return others;
-}
 function suggest(r) {
   if (!pass) return suggestNow(r);
   const k = [r.appid, r.hash, r.pub, r.comp, r.h ? 1 : 0, r.item?.float != null || r.item?.stickers?.length ? 1 : 0].join('|');
   if (!pass.sug.has(k)) pass.sug.set(k, suggestNow(r));
   return pass.sug.get(k);
 }
+/**
+ * proposed price: one cent (the undercut) below the cheapest other seller, within your min/max, and compared with
+ * what the item actually sold for in the last days (if the competition dumps far below that, say so)
+ */
 function suggestNow(r) {
   const rule = r.rule || {};
   const typ = sig.typical(r.hash);
@@ -448,10 +429,6 @@ function suggestNow(r) {
   return { price, why, warn, typ };
 }
 
-/**
- * How your CURRENT price looks by the item's own record (same table as the proposal): the chance that someone pays
- * it within the wait. < 25% too expensive, < 50% expensive, ≥ 90% while the proposal is higher: cheap. null = no data.
- */
 /** "float 0.0030 ★", clickable (float checker); ★ = lowest 5% of its wear, gold = lowest 1% */
 function floatSub(r) {
   const it = { float: r.item.float, hash: r.hash };
@@ -460,6 +437,10 @@ function floatSub(r) {
   return `<span data-fl="${esc(r.listingid)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${k && k.lower <= 0.05 ? 'color:#e5b84c' : ''}">float ${r.item.float.toFixed(4)}</span>${floatMarks(it, k)}${r.item.seed != null ? ` · seed ${r.item.seed} ${patternChip(patternFor(r.hash, r.item.seed))}` : ''}`;
 }
 
+/**
+ * How your CURRENT price looks by the item's own record (same table as the proposal): the chance that someone pays
+ * it within the wait. < 25% too expensive, < 50% expensive, ≥ 90% while the proposal is higher: cheap. null = no data.
+ */
 function evalListing(r, s = null) {
   const t = sig.fill(r.hash);
   if (!t || !r.h) return null; // the chance depends on who else is selling
@@ -661,7 +642,7 @@ async function runJobs(jobs) {
     rememberWaiting(res);
     ui.log(L('listings.priceChangeOkErrors', { ok: res.ok, failed: res.failed }), res.failed ? 'warn' : 'ok');
     if (res.confirm) ui.log(L('listings.listingsWaitForConfirmationIn', { confirm: res.confirm }), 'warn');
-  }).catch((e) => ui.log('Przerwano: ' + e.message, 'err'));
+  }).catch((e) => ui.log(L('listings.stopped', { message: e.message }), 'err'));
   setBusy(false);
   setTimeout(refresh, 1500);
 }
@@ -715,7 +696,7 @@ let refreshing = false, lastTry = 0;
 const refreshMin = () => Math.min(60, Math.max(1, settings.listRefreshMin ?? 2));
 const busy = () => refreshing || compRunning;
 const nextAt = () => Math.max(lastComp, lastTry) + refreshMin() * 60000;
-const clock = (t) => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const clock = (t) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 /** "odświeżono 12:03 · następne za 1:40" above the table, "odświeżam…" while it runs */
 function tick() {
   const box = el?.querySelector('#l-tick');
@@ -826,8 +807,7 @@ async function autoCycle() {
     const { listings } = await steam.myListings();
     const ruled = listings.filter((l) => { const r = rules.get(l.hash); return r?.auto && r.min != null; });
     if (!ruled.length) { lastAuto = { at: Date.now(), msg: L('listings.noListingsWithAutoMin') }; return; }
-    const mine = {};
-    for (const l of listings) (mine[l.hash] ||= {})[l.buyer] = (mine[l.hash][l.buyer] || 0) + 1;
+    const mine = myPrices(listings);
     const jobs = [];
     for (const l of ruled) {
       try {

@@ -38,7 +38,7 @@ export async function relist(jobs, hooks = {}) {
 
     const removed = [];
     for (const j of list) {
-      if (isCancelled()) { onStatus(j.listing, 'anulowano', 'warn'); continue; }
+      if (isCancelled()) { onStatus(j.listing, L('relist-engine.cancelled'), 'warn'); continue; }
       onStatus(j.listing, L('relist-engine.removing'));
       const r = await steam.removeListing(j.listing.listingid);
       if (r.ok) { removed.push(j); onStatus(j.listing, L('relist-engine.removedWaitingForTheInventory')); }

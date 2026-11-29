@@ -70,7 +70,7 @@ export const STARTER = [
 const WEARS = /\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/;
 /** "★ StatTrak™ Karambit | Case Hardened (Field-Tested)" → "karambit | case hardened": the seed means the same pattern
  * in every wear and with or without StatTrak / Souvenir */
-export function baseName(hash = '') {
+export function patternKey(hash = '') {
   return String(hash).trim().replace(/^★\s*/, '').replace(/^(StatTrak™|Souvenir)\s+/i, '').replace(WEARS, '').trim().toLowerCase();
 }
 
@@ -133,7 +133,7 @@ export function fromCatalog(json) {
 function buildIndex(entries) {
   const idx = new Map();
   for (const e of entries) {
-    const base = baseName(e.skin);
+    const base = patternKey(e.skin);
     const m = idx.get(base) || idx.set(base, new Map()).get(base);
     for (const t of e.tiers) for (const seed of t.seeds) if (!m.has(seed)) m.set(seed, { what: e.what, label: t.label, level: t.level, src: e.src, seed });
   }
@@ -148,7 +148,7 @@ let cache = { text: null, extra: null, idx: null };
 export function patternOf(hash, seed, userText = '', extra = null) {
   if (seed == null || !hash) return null;
   if (cache.text !== userText || cache.extra !== extra) cache = { text: userText, extra, idx: buildIndex([...parseUser(userText).entries, ...STARTER, ...(extra || [])]) };
-  return cache.idx.get(baseName(hash))?.get(+seed) || null;
+  return cache.idx.get(patternKey(hash))?.get(+seed) || null;
 }
 
 /** the starter list in a few words, for the settings ("AK-47 | Case Hardened (Blue gem, 6 seedów)") */

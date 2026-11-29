@@ -2,6 +2,12 @@
 import { receivedFromBuyer, buyerFromReceived, MIN_BUYER } from './fees.js';
 import { L } from './i18n.js';
 
+const DAY_MS = 86400000;
+const dayIdx = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
+const medianOf = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+/** volume-weighted median price of points [{price, vol}] (a point without volume counts once) */
+const vwMedian = (pts) => { if (!pts.length) return null; const s = [...pts].sort((a, b) => a.price - b.price); const tot = s.reduce((q, p) => q + (p.vol || 1), 0); let acc = 0; for (const p of s) { acc += p.vol || 1; if (acc >= tot / 2) return p.price; } return s[s.length - 1].price; };
+
 /** cumulative order graph [[price, cumQty], ...] -> [{price, qty}] per level */
 export function levels(graph) {
   const out = [];
@@ -15,9 +21,31 @@ export function levels(graph) {
 }
 
 /**
- * Lowest competitor sell price after removing our own listings.
- * mine: Map/obj price -> count of our listings at that price
+ * The others' listings: the price levels of a cumulative sell graph with mine taken out (mine: price → how many of my
+ * listings stand at it) → [{price, qty}], cheapest first. Without this "one cent under the cheapest" undercuts myself.
  */
+export function othersLevels(sellGraph, mine = {}) {
+  const left = { ...mine };
+  const out = [];
+  for (const l of levels(sellGraph)) {
+    const own = Math.min(left[l.price] || 0, l.qty);
+    left[l.price] = (left[l.price] || 0) - own;
+    if (l.qty - own > 0) out.push({ price: l.price, qty: l.qty - own });
+  }
+  return out;
+}
+/** the same as a cumulative graph [[price, cumQty]], the shape the order book has */
+export function othersGraph(sellGraph, mine = {}) {
+  let cum = 0;
+  return othersLevels(sellGraph, mine).map((l) => [l.price, (cum += l.qty)]);
+}
+/** price → how many of these listings stand at it, per item: { hash: { price: n } } */
+export function myPrices(listings) {
+  const m = {};
+  for (const l of listings) { const p = (m[l.hash] ||= {}); p[l.buyer] = (p[l.buyer] || 0) + 1; }
+  return m;
+}
+
 /** only a bound for the work: how many cheaper units ever count is decided by queueChoice (they must sell in time) */
 export const QUEUE_MAX = 2000;
 /**
@@ -30,24 +58,19 @@ export const QUEUE_MAX = 2000;
  * When the book is thin, the cheapest other listing still counts.
  */
 export function competitorSell(sellGraph, mine = {}, minQty = 1, choose = null) {
-  const left = { ...mine };
   let cum = 0, first = null;
   const lv = []; // {price, ahead: others' units cheaper than it}
-  for (const l of levels(sellGraph)) {
-    const own = Math.min(left[l.price] || 0, l.qty);
-    left[l.price] = (left[l.price] || 0) - own;
-    if (l.qty - own <= 0) continue;
+  for (const l of othersLevels(sellGraph, mine)) {
     first ??= l.price;
     if (cum > QUEUE_MAX) break;
     lv.push({ price: l.price, ahead: cum });
-    cum += l.qty - own;
+    cum += l.qty;
     if (!(choose && minQty > 1) && cum >= minQty) return l.price;
   }
   if (choose && minQty > 1 && lv.length) return choose(lv) ?? first;
   return first;
 }
 
-/** Highest competitor buy order after removing our own order. */
 /**
  * Some buyer prices don't exist on Steam: both fees are whole cents with a minimum, so e.g. 0,91 zł or 1,13 zł can't
  * be paid for any amount the seller gets. An order placed there shows in the book, and fills, as the price below it
@@ -126,7 +149,6 @@ export function buyOrderTarget({ current, myQty, buyGraph, rule, net = null, min
   if (rule.lower && up(comp + step) < current) return { price: up(comp + step), reason: L('analysis.loweringTo2ndPlaceStep') };
   return { price: null, reason: L('analysis.youAreTheHighest') };
 }
-
 
 /** Would buying at `price` and selling at `sellPrice` be profitable? */
 export function dealCheck({ price, sellPrice, pub = 0.1, wallet }) {
@@ -424,6 +446,19 @@ export const searchRows = (rows) => (rows || []).filter((x) => x?.strHash).map((
 });
 const WEAR_OF_TAG = { WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred' };
 const PREFIX_OF_QUALITY = { normal: '', strange: 'StatTrak™ ', tournament: 'Souvenir ', unusual: '★ ', unusual_strange: '★ StatTrak™ ' };
+const WEAR_INDEX = { 'Factory New': 0, 'Minimal Wear': 1, 'Field-Tested': 2, 'Well-Worn': 3, 'Battle-Scarred': 4 };
+/**
+ * The new market's tags that pick one variant out of an item group: its wear and its quality (normal, StatTrak,
+ * souvenir, ★). { Exterior: ['WearCategory2'], Quality: ['normal'] }; {} for an item without either.
+ */
+export function variantTags(hash = '') {
+  const wear = String(hash).match(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/)?.[1];
+  const star = hash.startsWith('★'), st = /StatTrak™/.test(hash), souv = /^Souvenir /.test(hash);
+  const out = {};
+  if (wear) out.Exterior = [`WearCategory${WEAR_INDEX[wear]}`];
+  if (wear || star) out.Quality = [souv ? 'tournament' : star ? (st ? 'unusual_strange' : 'unusual') : st ? 'strange' : 'normal'];
+  return out;
+}
 /** a market name without its StatTrak™ / Souvenir / ★ prefix and its wear: "StatTrak™ AK-47 | Slate (Field-Tested)" → "AK-47 | Slate" */
 export const baseName = (h) => String(h || '').replace(/^★ /, '').replace(/^StatTrak™ /, '').replace(/^Souvenir /, '').replace(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/, '');
 /**
@@ -469,13 +504,7 @@ function parsePriceCents(s) {
  */
 export function optimalSellPrice({ sellGraph, mine = {}, perDay, maxWaitDays = 2, undercut = 1, cap = null, rule = {} }) {
   if (!(perDay > 0)) return null;
-  const left = { ...mine };
-  const others = [];
-  for (const l of levels(sellGraph)) {
-    const own = Math.min(left[l.price] || 0, l.qty);
-    left[l.price] = (left[l.price] || 0) - own;
-    if (l.qty - own > 0) others.push({ price: l.price, qty: l.qty - own });
-  }
+  const others = othersLevels(sellGraph, mine);
   if (!others.length) return null;
   let best = null;
   let ahead = 0; // other listings strictly cheaper than the candidate
@@ -580,9 +609,9 @@ export const FILL_RUN = 5;
 // above 150 (the run caught one dear hour, the listings never got there); half a day's units gave 1,000 / 1,000 / 1,020.
 export const FILL_RUN_DAY = 0.5;
 const REF_UNITS = 5;
+const HOUR_MS = 3600000;
 /** the waiting time as the fill table knows it: the first of 1, 2, 4, 7 days that is at least maxWaitDays */
 export const horizonOf = (maxWaitDays = 2) => FILL_N.find((x) => x >= maxWaitDays) ?? FILL_N[FILL_N.length - 1];
-const HOUR_MS = 3600000;
 
 /** the highest price the market held: the volume-weighted median of every run of hours with ≥ run units */
 function heldTop(next, run = FILL_RUN) {
@@ -763,10 +792,6 @@ export function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net, 
 // Back-tested on 108 items (2026-11-15): the spread flip and dip buying don't beat the 13% fee + 7-day resale lock,
 // 30-day momentum predicts nothing; what paid was item type (old cases), holding time and season (buy late Nov, sell
 // in spring). These helpers show each item's OWN record instead of a made-up score.
-const DAY_MS = 86400000;
-const dayIdx = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
-const medianOf = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const vwMedian = (pts) => { if (!pts.length) return null; const s = [...pts].sort((a, b) => a.price - b.price); const tot = s.reduce((q, p) => q + (p.vol || 1), 0); let acc = 0; for (const p of s) { acc += p.vol || 1; if (acc >= tot / 2) return p.price; } return s[s.length - 1].price; };
 
 /** daily bars from price-history points [{t (ms), price (cents), vol}] → [{d (day index), med, v}] */
 export function dailyBars(points) {

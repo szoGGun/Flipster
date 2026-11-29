@@ -45,6 +45,7 @@
     "other": "other"
   },
   "steam": {
+    "tradeProtection": "Trade protection",
     "notLoggedIn": "You're not logged in on steamcommunity.com, and most features need that.",
     "loginNotChecked": "Steam didn't answer when I checked your login. Reload the page in a moment.",
     "noOrderData": "no order data",
@@ -65,11 +66,10 @@
     "networkError": "Network error"
   },
   "ui": {
+    "automations": "Automations",
     "dragUpToMakeThe": "Drag up to make the log bigger (the window above gets smaller) · double-click to switch between big and small",
     "theLogIsTurnedOff": "The log is turned off in ⚙ Settings",
-    "cancel": "Cancel",
-    "noData": "<div class=\"empty\">No data</div>",
-    "breakEven": "break-even"
+    "cancel": "Cancel"
   },
   "util": {
     "onceUnlocked": "once unlocked",
@@ -78,6 +78,8 @@
     "ago": "ago"
   },
   "buyorders": {
+    "outbidOverMax": "outbidding ({price}) is above your max {max}",
+    "tie": "tie",
     "loadsYourOrdersAndChecks": "Loads your orders and checks the competition",
     "refresh": "Refresh",
     "newOrder": "New order",
@@ -491,7 +493,6 @@
     "hideItTheScannerWont": "Hide it, the scanner won't show or check it (restore it under “Hidden” above the table)",
     "todaySalesGoAtBut": "Today items sell at {sell24}, but I count the lower, typical 7-day price, since you can only sell after the lock.",
     "youGet": "you get",
-    "today": "today",
     "youWatchClickScanWatchlist": "You're watching {watch}, click “Scan watchlist” to analyse them",
     "addItemsToTheWatchlist": "Add items to the watchlist (☆) and click “Scan watchlist”.",
     "of2": " of {total}",
@@ -1120,11 +1121,11 @@
     "lowestPriceOnTheMarket": "lowest price on the market"
   },
   "invhistory": {
-    "steamTooManyRequests429": "Steam: too many requests (429)",
     "steamReturnedNoInventoryHistory": "Steam returned no inventory history (log in)",
     "profileNotRecognised": "profile not recognised"
   },
   "listings": {
+    "stopped": "Stopped: {message}",
     "pcs": "pcs",
     "notOnTheMarketYet": "not on the market yet",
     "youGet": "you get",
@@ -1172,7 +1173,6 @@
     "setSuggestedPrices": "Set suggested prices",
     "remove": "Remove",
     "deselect": "deselect",
-    "selectAll": "select all",
     "item": "Item",
     "yourPrice2": "Your price",
     "market": "Market",
@@ -1240,12 +1240,8 @@
     "theChanceThatSomeonePays": "The chance that someone pays your current price within {days}, based on this item's last month of history, hour by hour (the suggested price next to it is calculated the same way). You set the waiting time in \"sell within … days\".",
     "chanceWithin2": "chance within",
     "cheapestOther": "cheapest other",
-    "theCheaperListingsAreBelow": "The cheaper listings are below this item's normal price and at its sales pace they will sell within your selling time, so waiting pays more than going down to them.",
     "skippingUnderpricedCheapest": "skipping underpriced, cheapest",
-    "last30Days": "\nlast 30 days: {d30}",
-    "theAveragePriceThisItem": "The average price this item actually sold for:\nlast 7 days: {d7} ({sold7} pcs){d30}",
     "sellsAt": "sells at",
-    "market2": "market",
     "waitingForMarketData": "<span class=\"sub\">waiting for market data…</span>",
     "removesTheListingAndLists": "Removes the listing and lists it again at {price} (asks first)",
     "set": "Set",
@@ -1354,6 +1350,7 @@
     "knownPatternSeedSourceThe": "Known pattern, seed {seed}: {what}{label}. Source: {src}.\nThe lists on pattern sites don't always agree, so look at this copy in game or in the inspect view before pricing it."
   },
   "relist-engine": {
+    "cancelled": "cancelled",
     "inventorySnapshot": "Inventory snapshot {appid}/{contextid}…",
     "removing": "removing…",
     "removedWaitingForTheInventory": "removed, waiting for the inventory…",
@@ -1524,6 +1521,7 @@
     "pricesAreTheLowestSteam": "Prices are the lowest Steam listing. Stickers and float aren't included, check them yourself."
   },
   "main": {
+    "rateLimited": "Steam is limiting requests ({lane}), waiting {secs} s…",
     "market": "Market",
     "myListings": "My listings",
     "buyOrders": "Buy orders",

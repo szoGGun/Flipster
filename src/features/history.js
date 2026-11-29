@@ -10,9 +10,11 @@ import { esc, pct, toInput, timeAgo, parsePrice, matchSearch, lockUntil, display
 import * as ih from './invhistory.js';
 import * as sh from './storehist.js';
 import { focusItem } from './inventory.js';
-import { baseName } from '../core/patterns.js';
+import { patternKey } from '../core/patterns.js';
 import { patternFor, patternChip } from './patternmark.js';
 import * as patterndb from './patterndb.js';
+import { cachedDb } from './casedb.js';
+import { CUR_NAME, CUR_ID, rateFor, ratePending, histRate, storeConv, ensureNbp, onRates } from './fx.js';
 import { L, locale } from '../core/i18n.js';
 
 /** the event kinds are stored as Polish codes (they are data); this is how they read to you */
@@ -120,105 +122,6 @@ function makeDateOf(anchors, top) {
 const loadTrades = () => store.get('trades', {});
 const saveTrades = (t) => store.set('trades', t);
 
-// ---------------------------------------------------------------- currency conversion
-// Old trades can be in another currency (e.g. EUR/USD before PLN existed on Steam). Steam history gives
-// the currency of each trade; we convert to the wallet currency at a rate derived from Steam's own prices
-// (same item priced in both currencies), cached for 24 h. Historical rates aren't available → "≈".
-const CUR_NAME = { 1: 'USD', 2: 'GBP', 3: 'EUR', 5: 'RUB', 6: 'PLN', 7: 'BRL', 17: 'TRY', 18: 'UAH', 20: 'CAD', 21: 'AUD', 23: 'CNY' };
-const FX_ITEM = [440, 'Mann Co. Supply Crate Key'];
-const fx = store.bucket('fx'); // cur -> {r, at}
-const fxLoading = new Map(); // cur -> the running request
-function rateFor(cur) {
-  const w = steam.wallet().currency;
-  if (!cur || cur === w) return 1;
-  const c = fx.get(String(cur));
-  if (c && Date.now() - c.at < 86400000) return c.r;
-  if (!fxLoading.has(cur)) {
-    fxLoading.set(cur, Promise.all([steam.priceOverview(FX_ITEM[0], FX_ITEM[1], cur), steam.priceOverview(FX_ITEM[0], FX_ITEM[1], w)])
-      .then(([a, b]) => {
-        const r = (b.median || b.lowest) / (a.median || a.lowest);
-        if (isFinite(r) && r > 0) { fx.set(String(cur), { r, at: Date.now() }); ui.log(L('history.rateToFromSteamPrices', { CUR_NAME: CUR_NAME[cur] || cur, CUR_NAME2: CUR_NAME[w] || w, r: r.toFixed(3) })); invalidate(); render(); }
-      })
-      .catch((e) => ui.log(L('history.couldntGetTheExchangeRate', { CUR_NAME: CUR_NAME[cur] || cur, message: e.message }), 'warn'))
-      .finally(() => fxLoading.delete(cur)));
-  }
-  return c ? c.r : null; // stale rate is better than nothing
-}
-// Historical rates: Steam doesn't publish the rates it used, so we use the NBP (National Bank of Poland)
-// mid rate from the day of each trade, free, no key, daily since 2002. Cross rates via PLN.
-const nbp = store.bucket('nbp'); // code -> { 'YYYY-MM-DD': mid }
-const day = (ts) => new Date(ts).toISOString().slice(0, 10);
-function nbpMid(code, ts) {
-  if (code === 'PLN') return 1;
-  const m = nbp.get(code);
-  if (!m) return null;
-  for (let i = 0; i < 10; i++) { // weekends/holidays → last published rate before
-    const v = m[day(ts - i * 86400000)];
-    if (v) return v;
-  }
-  return null;
-}
-let nbpBusy = false;
-const nbpTried = new Set(); // code|day already requested (avoid refetch loops when NBP has no data)
-async function ensureNbp(trades) {
-  if (nbpBusy) return;
-  const w = steam.wallet().currency;
-  const need = new Map(); // code -> [ts]
-  for (const t of trades) {
-    if (!t.cur || t.cur === w) continue;
-    for (const code of [CUR_NAME[t.cur], CUR_NAME[w]]) {
-      if (!code || code === 'PLN' || nbpMid(code, t.t) != null || nbpTried.has(code + '|' + day(t.t))) continue;
-      nbpTried.add(code + '|' + day(t.t));
-      (need.get(code) || need.set(code, []).get(code)).push(t.t);
-    }
-  }
-  if (!need.size) return;
-  nbpBusy = true;
-  try {
-    for (const [code, tss] of need) {
-      tss.sort((a, b) => a - b);
-      // NBP allows max 93 days per request → windows starting 10 days before the first needed date
-      let i = 0;
-      while (i < tss.length) {
-        const from = tss[i] - 10 * 86400000;
-        const to = Math.min(from + 92 * 86400000, Date.now());
-        const url = `https://api.nbp.pl/api/exchangerates/rates/a/${code.toLowerCase()}/${day(from)}/${day(to)}/?format=json`;
-        try {
-          const d = await steam.schedule('ext', () => steam.gmJSON(url));
-          const m = nbp.get(code) || {};
-          for (const r of d.rates || []) m[r.effectiveDate] = r.mid;
-          nbp.set(code, m);
-        } catch (e) { console.warn('[Flipster] NBP', code, e.message); }
-        while (i < tss.length && tss[i] <= to) i++;
-      }
-    }
-    ui.log(L('history.historyDownloadedHistoricalExchangeRates'), 'ok');
-  } finally { nbpBusy = false; }
-  invalidate();
-  render();
-}
-const CUR_ID = Object.fromEntries(Object.entries(CUR_NAME).map(([id, c]) => [c, +id]));
-/**
- * an amount from the store purchase history in its own currency ('EUR', 'USD'…, as the row shows it) → the wallet
- * currency on that day (NBP, else today's rate); null when it can't be converted. Keys bought in 2014-15 with a euro
- * wallet used to be taken as złoty (1,99 € = "1,99 zł").
- */
-function storeConv(amount, cur, t) {
-  if (!cur) return amount; // no currency sign recognised: as it is
-  const id = CUR_ID[cur];
-  if (!id) return null;
-  const { r } = histRate(id, t);
-  return r == null ? null : Math.round(amount * r);
-}
-/** rate converting `cur` → wallet currency on the day `ts`: NBP historical, else today's Steam-derived rate */
-function histRate(cur, ts) {
-  const w = steam.wallet().currency;
-  if (!cur || cur === w) return { r: 1 };
-  const a = nbpMid(CUR_NAME[cur], ts), b = nbpMid(CUR_NAME[w], ts);
-  if (a && b) return { r: a / b, src: 'nbp' };
-  const now = rateFor(cur);
-  return now == null ? { r: null } : { r: now, src: 'now' };
-}
 
 // ---------------------------------------------------------------- trades from inventory history (estimated prices)
 // Steam stopped adding new trades to /market/myhistory (newest entry is from 2023). Inventory history still
@@ -258,7 +161,7 @@ function estimate(appid, hash, ts) {
       render();
       renderInv();
       steam.bus.emit('estimated');
-    }).catch((e) => { if (e.status === 500 || e.status === 400 || /brak historii|no price history/i.test(e.message)) estFail.set(hash, Date.now()); else console.warn('[Flipster] szacowanie ceny', hash, e.message); (pendingEst.get(hash) || []).forEach((t) => estTried.add(`${hash}|${Math.floor(t / 3600000)}`)); })
+    }).catch((e) => { if (e.status === 500 || e.status === 400 || e.code === 'noHistory') estFail.set(hash, Date.now()); else console.warn('[Flipster] price estimate', hash, e.message); (pendingEst.get(hash) || []).forEach((t) => estTried.add(`${hash}|${Math.floor(t / 3600000)}`)); })
       .finally(() => estLoading.delete(hash));
   }
   (pendingEst.get(hash) || pendingEst.set(hash, new Set()).get(hash)).add(ts);
@@ -386,6 +289,8 @@ function timedTrades() {
   return ttMemo;
 }
 function invalidate() { coMemo = null; originsMemo = null; invMemo = null; ttMemo = null; }
+// a new exchange rate changes every converted amount (also before this tab is opened: cases.js asks for the key price)
+onRates(() => { invalidate(); render(); });
 /** your inventory items from the cache (all contexts) */
 const ownedItems = () => myInvCaches().flatMap((c) => c.items || []);
 /**
@@ -894,20 +799,20 @@ function tradeCost(x, hash, tradeEv) {
 // So: which cases hold this skin (casedb, from the game files) and were you opening one of them in the days before?
 let caseIdx = null;
 function casesWith(hash) {
-  const db = store.get('caseDB', null);
+  const db = cachedDb();
   if (!db?.cases) return [];
   if (!caseIdx || caseIdx.at !== db.at) {
     const m = new Map();
     for (const [c, v] of Object.entries(db.cases)) {
       for (const name of [...(v.items || []).map((x) => x[0]), ...(v.rare || [])]) {
-        const k = baseName(name);
+        const k = patternKey(name);
         const a = m.get(k) || m.set(k, []).get(k);
         if (!a.includes(c)) a.push(c);
       }
     }
     caseIdx = { at: db.at, m };
   }
-  return caseIdx.m.get(baseName(hash)) || [];
+  return caseIdx.m.get(patternKey(hash)) || [];
 }
 /**
  * when this copy first showed up: walking back from the sale over its listings and cancelled listings (they carry it
@@ -1097,8 +1002,9 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
     return [new Date(x.t).toDateString(), x.hash, x.type, x.price, x.estimated ? 1 : 0, x.fx || '', st].join('|');
   };
   const groups = [], byKey = new Map();
+  const grouped = store.get('histGroup', true);
   for (const x of rows) {
-    const k = store.get('histGroup', true) ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
+    const k = grouped ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
     if (g) { g.n += x.q; g.unsold += x.unsold || 0; g.gone += x.gone || 0; if (x.fates) g.fates = [...(g.fates || []), ...x.fates]; if (g.pnl != null && x.pnl != null) g.pnl += x.pnl; g.t0 = Math.min(g.t0, x.t); g.t1 = Math.max(g.t1, x.t); g.items.push(x); continue; }
     const ng = { k, x, n: x.q, unsold: x.unsold || 0, gone: x.gone || 0, fates: x.fates || null, pnl: x.pnl, t0: x.t, t1: x.t, items: [x] };
     byKey.set(k, ng);
@@ -1311,7 +1217,7 @@ export function keyPriceNow() {
 }
 /** the same, after waiting for the exchange rate if it's still being fetched */
 export async function keyPriceReady() {
-  if (!keyPriceNow()) await fxLoading.get(1);
+  if (!keyPriceNow()) await ratePending(1);
   return keyPriceNow();
 }
 

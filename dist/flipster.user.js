@@ -222,6 +222,7 @@
       other: "other"
     },
     steam: {
+      tradeProtection: "Trade protection",
       notLoggedIn: "You're not logged in on steamcommunity.com, and most features need that.",
       loginNotChecked: "Steam didn't answer when I checked your login. Reload the page in a moment.",
       noOrderData: "no order data",
@@ -242,11 +243,10 @@
       networkError: "Network error"
     },
     ui: {
+      automations: "Automations",
       dragUpToMakeThe: "Drag up to make the log bigger (the window above gets smaller) \xB7 double-click to switch between big and small",
       theLogIsTurnedOff: "The log is turned off in \u2699 Settings",
-      cancel: "Cancel",
-      noData: '<div class="empty">No data</div>',
-      breakEven: "break-even"
+      cancel: "Cancel"
     },
     util: {
       onceUnlocked: "once unlocked",
@@ -255,6 +255,8 @@
       ago: "ago"
     },
     buyorders: {
+      outbidOverMax: "outbidding ({price}) is above your max {max}",
+      tie: "tie",
       loadsYourOrdersAndChecks: "Loads your orders and checks the competition",
       refresh: "Refresh",
       newOrder: "New order",
@@ -675,7 +677,6 @@
       hideItTheScannerWont: "Hide it, the scanner won't show or check it (restore it under \u201CHidden\u201D above the table)",
       todaySalesGoAtBut: "Today items sell at {sell24}, but I count the lower, typical 7-day price, since you can only sell after the lock.",
       youGet: "you get",
-      today: "today",
       youWatchClickScanWatchlist: "You're watching {watch}, click \u201CScan watchlist\u201D to analyse them",
       addItemsToTheWatchlist: "Add items to the watchlist (\u2606) and click \u201CScan watchlist\u201D.",
       of2: " of {total}",
@@ -1304,11 +1305,11 @@
       lowestPriceOnTheMarket: "lowest price on the market"
     },
     invhistory: {
-      steamTooManyRequests429: "Steam: too many requests (429)",
       steamReturnedNoInventoryHistory: "Steam returned no inventory history (log in)",
       profileNotRecognised: "profile not recognised"
     },
     listings: {
+      stopped: "Stopped: {message}",
       pcs: "pcs",
       notOnTheMarketYet: "not on the market yet",
       youGet: "you get",
@@ -1356,7 +1357,6 @@
       setSuggestedPrices: "Set suggested prices",
       remove: "Remove",
       deselect: "deselect",
-      selectAll: "select all",
       item: "Item",
       yourPrice2: "Your price",
       market: "Market",
@@ -1424,12 +1424,8 @@
       theChanceThatSomeonePays: `The chance that someone pays your current price within {days}, based on this item's last month of history, hour by hour (the suggested price next to it is calculated the same way). You set the waiting time in "sell within \u2026 days".`,
       chanceWithin2: "chance within",
       cheapestOther: "cheapest other",
-      theCheaperListingsAreBelow: "The cheaper listings are below this item's normal price and at its sales pace they will sell within your selling time, so waiting pays more than going down to them.",
       skippingUnderpricedCheapest: "skipping underpriced, cheapest",
-      last30Days: "\nlast 30 days: {d30}",
-      theAveragePriceThisItem: "The average price this item actually sold for:\nlast 7 days: {d7} ({sold7} pcs){d30}",
       sellsAt: "sells at",
-      market2: "market",
       waitingForMarketData: '<span class="sub">waiting for market data\u2026</span>',
       removesTheListingAndLists: "Removes the listing and lists it again at {price} (asks first)",
       set: "Set",
@@ -1538,6 +1534,7 @@
       knownPatternSeedSourceThe: "Known pattern, seed {seed}: {what}{label}. Source: {src}.\nThe lists on pattern sites don't always agree, so look at this copy in game or in the inspect view before pricing it."
     },
     "relist-engine": {
+      cancelled: "cancelled",
       inventorySnapshot: "Inventory snapshot {appid}/{contextid}\u2026",
       removing: "removing\u2026",
       removedWaitingForTheInventory: "removed, waiting for the inventory\u2026",
@@ -1710,6 +1707,7 @@
       pricesAreTheLowestSteam: "Prices are the lowest Steam listing. Stickers and float aren't included, check them yourself."
     },
     main: {
+      rateLimited: "Steam is limiting requests ({lane}), waiting {secs} s\u2026",
       market: "Market",
       myListings: "My listings",
       buyOrders: "Buy orders",
@@ -1810,6 +1808,7 @@
       other: "reszta"
     },
     steam: {
+      tradeProtection: "Ochrona handlu (trade protection)",
       notLoggedIn: "Nie jeste\u015B zalogowany na steamcommunity.com, a wi\u0119kszo\u015B\u0107 funkcji tego wymaga.",
       loginNotChecked: "Steam nie odpowiedzia\u0142, gdy sprawdza\u0142em zalogowanie. Od\u015Bwie\u017C stron\u0119 za chwil\u0119.",
       noOrderData: "brak danych o zleceniach",
@@ -1830,11 +1829,10 @@
       networkError: "B\u0142\u0105d sieci"
     },
     ui: {
+      automations: "Automaty",
       dragUpToMakeThe: "Przeci\u0105gnij w g\xF3r\u0119, \u017Ceby powi\u0119kszy\u0107 log (kosztem okna powy\u017Cej) \xB7 dwuklik: du\u017Cy / ma\u0142y",
       theLogIsTurnedOff: "Dziennik jest wy\u0142\u0105czony w \u2699 Ustawieniach",
-      cancel: "Anuluj",
-      noData: '<div class="empty">Brak danych</div>',
-      breakEven: "wyj\u015Bcie na zero"
+      cancel: "Anuluj"
     },
     util: {
       onceUnlocked: "po odblokowaniu",
@@ -1843,6 +1841,8 @@
       ago: "temu"
     },
     buyorders: {
+      outbidOverMax: "przebicie ({price}) przekracza Twoje max {max}",
+      tie: "remis",
       loadsYourOrdersAndChecks: "Wczytuje zlecenia i sprawdza konkurencj\u0119",
       refresh: "Od\u015Bwie\u017C",
       newOrder: "Nowe zlecenie",
@@ -2256,7 +2256,6 @@
       hideItTheScannerWont: "Ukryj, skaner nie b\u0119dzie go pokazywa\u0142 ani sprawdza\u0142 (przywr\xF3cisz w \u201EUkryte\u201D nad tabel\u0105)",
       todaySalesGoAtBut: "Dzi\u015B transakcje id\u0105 po {sell24}, ale licz\u0119 po ni\u017Cszej, typowej cenie z 7 dni, sprzedasz dopiero po blokadzie.",
       youGet: "na r\u0119k\u0119",
-      today: "dzi\u015B",
       youWatchClickScanWatchlist: "Obserwujesz {watch}, kliknij \u201ESkanuj obserwowane\u201D, \u017Ceby je policzy\u0107",
       addItemsToTheWatchlist: "Dodaj przedmioty do obserwowanych (\u2606) i kliknij \u201ESkanuj obserwowane\u201D.",
       of2: " z {total}",
@@ -2885,11 +2884,11 @@
       lowestPriceOnTheMarket: "najni\u017Csza cena na rynku"
     },
     invhistory: {
-      steamTooManyRequests429: "Steam: za du\u017Co zapyta\u0144 (429)",
       steamReturnedNoInventoryHistory: "Steam nie zwr\xF3ci\u0142 historii ekwipunku (zaloguj si\u0119)",
       profileNotRecognised: "nie rozpoznano profilu"
     },
     listings: {
+      stopped: "Przerwano: {message}",
       pcs: "szt.",
       notOnTheMarketYet: "jeszcze nie na rynku",
       youGet: "dostaniesz",
@@ -2937,7 +2936,6 @@
       setSuggestedPrices: "Ustaw proponowane ceny",
       remove: "Zdejmij",
       deselect: "odznacz",
-      selectAll: "zaznacz wszystkie",
       item: "Przedmiot",
       yourPrice2: "Twoja cena",
       market: "Rynek",
@@ -3005,12 +3003,8 @@
       theChanceThatSomeonePays: "Szansa, \u017Ce kto\u015B zap\u0142aci Twoj\u0105 obecn\u0105 cen\u0119 w ci\u0105gu {days}, z historii tego przedmiotu z ostatniego miesi\u0105ca, godzina po godzinie (tak samo liczona jest proponowana cena obok). D\u0142ugo\u015B\u0107 czekania ustawiasz w \u201Esprzedaj w ci\u0105gu \u2026 dni\u201D.",
       chanceWithin2: "szansa w",
       cheapestOther: "najta\u0144sza inna",
-      theCheaperListingsAreBelow: "Ta\u0144sze oferty s\u0105 poni\u017Cej normalnej ceny tego przedmiotu i przy jego tempie sprzeda\u017Cy zejd\u0105 w Twoim czasie na sprzeda\u017C: bardziej op\u0142aca si\u0119 poczeka\u0107, ni\u017C schodzi\u0107 do nich.",
       skippingUnderpricedCheapest: "pomijam zani\u017Cone, najta\u0144sza",
-      last30Days: "\nostatnie 30 dni: {d30}",
-      theAveragePriceThisItem: "\u015Arednia cena, za jak\u0105 ten przedmiot faktycznie si\u0119 sprzeda\u0142:\nostatnie 7 dni: {d7} ({sold7} szt.){d30}",
       sellsAt: "sprzedaje si\u0119 po",
-      market2: "rynek",
       waitingForMarketData: '<span class="sub">czekam na dane rynku\u2026</span>',
       removesTheListingAndLists: "Zdejmie ofert\u0119 i wystawi j\u0105 za {price} (z potwierdzeniem)",
       set: "Ustaw",
@@ -3123,6 +3117,7 @@
       knownPatternSeedSourceThe: "Znany wz\xF3r, seed {seed}: {what}{label}. \u0179r\xF3d\u0142o: {src}.\nListy w serwisach nie zawsze si\u0119 zgadzaj\u0105: przed wycen\u0105 obejrzyj ten egzemplarz w grze albo w podgl\u0105dzie (inspect)."
     },
     "relist-engine": {
+      cancelled: "anulowano",
       inventorySnapshot: "Snapshot ekwipunku {appid}/{contextid}\u2026",
       removing: "zdejmowanie\u2026",
       removedWaitingForTheInventory: "zdj\u0119to, czekam na ekwipunek\u2026",
@@ -3293,6 +3288,7 @@
       pricesAreTheLowestSteam: "Ceny: najni\u017Csza oferta Steam. Naklejki i float nie s\u0105 wliczone, sprawd\u017A je r\u0119cznie."
     },
     main: {
+      rateLimited: "Steam ogranicza zapytania ({lane}), czekam {secs} s\u2026",
       market: "Rynek",
       myListings: "Moje oferty",
       buyOrders: "Zlecenia kupna",
@@ -3509,6 +3505,874 @@
     const t = normSearch(text);
     const tight = t.replace(/ /g, "");
     return q.split(" ").every((w) => t.includes(w) || tight.includes(w));
+  }
+
+  // src/core/fees.js
+  var DEFAULT_WALLET = { feePercent: 0.05, feeMin: 1, feeBase: 0, pubDefault: 0.1 };
+  function buyerFromReceived(recv, pub = 0.1, w = DEFAULT_WALLET) {
+    const steamFee = Math.floor(Math.max(recv * w.feePercent, w.feeMin) + w.feeBase);
+    const pubFee = Math.floor(pub > 0 ? Math.max(recv * pub, w.pubMin ?? w.feeMin ?? 1) : 0);
+    return recv + steamFee + pubFee;
+  }
+  function receivedFromBuyer(buyer, pub = 0.1, w = DEFAULT_WALLET) {
+    if (!(buyer > 0)) return 0;
+    let r = Math.max(1, Math.floor((buyer - w.feeBase) / (w.feePercent + pub + 1)));
+    while (r > 1 && buyerFromReceived(r, pub, w) > buyer) r--;
+    while (buyerFromReceived(r + 1, pub, w) <= buyer) r++;
+    return r;
+  }
+  var MIN_BUYER = buyerFromReceived(1);
+  function syncMinBuyer(w = DEFAULT_WALLET) {
+    MIN_BUYER = buyerFromReceived(1, w.pubDefault ?? DEFAULT_WALLET.pubDefault, w);
+  }
+
+  // src/core/analysis.js
+  var DAY_MS = 864e5;
+  var dayIdx = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
+  var medianOf = (a) => {
+    if (!a.length) return null;
+    const s = [...a].sort((x, y) => x - y);
+    return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  };
+  var vwMedian = (pts) => {
+    if (!pts.length) return null;
+    const s = [...pts].sort((a, b) => a.price - b.price);
+    const tot = s.reduce((q, p) => q + (p.vol || 1), 0);
+    let acc = 0;
+    for (const p of s) {
+      acc += p.vol || 1;
+      if (acc >= tot / 2) return p.price;
+    }
+    return s[s.length - 1].price;
+  };
+  function levels(graph2) {
+    const out = [];
+    let prev = 0;
+    for (const [price, cum] of graph2 || []) {
+      const qty = cum - prev;
+      prev = cum;
+      if (qty > 0) out.push({ price, qty });
+    }
+    return out;
+  }
+  function othersLevels(sellGraph, mine = {}) {
+    const left2 = { ...mine };
+    const out = [];
+    for (const l of levels(sellGraph)) {
+      const own = Math.min(left2[l.price] || 0, l.qty);
+      left2[l.price] = (left2[l.price] || 0) - own;
+      if (l.qty - own > 0) out.push({ price: l.price, qty: l.qty - own });
+    }
+    return out;
+  }
+  function othersGraph(sellGraph, mine = {}) {
+    let cum = 0;
+    return othersLevels(sellGraph, mine).map((l) => [l.price, cum += l.qty]);
+  }
+  function myPrices(listings) {
+    const m = {};
+    for (const l of listings) {
+      const p = m[l.hash] ||= {};
+      p[l.buyer] = (p[l.buyer] || 0) + 1;
+    }
+    return m;
+  }
+  var QUEUE_MAX = 2e3;
+  function competitorSell(sellGraph, mine = {}, minQty = 1, choose = null) {
+    let cum = 0, first = null;
+    const lv = [];
+    for (const l of othersLevels(sellGraph, mine)) {
+      first ??= l.price;
+      if (cum > QUEUE_MAX) break;
+      lv.push({ price: l.price, ahead: cum });
+      cum += l.qty;
+      if (!(choose && minQty > 1) && cum >= minQty) return l.price;
+    }
+    if (choose && minQty > 1 && lv.length) return choose(lv) ?? first;
+    return first;
+  }
+  var realPrice = (p, net4) => {
+    while (p > MIN_BUYER && net4(p) === net4(p - 1)) p--;
+    return p;
+  };
+  var priceAbove = (p, net4) => {
+    let q = p + 1;
+    while (q < p + 20 && net4(q) === net4(q - 1)) q++;
+    return q;
+  };
+  function competitorBuy(buyGraph, myPrice = null, myQty = 0, minQty = 1) {
+    let left2 = myQty, cum = 0, first = null;
+    for (const l of levels(buyGraph)) {
+      let q = l.qty;
+      if (l.price === myPrice && left2 > 0) {
+        const own = Math.min(left2, q);
+        q -= own;
+        left2 -= own;
+      }
+      if (q <= 0) continue;
+      first ??= l.price;
+      cum += q;
+      if (cum >= minQty) return l.price;
+    }
+    return first;
+  }
+  function relistTarget({ current: current2, competitor, rule, snap = null }) {
+    const undercut = rule.undercut ?? 1;
+    if (competitor == null) {
+      const max = rule.max != null && snap ? snap(rule.max, false) : rule.max;
+      if (max != null && rule.raise !== false && current2 < max) return { price: max, reason: L("analysis.noCompetitionMaxPrice") };
+      return { price: null, reason: L("analysis.noCompetition") };
+    }
+    let target = competitor - undercut;
+    let reason = L("analysis.lowestCompetitorUndercut");
+    if (rule.max != null && target > rule.max) {
+      target = rule.max;
+      reason = L("analysis.cappedAtTheMaxPrice");
+    }
+    if (rule.min != null && target < rule.min) {
+      target = rule.min;
+      reason = L("analysis.raisedToTheMinPrice");
+    }
+    target = Math.max(MIN_BUYER, target);
+    if (snap) {
+      target = snap(target, false);
+      if (rule.min != null && target < rule.min) target = snap(rule.min, true);
+    }
+    if (target === current2) return { price: null, reason: L("analysis.priceIsOptimal") };
+    if (target > current2 && rule.raise === false) return { price: null, reason: L("analysis.raisingIsOff") };
+    return { price: target, reason };
+  }
+  function buyOrderTarget({ current: current2, myQty, buyGraph, rule, net: net4 = null, minQty = 1 }) {
+    const step2 = rule.step ?? 1;
+    const shown3 = net4 ? realPrice(current2, net4) : current2;
+    const up = (p) => net4 ? priceAbove(p - 1, net4) : p;
+    const comp = competitorBuy(buyGraph, shown3, myQty, minQty);
+    if (comp == null) return { price: null, reason: L("analysis.noCompetition") };
+    if (comp >= shown3) {
+      const t = up(comp + step2);
+      if (rule.max != null && t > rule.max) return { price: null, reason: L("analysis.outbiddingMax", { t }), outbid: true };
+      return { price: t, reason: L("analysis.outbidding") };
+    }
+    if (rule.lower && up(comp + step2) < current2) return { price: up(comp + step2), reason: L("analysis.loweringTo2ndPlaceStep") };
+    return { price: null, reason: L("analysis.youAreTheHighest") };
+  }
+  function dealCheck({ price, sellPrice, pub = 0.1, wallet: wallet2 }) {
+    const net4 = receivedFromBuyer(sellPrice, pub, wallet2);
+    return { net: net4, profit: net4 - price, roi: (net4 - price) / price, breakEven: buyerFromReceived(price, pub, wallet2) };
+  }
+  function historyStats(points, now = Date.now()) {
+    const win = (days) => points.filter((p) => p.t >= now - days * 864e5);
+    const wavg = (ps) => {
+      const v = ps.reduce((s, p) => s + p.vol, 0);
+      return v ? Math.round(ps.reduce((s, p) => s + p.price * p.vol, 0) / v) : null;
+    };
+    const d1 = win(1), d7 = win(7), d30 = win(30), d90 = win(90);
+    const med2 = (ps) => {
+      const arr = [...ps].sort((a, b) => a.price - b.price);
+      const tot = arr.reduce((s, p) => s + p.vol, 0);
+      let acc = 0;
+      for (const p of arr) {
+        acc += p.vol;
+        if (acc >= tot / 2) return p.price;
+      }
+      return null;
+    };
+    const avg7 = wavg(d7);
+    const avg30 = wavg(d30);
+    const avg90 = wavg(d90);
+    const prev7 = points.filter((p) => p.t >= now - 14 * 864e5 && p.t < now - 7 * 864e5);
+    const pAvg = wavg(prev7);
+    const prev30 = points.filter((p) => p.t >= now - 60 * 864e5 && p.t < now - 30 * 864e5);
+    const pAvg30 = wavg(prev30);
+    return {
+      vol24: d1.reduce((s, p) => s + p.vol, 0),
+      vol7: d7.reduce((s, p) => s + p.vol, 0),
+      avg7,
+      avg30,
+      med7: med2(d7),
+      min7: d7.length ? Math.min(...d7.map((p) => p.price)) : null,
+      max7: d7.length ? Math.max(...d7.map((p) => p.price)) : null,
+      avg90,
+      trend7: avg7 && pAvg ? (avg7 - pAvg) / pAvg : null,
+      trend30: avg30 && pAvg30 ? (avg30 - pAvg30) / pAvg30 : null,
+      vol30: d30.reduce((s, p) => s + p.vol, 0),
+      vol90: d90.reduce((s, p) => s + p.vol, 0)
+    };
+  }
+  function inventoryMoves(events) {
+    const out = [], seen = /* @__PURE__ */ new Map();
+    const count = (list2) => {
+      const m = /* @__PURE__ */ new Map();
+      for (const i of list2 || []) if (i.hash) m.set(i.hash, (m.get(i.hash) || 0) + (i.amount || 1));
+      return m;
+    };
+    for (const e of events) {
+      if (e.kind === "rynek") continue;
+      const plus = count(e.plus), minus = count(e.minus);
+      for (const [h, n] of minus) {
+        const both = Math.min(n, plus.get(h) || 0);
+        if (both) {
+          minus.set(h, n - both);
+          plus.set(h, plus.get(h) - both);
+        }
+      }
+      for (const [op, side2] of [["in", plus], ["out", minus]]) {
+        for (const [hash, n] of side2) {
+          let qty = n;
+          if (e.kind === "wymiana") {
+            const k = `${op}|${Math.round(e.t / 12e4)}|${hash}`;
+            qty = Math.max(0, n - (seen.get(k) || 0));
+            seen.set(k, Math.max(n, seen.get(k) || 0));
+          }
+          if (qty) out.push({ t: e.t, op, hash, qty });
+        }
+      }
+    }
+    return out;
+  }
+  function tradeYearFixes(rows4, purchases) {
+    const parts = (t) => {
+      const d = new Date(t);
+      return { md: `${d.getMonth()}-${d.getDate()}`, y: d.getFullYear() };
+    };
+    const byDate = /* @__PURE__ */ new Map();
+    for (const p of [...purchases].sort((a, b) => a.t - b.t)) {
+      const k = `${p.hash}|${parts(p.t).md}`;
+      if (!byDate.has(k)) byDate.set(k, []);
+      byDate.get(k).push({ t: p.t, y: parts(p.t).y, used: false });
+    }
+    const list2 = (r) => byDate.get(`${r.hash}|${parts(r.t).md}`) || [];
+    const wrong = [];
+    for (const r of rows4) {
+      const here = list2(r).filter((e) => e.y === parts(r.t).y);
+      if (!here.length) {
+        wrong.push(r);
+        continue;
+      }
+      const free = here.find((e) => !e.used);
+      if (free) free.used = true;
+    }
+    const fixes = /* @__PURE__ */ new Map();
+    for (const r of wrong) {
+      const all3 = list2(r);
+      if (!all3.length) continue;
+      const e = all3.find((x) => !x.used) || all3[all3.length - 1];
+      e.used = true;
+      fixes.set(r.key, e.t);
+    }
+    return fixes;
+  }
+  var wholeHistory = (steamTotal, walked) => steamTotal > 0 && walked >= steamTotal;
+  function fifoPnL(trades, moves = []) {
+    const lots = /* @__PURE__ */ new Map();
+    const items2 = /* @__PURE__ */ new Map();
+    const copies = /* @__PURE__ */ new Map();
+    const realized = [];
+    const when = (x) => x.at ?? x.t;
+    const rank = (x) => x.type === "buy" || x.op === "in" ? 0 : 1;
+    const sorted = [...trades, ...moves].sort((a, b) => when(a) - when(b) || rank(a) - rank(b));
+    const st = (h) => items2.get(h) || items2.set(h, { hash: h, bought: 0, sold: 0, spent: 0, received: 0, realized: 0, matched: 0, holdQty: 0, holdCost: 0, unmatchedSells: 0, gone: 0 }).get(h);
+    const pile = (h) => lots.get(h) || lots.set(h, []).get(h);
+    const fate = (ref) => copies.get(ref) || copies.set(ref, { sold: 0, gone: 0 }).get(ref);
+    for (const tr of sorted) {
+      if (tr.op === "in") {
+        pile(tr.hash).push({ qty: tr.qty, cost: null, t: tr.t });
+        continue;
+      }
+      if (tr.op === "out") {
+        const ls = pile(tr.hash);
+        for (let left2 = tr.qty; left2 > 0 && ls.length; ) {
+          const lot = ls[0], take = Math.min(lot.qty, left2);
+          if (lot.cost != null) {
+            st(tr.hash).gone += take;
+            fate(lot.ref).gone += take;
+          }
+          lot.qty -= take;
+          left2 -= take;
+          if (!lot.qty) ls.shift();
+        }
+        continue;
+      }
+      const s = st(tr.hash);
+      const q = tr.amount || 1;
+      if (tr.type === "buy") {
+        s.bought += q;
+        s.spent += tr.price * q;
+        pile(tr.hash).push({ qty: q, cost: tr.price, t: tr.t, ref: tr.key || `${tr.hash}|${tr.t}` });
+      } else {
+        s.sold += q;
+        s.received += tr.price * q;
+        let left2 = q;
+        const ls = pile(tr.hash);
+        while (left2 > 0 && ls.length) {
+          const lot = ls[0];
+          const take = Math.min(lot.qty, left2);
+          if (lot.cost != null) {
+            const pnl = (tr.price - lot.cost) * take;
+            s.realized += pnl;
+            s.matched += take;
+            fate(lot.ref).sold += take;
+            realized.push({ hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
+          } else s.unmatchedSells += take;
+          lot.qty -= take;
+          left2 -= take;
+          if (!lot.qty) ls.shift();
+        }
+        s.unmatchedSells += left2;
+      }
+    }
+    for (const [h, ls] of lots) {
+      if (!items2.has(h)) continue;
+      const s = st(h), bought = ls.filter((l) => l.cost != null);
+      s.holdQty = bought.reduce((a, l) => a + l.qty, 0);
+      s.holdCost = bought.reduce((a, l) => a + l.qty * l.cost, 0);
+    }
+    const list2 = [...items2.values()];
+    return {
+      items: list2,
+      realized,
+      copies,
+      totals: {
+        spent: list2.reduce((a, s) => a + s.spent, 0),
+        received: list2.reduce((a, s) => a + s.received, 0),
+        realized: list2.reduce((a, s) => a + s.realized, 0),
+        holdCost: list2.reduce((a, s) => a + s.holdCost, 0),
+        trades: trades.length,
+        wins: realized.filter((r) => r.pnl > 0).length,
+        losses: realized.filter((r) => r.pnl < 0).length
+      }
+    };
+  }
+  function curFromText(s = "") {
+    if (/zł/.test(s)) return 6;
+    if (/€/.test(s)) return 3;
+    if (/£/.test(s)) return 2;
+    if (/pуб|руб/i.test(s)) return 5;
+    if (/R\$/.test(s)) return 7;
+    if (/TL|₺/.test(s)) return 17;
+    if (/₴/.test(s)) return 18;
+    if (/CDN\$/.test(s)) return 20;
+    if (/A\$/.test(s)) return 21;
+    if (/¥/.test(s)) return 23;
+    if (/\$/.test(s)) return 1;
+    return null;
+  }
+  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function parseMyHistoryHtml(d, parse, now = /* @__PURE__ */ new Date(), dateOf = null) {
+    const doc = parse(d.results_html || "");
+    const assetOf = {};
+    for (const m of String(d.hovers || "").matchAll(/CreateItemHoverFromContainer\(\s*g_rgAssets,\s*'([^']+)_name',\s*(\d+),\s*'(\d+)',\s*'(\d+)'/g)) {
+      assetOf[m[1]] = { appid: m[2], contextid: m[3], id: m[4] };
+    }
+    const out = [];
+    let year = now.getFullYear();
+    let prevMonth = null;
+    for (const row of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
+      const sign = row.querySelector(".market_listing_gainorloss")?.textContent.trim();
+      if (sign !== "+" && sign !== "-") continue;
+      const dates = [...row.querySelectorAll(".market_listing_listed_date")].map((x) => x.textContent.trim()).filter(Boolean);
+      const acted = dates[0] || "";
+      const dm = acted.match(/(\d{1,2})\s+([A-Za-z]{3})/) || acted.match(/([A-Za-z]{3})\s+(\d{1,2})/);
+      const [, listingid, purchaseid] = row.id.match(/^history_row_(\d+)_(\d+)/) || [];
+      let t = 0;
+      if (dm) {
+        const [dd, mon] = /^\d/.test(dm[1]) ? [+dm[1], dm[2]] : [+dm[2], dm[1]];
+        const month = MON[mon.toLowerCase()] ?? 0;
+        if (prevMonth != null && month > prevMonth) year--;
+        if (prevMonth == null && month > now.getMonth()) year--;
+        prevMonth = month;
+        t = new Date(year, month, dd, 12, 0).getTime();
+        if (dateOf) t = dateOf({ listingid, purchaseid, month, day: dd, guess: t }) ?? t;
+      }
+      const priceEl = row.querySelector(".market_listing_price");
+      const priceTxt = priceEl?.textContent.replace(/\s+/g, " ").trim() || "";
+      const pending = /pending|oczekuje/i.test(priceTxt);
+      const price = parsePriceCents(priceTxt);
+      const a = assetOf[row.id] || {};
+      const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
+      const hash = desc.market_hash_name;
+      if (!hash || !(price > 0)) continue;
+      const amount = parseInt(desc.amount ?? desc.original_amount, 10) || 1;
+      const fl = (desc.asset_properties || []).find((p) => p.propertyid === 2)?.float_value;
+      const sd = (desc.asset_properties || []).find((p) => p.propertyid === 1)?.int_value;
+      out.push({
+        key: row.id.replace("history_row_", ""),
+        t,
+        type: sign === "+" ? "buy" : "sell",
+        hash,
+        appid: String(a.appid || 730),
+        amount,
+        // buys: what you paid; sells: what you received, Steam's history row is already after the fees
+        price: Math.round(price / amount),
+        pending,
+        cur: curFromText(priceTxt),
+        name: desc.name,
+        icon: desc.icon_url,
+        color: desc.name_color,
+        assetid: a.id || null,
+        float: fl != null ? parseFloat(fl) : null,
+        seed: sd != null ? parseInt(sd, 10) : null
+      });
+    }
+    return out;
+  }
+  function parseQuotes(rows4, currency) {
+    const out = /* @__PURE__ */ new Map();
+    for (const x of rows4 || []) {
+      if (!x?.strHash || x.eCurrency !== currency) continue;
+      const low = parsePriceCents(x.strMinSellSubtotal);
+      if (low > 0 && Number.isInteger(x.cSellOrders)) out.set(x.strHash, { low, sell: x.cSellOrders });
+    }
+    return out;
+  }
+  var BOOK_MAX_AGE = 10 * 6e4;
+  var bookStillGood = (h, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!h && !!q && now - h.at < maxAge && q.low === h.lowestSell && q.sell === h.sellCount;
+  var bookMaxAge = (hash) => {
+    let n = 0;
+    for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1e3;
+    return BOOK_MAX_AGE * (0.5 + n / 2e3);
+  };
+  var searchRows = (rows4) => (rows4 || []).filter((x) => x?.strHash).map((x) => {
+    const a = x.asset_description || {}, low = parsePriceCents(x.strMinSellSubtotal);
+    return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || "", sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
+  });
+  var WEAR_OF_TAG = { WearCategory0: "Factory New", WearCategory1: "Minimal Wear", WearCategory2: "Field-Tested", WearCategory3: "Well-Worn", WearCategory4: "Battle-Scarred" };
+  var PREFIX_OF_QUALITY = { normal: "", strange: "StatTrak\u2122 ", tournament: "Souvenir ", unusual: "\u2605 ", unusual_strange: "\u2605 StatTrak\u2122 " };
+  var WEAR_INDEX = { "Factory New": 0, "Minimal Wear": 1, "Field-Tested": 2, "Well-Worn": 3, "Battle-Scarred": 4 };
+  function variantTags(hash = "") {
+    const wear = String(hash).match(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/)?.[1];
+    const star = hash.startsWith("\u2605"), st = /StatTrak™/.test(hash), souv = /^Souvenir /.test(hash);
+    const out = {};
+    if (wear) out.Exterior = [`WearCategory${WEAR_INDEX[wear]}`];
+    if (wear || star) out.Quality = [souv ? "tournament" : star ? st ? "unusual_strange" : "unusual" : st ? "strange" : "normal"];
+    return out;
+  }
+  var baseName = (h) => String(h || "").replace(/^★ /, "").replace(/^StatTrak™ /, "").replace(/^Souvenir /, "").replace(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/, "");
+  function groupVariants(rep, d) {
+    const names2 = new Set((d?.listings || []).map((x) => x?.description?.market_hash_name).filter(Boolean));
+    const fac = (d?.facets || []).filter((f) => f?.listings > 0 && f.tag);
+    const wears = fac.filter((f) => f.tag.category === "Exterior").map((f) => WEAR_OF_TAG[f.tag.internal_name]).filter(Boolean);
+    const pres = fac.filter((f) => f.tag.category === "Quality").map((f) => PREFIX_OF_QUALITY[f.tag.internal_name]).filter((x) => x != null);
+    const base = baseName(rep);
+    if (base) for (const pre of pres) {
+      if (wears.length) for (const w of wears) names2.add(`${pre}${base} (${w})`);
+      else names2.add(pre + base);
+    }
+    return [...names2];
+  }
+  var savedAskGood = (c, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!c?.ask && !!q && c.lowest === q.low && c.sell === q.sell && now - (c.bookAt || 0) < maxAge;
+  var quoteUnchanged = (a, b) => !!a && !!b && a.low > 0 && a.low === b.low && Math.abs((a.sell || 0) - (b.sell || 0)) <= Math.max(3, Math.round((a.sell || 0) * 0.1));
+  function parsePriceCents(s) {
+    const m = String(s).replace(/\(.*?\)/g, "").match(/[\d][\d\s.,]*/);
+    if (!m) return NaN;
+    let v = m[0].replace(/\s/g, "");
+    const di = Math.max(v.lastIndexOf(","), v.lastIndexOf("."));
+    let int2 = v, dec2 = "";
+    if (di >= 0 && v.length - di - 1 <= 2) {
+      int2 = v.slice(0, di);
+      dec2 = v.slice(di + 1);
+    }
+    return parseInt(int2.replace(/[.,]/g, "") || "0", 10) * 100 + parseInt((dec2 + "00").slice(0, 2), 10);
+  }
+  function optimalSellPrice({ sellGraph, mine = {}, perDay, maxWaitDays = 2, undercut = 1, cap = null, rule = {} }) {
+    if (!(perDay > 0)) return null;
+    const others = othersLevels(sellGraph, mine);
+    if (!others.length) return null;
+    let best = null;
+    let ahead = 0;
+    for (const l of others) {
+      const p = l.price - undercut;
+      const wait = (ahead + 1) / perDay;
+      if (wait > maxWaitDays) break;
+      if (p >= MIN_BUYER && (cap == null || p <= cap)) best = { price: p, waitDays: wait, ahead };
+      ahead += l.qty;
+    }
+    if (!best) best = { price: Math.max(MIN_BUYER, others[0].price - undercut), waitDays: 1 / perDay, ahead: 0 };
+    const at = (p) => {
+      let a = 0;
+      for (const l of others) if (l.price <= p) a += l.qty;
+      return { ahead: a, waitDays: (a + 1) / perDay };
+    };
+    if (rule.max != null && best.price > rule.max) best = { ...best, price: rule.max, ...at(rule.max) };
+    if (rule.min != null && best.price < rule.min) best = { ...best, price: rule.min, belowMin: true, ...at(rule.min) };
+    return best;
+  }
+  var LIST_SHARE = 0.6;
+  function listAdvice({ sellGraph, highestBuy = null, perDay = null, d7 = null, d30 = null, held = null, net: net4, maxWaitDays = 2, undercut = 1, mine = {} }) {
+    const asks = levels(sellGraph);
+    if (!asks.length) return null;
+    const quick2 = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net4);
+    const typical2 = d7 ?? d30 ?? null;
+    const falling = !!(d7 && d30 && d7 < d30 * 0.9);
+    const rate = perDay > 0 ? perDay * LIST_SHARE : null;
+    let price = quick2, wait = rate ? 1 / rate : null, ahead = 0;
+    if (rate) {
+      const cap = [typical2 ? Math.round(typical2 * 1.25) : null, held].filter((x) => x > 0);
+      const o = optimalSellPrice({ sellGraph, mine, perDay: rate, maxWaitDays: maxWaitDays * (falling ? 0.5 : 1), undercut, cap: cap.length ? Math.min(...cap) : null });
+      if (o && realPrice(o.price, net4) > quick2) {
+        price = realPrice(o.price, net4);
+        wait = o.waitDays;
+        ahead = o.ahead;
+      }
+    }
+    const instant = highestBuy ? { price: highestBuy, net: net4(highestBuy) } : null;
+    const gain = instant ? net4(price) - instant.net : null;
+    return {
+      price,
+      net: net4(price),
+      wait,
+      ahead,
+      rate,
+      quick: quick2,
+      cheapest: asks[0].price,
+      instant,
+      typical: typical2,
+      falling,
+      sellNow: instant != null && gain <= Math.max(1, Math.round(instant.net * 0.02)),
+      dumped: !!(typical2 && asks[0].price < typical2 * 0.85)
+    };
+  }
+  var WEAR_BOUNDS = [["Factory New", 0, 0.07], ["Minimal Wear", 0.07, 0.15], ["Field-Tested", 0.15, 0.38], ["Well-Worn", 0.38, 0.45], ["Battle-Scarred", 0.45, 1]];
+  function floatRank(f, range = null) {
+    if (!(f >= 0 && f <= 1)) return null;
+    const [min, max] = range || [0, 1];
+    const t = WEAR_BOUNDS.find(([, a, b]) => f >= a && f < b) || WEAR_BOUNDS[WEAR_BOUNDS.length - 1];
+    const lo = Math.max(t[1], min), hi = Math.min(t[2], max);
+    if (!(hi > lo)) return null;
+    const lower = Math.max(0, Math.min(1, (f - lo) / (hi - lo)));
+    return { wear: t[0], lo, hi, lower, best: lo, super: lower <= 1e-3 ? "low" : lower >= 0.999 ? "high" : null };
+  }
+  var FILL_K = [0.97, 1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.13, 1.16, 1.2, 1.25, 1.3];
+  var FILL_N = [1, 2, 4, 7];
+  var FILL_RUN = 5;
+  var FILL_RUN_DAY = 0.5;
+  var REF_UNITS = 5;
+  var HOUR_MS = 36e5;
+  var horizonOf = (maxWaitDays = 2) => FILL_N.find((x) => x >= maxWaitDays) ?? FILL_N[FILL_N.length - 1];
+  function heldTop(next, run = FILL_RUN) {
+    let top = -Infinity;
+    for (let i = 0; i < next.length; i++) {
+      let u = 0, j = i;
+      while (j < next.length && u < run) u += next[j++].vol;
+      if (u < run && i > 0) break;
+      const m = vwMedian(next.slice(i, j));
+      if (m > top) top = m;
+    }
+    return top;
+  }
+  function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}) {
+    if (!points?.length) return null;
+    const end = points[points.length - 1].t;
+    const hr = points.filter((p) => p.t > end - 30 * DAY_MS && p.vol > 0);
+    if (hr.length < 120) return null;
+    const hs = hr.every((p, i) => !i || hr[i - 1].t <= p.t) ? hr : [...hr].sort((a, b) => a.t - b.t);
+    const daily = hs.filter((p) => p.t > end - 7 * DAY_MS).reduce((s, p) => s + p.vol, 0) / 7;
+    const run = Math.max(FILL_RUN, Math.round(daily * runDay));
+    const after = (x) => {
+      let lo = 0, hi = hs.length;
+      while (lo < hi) {
+        const m = lo + hi >> 1;
+        if (hs[m].t <= x) lo = m + 1;
+        else hi = m;
+      }
+      return lo;
+    };
+    const win = (a, b) => hs.slice(after(a), after(b));
+    const priceAt2 = (t) => {
+      const j = after(t);
+      let i = j, u = 0;
+      while (i > 0 && hs[i - 1].t > t - 7 * DAY_MS && (hs[i - 1].t > t - DAY_MS || u < REF_UNITS)) u += hs[--i].vol;
+      return u >= REF_UNITS ? vwMedian(hs.slice(i, j)) : null;
+    };
+    const ref = priceAt2(end);
+    if (!ref) return null;
+    const P = {}, D = {};
+    let n = 0;
+    const rOf = /* @__PURE__ */ new Map();
+    for (const N of FILL_N) {
+      const hits = FILL_K.map(() => 0);
+      let starts = 0, dsum = 0;
+      for (let t = hs[0].t + 7 * DAY_MS; t <= end - N * DAY_MS; t += 3 * HOUR_MS) {
+        if (!rOf.has(t)) rOf.set(t, priceAt2(t));
+        const r = rOf.get(t);
+        const next = win(t, t + N * DAY_MS);
+        if (!r || !next.length) continue;
+        const top = heldTop(next, run) / r;
+        FILL_K.forEach((k, i) => {
+          if (top >= k) hits[i]++;
+        });
+        const lastDay = next.filter((p) => p.t > t + (N - 1) * DAY_MS);
+        dsum += (vwMedian(lastDay.length ? lastDay : next) || r) / r;
+        starts++;
+      }
+      if (starts < minStarts) continue;
+      P[N] = hits.map((h) => Math.round(h / starts * 100) / 100);
+      D[N] = Math.round(dsum / starts * 1e3) / 1e3;
+      if (N === 2) n = starts;
+    }
+    return Object.keys(P).length ? { ref, P, D, n, run } : null;
+  }
+  function anchorTable(table, sellGraph) {
+    const lv = levels(sellGraph);
+    if (!table || !lv.length) return table;
+    let cum = 0, third = lv[lv.length - 1].price;
+    for (const l of lv) {
+      cum += l.qty;
+      if (cum >= 3) {
+        third = l.price;
+        break;
+      }
+    }
+    const ref = Math.min(third, table.ref);
+    return ref === table.ref ? table : { ...table, ref };
+  }
+  function fillChance(table, N, p) {
+    const P = table?.P?.[N];
+    if (!P) return null;
+    const k = p / table.ref;
+    if (k <= FILL_K[0]) return P[0];
+    if (k > FILL_K[FILL_K.length - 1]) return 0;
+    for (let i = 1; i < FILL_K.length; i++) {
+      if (k <= FILL_K[i]) {
+        const a = FILL_K[i - 1], b = FILL_K[i];
+        return P[i - 1] + (P[i] - P[i - 1]) * (k - a) / (b - a);
+      }
+    }
+    return 0;
+  }
+  var MIN_CHANCE = 0.5;
+  var CHANCE_FIT = 0.92;
+  var DUMP_K = 0.95;
+  var MARKET_QUEUE_DAYS = 2 / 24;
+  function queueChoice({ table, perDay, levels: lv, net: net4, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K }) {
+    const N = horizonOf(maxWaitDays);
+    if (!table?.P?.[N] || !(perDay > 0) || !lv?.length) return null;
+    const x = perDay * N;
+    const atLeast = (m) => {
+      let term = Math.exp(-x), cdf2 = 0;
+      for (let i = 0; i < m; i++) {
+        cdf2 += term;
+        term *= x / (i + 1);
+      }
+      return 1 - cdf2;
+    };
+    const one = atLeast(1);
+    const later = net4(Math.round(table.ref * table.D[N]));
+    let best = null, prev = null, atMarket = 0;
+    for (const l of lv) {
+      if (prev && prev.price >= table.ref * dumpK) atMarket += l.ahead - prev.ahead;
+      if (atMarket > perDay * MARKET_QUEUE_DAYS) break;
+      prev = l;
+      const behind = l.ahead ? one > 0 ? atLeast(l.ahead + 1) / one : 0 : 1;
+      if (l.ahead && behind < MIN_CHANCE) break;
+      const p = realPrice(Math.max(MIN_BUYER, l.price - undercut), net4);
+      const c = Math.min(1, (fillChance(table, N, p) ?? 0) * CHANCE_FIT * behind);
+      if (l.ahead && c < MIN_CHANCE) continue;
+      const ev = c * net4(p) + (1 - c) * later;
+      if (!best || ev > best.ev) best = { price: l.price, ev };
+    }
+    return best ? best.price : null;
+  }
+  var sellChance = (table, N, p, sellGraph = null) => {
+    const c = fillChance(anchorTable(table, sellGraph), N, p);
+    return c == null ? null : c * CHANCE_FIT;
+  };
+  function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net: net4, maxWaitDays = 2, undercut = 1 }) {
+    const asks = levels(sellGraph);
+    const N = horizonOf(maxWaitDays);
+    if (!raw?.P?.[N] || !asks.length) return null;
+    const table = anchorTable(raw, sellGraph);
+    const ref = table.ref;
+    const quick2 = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net4);
+    const later = net4(Math.round(ref * table.D[N]));
+    const floor = highestBuy ? priceAbove(highestBuy, net4) : MIN_BUYER;
+    const cands = [.../* @__PURE__ */ new Set([...FILL_K.map((k) => realPrice(Math.round(ref * k), net4)), quick2])].filter((p) => p >= Math.max(MIN_BUYER, floor));
+    const opts = cands.map((p) => {
+      const c = fillChance(table, N, p) * CHANCE_FIT;
+      return { price: p, chance: c, ev: c * net4(p) + (1 - c) * later };
+    }).sort((a, b) => a.price - b.price);
+    const ok = opts.filter((o) => o.chance >= MIN_CHANCE);
+    const pool = ok.length ? ok : opts;
+    const instant = highestBuy ? { price: highestBuy, net: net4(highestBuy) } : null;
+    let best = pool.length ? pool.reduce((b, o) => o.ev > b.ev + 0.5 ? o : b, pool[0]) : null;
+    const instantBest = !!instant && (!best || instant.net >= best.ev);
+    if (instantBest) best = { price: instant.price, chance: 1, ev: instant.net };
+    if (!best) return null;
+    const gain = instant ? best.ev - instant.net : null;
+    return {
+      method: "fill",
+      horizon: N,
+      price: best.price,
+      net: net4(best.price),
+      chance: best.chance,
+      ev: best.ev,
+      lowChance: !instantBest && !ok.length,
+      instantBest,
+      options: opts.filter((o) => o.chance >= 0.2),
+      quick: quick2,
+      cheapest: asks[0].price,
+      instant,
+      typical: raw.ref,
+      starts: table.n,
+      falling: table.D[N] < 0.97,
+      wait: null,
+      rate: null,
+      ahead: 0,
+      sellNow: instant != null && (instantBest || gain <= Math.max(1, Math.round(instant.net * 0.02))),
+      dumped: asks[0].price < raw.ref * 0.85
+      // vs the sales: the anchored ref is never far above the cheapest
+    };
+  }
+  function dailyBars(points) {
+    const m = /* @__PURE__ */ new Map();
+    for (const p of points) {
+      const d = Math.floor(p.t / DAY_MS);
+      const a = m.get(d);
+      if (a) a.push(p);
+      else m.set(d, [p]);
+    }
+    return [...m].sort((a, b) => a[0] - b[0]).map(([d, a]) => ({ d, med: vwMedian(a), v: a.reduce((q, p) => q + (p.vol || 1), 0) }));
+  }
+  function recentTrend(points) {
+    if (!points?.length) return null;
+    const bars = dailyBars(points);
+    const last = bars[bars.length - 1].d;
+    const at = (d) => {
+      const w = bars.filter((b) => b.d > d - 30 && b.d <= d);
+      return w.length >= 5 ? vwMedian(w.map((b) => ({ price: b.med, vol: b.v }))) : null;
+    };
+    const now = at(last), m3 = at(last - 91), m6 = at(last - 182);
+    if (!now) return null;
+    const ch = (x) => x ? Math.round((now / x - 1) * 1e3) / 1e3 : null;
+    return { now, m3, m6, t3: ch(m3), t6: ch(m6) };
+  }
+  function holdStats(points, feeMult2 = 1.15) {
+    const bars = dailyBars(points || []);
+    if (bars.length < 60) return null;
+    const byD = new Map(bars.map((b) => [b.d, b]));
+    const avg2 = (a, z) => {
+      let s = 0, v = 0;
+      for (let k = a; k <= z; k++) {
+        const b = byD.get(k);
+        if (b) {
+          s += b.med * b.v;
+          v += b.v;
+        }
+      }
+      return v ? s / v : null;
+    };
+    const first = bars[0].d, last = bars[bars.length - 1].d;
+    const ret = (buy, sell2) => buy && sell2 && buy >= 100 ? sell2 / feeMult2 / buy - 1 : null;
+    const sum = (a) => a.length ? { n: a.length, wins: a.filter((x) => x > 0).length, win: a.filter((x) => x > 0).length / a.length, med: medianOf(a) } : null;
+    const winters = [];
+    for (let y = new Date(first * DAY_MS).getUTCFullYear(); y <= new Date(last * DAY_MS).getUTCFullYear(); y++) {
+      const s = dayIdx(y, 11, 22), e = dayIdx(y, 11, 29);
+      if (first > s - 365) continue;
+      const r = ret(avg2(s, e), avg2(e + 177, e + 187));
+      if (r != null) winters.push({ y, r });
+    }
+    const roll = (n) => {
+      const a = [];
+      for (let t = first + 180; t + n + 5 <= last; t += 15) {
+        const r = ret(avg2(t - 3, t - 1), avg2(t + n - 5, t + n + 5));
+        if (r != null) a.push(r);
+      }
+      return a;
+    };
+    const cur = avg2(last - 6, last);
+    const year = last - first >= 180 ? avg2(last - 364, last) : null;
+    const m30 = avg2(last - 36, last - 30);
+    const wk = [];
+    for (let t = last; t - 7 >= Math.max(first, last - 182); t -= 7) {
+      const a = avg2(t - 1, t), b = avg2(t - 8, t - 7);
+      if (a && b) wk.push(Math.log(a / b));
+    }
+    const mu = wk.length ? wk.reduce((s, x) => s + x, 0) / wk.length : 0;
+    return {
+      ageDays: last - first,
+      cur,
+      vsYear: cur && year ? cur / year - 1 : null,
+      trend30: cur && m30 ? cur / m30 - 1 : null,
+      sigmaWeek: wk.length >= 8 ? Math.sqrt(wk.reduce((s, x) => s + (x - mu) ** 2, 0) / wk.length) : null,
+      winters,
+      winter: sum(winters.map((w) => w.r)),
+      y1: sum(roll(365)),
+      y2: sum(roll(730))
+    };
+  }
+  function flipCeiling({ buyGraph, sellGraph, net: net4, depth = 50 }) {
+    const bids = levels(buyGraph), asks = levels(sellGraph);
+    if (!bids.length || !asks.length) return null;
+    const deep = (lv) => {
+      let c = 0;
+      for (const l of lv) {
+        c += l.qty;
+        if (c >= depth) return l.price;
+      }
+      return lv[lv.length - 1].price;
+    };
+    const buy = priceAbove(deep(bids), net4);
+    return (net4(Math.max(MIN_BUYER, deep(asks) - 1)) - buy) / buy;
+  }
+  var isWeaponCase = (hash = "") => (/ Case$/.test(hash) || /^CS:GO Weapon Case \d$/.test(hash)) && !/souvenir|terminal/i.test(hash);
+  var flipDepth = (sellCount) => sellCount >= 3e3 ? 50 : 3;
+  function buyPlan({ buyGraph, sellGraph, points, net: net4, sell: sell2, from, qty = 1, minRoi = 0.03 }) {
+    const got = net4(sell2);
+    if (!(got > 0)) return null;
+    const roiTop = Math.floor(got / (1 + minRoi));
+    if (roiTop < MIN_BUYER) return null;
+    const maxZero = realPrice(got, net4), maxRoi = realPrice(roiTop, net4);
+    const asks = levels(sellGraph), bids = levels(buyGraph);
+    let left2 = qty, total = 0, top = null, listed2 = 0, cheap = 0;
+    for (const l of asks) {
+      listed2 += l.qty;
+      if (l.price <= maxRoi) cheap += l.qty;
+      if (left2 > 0) {
+        const n = Math.min(left2, l.qty);
+        total += n * l.price;
+        left2 -= n;
+        top = l.price;
+      }
+    }
+    const now = left2 > 0 ? { short: left2, listed: listed2 } : { price: top, total, avg: total / qty, profit: got * qty - total, roi: (got * qty - total) / total, listed: listed2 };
+    const end = points?.length ? points[points.length - 1].t : 0;
+    const d7 = (points || []).filter((p) => p.t > end - 7 * DAY_MS);
+    const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
+    const lo = Math.max(MIN_BUYER, Math.min(from ?? maxRoi, maxRoi));
+    const marks = new Set([lo, maxRoi, maxZero].map((p) => realPrice(p, net4)));
+    for (let i = 1; i <= 3; i++) marks.add(realPrice(Math.round(lo + (maxRoi - lo) * i / 4), net4));
+    const ladder = [...marks].filter((p) => p >= MIN_BUYER).sort((a, b) => a - b).map((price) => {
+      const week = d7.filter((p) => p.price <= price).reduce((s, p) => s + (p.vol || 0), 0);
+      const ahead = bids.filter((l) => l.price >= price).reduce((s, l) => s + l.qty, 0);
+      return { price, profit: got - price, roi: (got - price) / price, week, share: v7 ? week / v7 : 0, ahead, days: week > 0 ? (ahead + qty) / (week / 7) : null };
+    });
+    return { sell: sell2, got, maxZero, maxRoi, cheap, now, ladder };
+  }
+  function flipReal({ buyGraph, sellGraph, points, net: net4 }) {
+    const bids = levels(buyGraph), asks = levels(sellGraph);
+    if (!bids.length || !asks.length || !points?.length) return null;
+    const end = points[points.length - 1].t;
+    const d1 = points.filter((p) => p.t > end - DAY_MS), d7 = points.filter((p) => p.t > end - 7 * DAY_MS);
+    const vol24 = d1.reduce((s, p) => s + (p.vol || 0), 0);
+    const need = Math.max(3, Math.ceil(vol24 * 2e-3));
+    const deep = (lv) => {
+      let c = 0;
+      for (const l of lv) {
+        c += l.qty;
+        if (c >= need) return l.price;
+      }
+      return lv[lv.length - 1].price;
+    };
+    const bid = deep(bids), ask2 = deep(asks);
+    const sell24 = vwMedian(d1.length ? d1 : d7);
+    if (sell24 == null) return null;
+    const med7 = vwMedian(d7) ?? sell24;
+    const buy = priceAbove(bid, net4);
+    const sell2 = Math.max(MIN_BUYER, Math.min(sell24, med7, ask2 - 1));
+    const got = net4(sell2);
+    const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
+    const week = d7.filter((p) => p.price <= buy).reduce((s, p) => s + (p.vol || 0), 0);
+    return { bid, ask: ask2, buy, sell: sell2, sell24, med7, net: got, profit: got - buy, roi: (got - buy) / buy, week, fill7: v7 ? week / v7 : 0, vol24 };
   }
 
   // src/core/tips.js
@@ -4127,7 +4991,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     document.head.appendChild(st);
     const fab2 = document.createElement("div");
     fab2.id = "stt-fab";
-    fab2.innerHTML = `<span class="dot" title="Automaty"></span><span class="mut" id="stt-fab-t"></span><button><span class="logo">${TILE}</span>Flipster</button>`;
+    fab2.innerHTML = `<span class="dot" title="${L("ui.automations")}"></span><span class="mut" id="stt-fab-t"></span><button><span class="logo">${TILE}</span>Flipster</button>`;
     fab2.querySelector("button").onclick = () => open();
     fabDot = fab2.querySelector(".dot");
     document.body.appendChild(fab2);
@@ -4135,7 +4999,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:22:58" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:49:42" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -4380,15 +5244,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       onOpen?.(m);
     });
   }
-  var WEAR_TAG = { "Factory New": 0, "Minimal Wear": 1, "Field-Tested": 2, "Well-Worn": 3, "Battle-Scarred": 4 };
   function marketUrl(appid = 730, hash = "") {
-    let url = `https://steamcommunity.com/market/listings/${appid}/${encodeURIComponent(hash)}`;
+    const url = `https://steamcommunity.com/market/listings/${appid}/${encodeURIComponent(hash)}`;
     if (String(appid) !== "730") return url;
-    const q = [];
-    const wear = wearOf(hash);
-    if (wear) q.push(`category_Exterior=WearCategory${WEAR_TAG[wear]}`);
-    const star = hash.startsWith("\u2605"), st = /StatTrak™/.test(hash), souv = /^Souvenir /.test(hash);
-    if (wear || star) q.push(`category_Quality=${souv ? "tournament" : star ? st ? "unusual_strange" : "unusual" : st ? "strange" : "normal"}`);
+    const q = Object.entries(variantTags(hash)).map(([k, [v]]) => `category_${k}=${v}`);
     return q.length ? `${url}?${q.join("&")}` : url;
   }
   function itemCell({ icon: ic, name, hash, color, appid = 730, sub = "" }) {
@@ -4396,6 +5255,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ""}
     <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || "c6d4df")}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>`;
   }
+  var suggestRows = (results2, pick2) => results2.map((x) => `<div data-pick="${esc(JSON.stringify(pick2(x)))}">
+  <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || "")}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || "c6d4df")}">${esc(x.hash_name || x.name)}</span></div>`).join("");
   var patched = /* @__PURE__ */ new WeakMap();
   function clearRows(tb) {
     patched.delete(tb);
@@ -4462,25 +5323,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       },
       arrow: (k) => k === key ? dir > 0 ? " \u25B2" : " \u25BC" : ""
     };
-  }
-
-  // src/core/fees.js
-  var DEFAULT_WALLET = { feePercent: 0.05, feeMin: 1, feeBase: 0, pubDefault: 0.1 };
-  function buyerFromReceived(recv, pub = 0.1, w = DEFAULT_WALLET) {
-    const steamFee = Math.floor(Math.max(recv * w.feePercent, w.feeMin) + w.feeBase);
-    const pubFee = Math.floor(pub > 0 ? Math.max(recv * pub, w.pubMin ?? w.feeMin ?? 1) : 0);
-    return recv + steamFee + pubFee;
-  }
-  function receivedFromBuyer(buyer, pub = 0.1, w = DEFAULT_WALLET) {
-    if (!(buyer > 0)) return 0;
-    let r = Math.max(1, Math.floor((buyer - w.feeBase) / (w.feePercent + pub + 1)));
-    while (r > 1 && buyerFromReceived(r, pub, w) > buyer) r--;
-    while (buyerFromReceived(r + 1, pub, w) <= buyer) r++;
-    return r;
-  }
-  var MIN_BUYER = buyerFromReceived(1);
-  function syncMinBuyer(w = DEFAULT_WALLET) {
-    MIN_BUYER = buyerFromReceived(1, w.pubDefault ?? DEFAULT_WALLET.pubDefault, w);
   }
 
   // src/core/cache.js
@@ -4574,836 +5416,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (d) await tx(d, "readwrite", (s) => s.clear());
   }
 
-  // src/core/analysis.js
-  function levels(graph2) {
-    const out = [];
-    let prev = 0;
-    for (const [price, cum] of graph2 || []) {
-      const qty = cum - prev;
-      prev = cum;
-      if (qty > 0) out.push({ price, qty });
-    }
-    return out;
-  }
-  var QUEUE_MAX = 2e3;
-  function competitorSell(sellGraph, mine = {}, minQty = 1, choose = null) {
-    const left2 = { ...mine };
-    let cum = 0, first = null;
-    const lv = [];
-    for (const l of levels(sellGraph)) {
-      const own = Math.min(left2[l.price] || 0, l.qty);
-      left2[l.price] = (left2[l.price] || 0) - own;
-      if (l.qty - own <= 0) continue;
-      first ??= l.price;
-      if (cum > QUEUE_MAX) break;
-      lv.push({ price: l.price, ahead: cum });
-      cum += l.qty - own;
-      if (!(choose && minQty > 1) && cum >= minQty) return l.price;
-    }
-    if (choose && minQty > 1 && lv.length) return choose(lv) ?? first;
-    return first;
-  }
-  var realPrice = (p, net4) => {
-    while (p > MIN_BUYER && net4(p) === net4(p - 1)) p--;
-    return p;
-  };
-  var priceAbove = (p, net4) => {
-    let q = p + 1;
-    while (q < p + 20 && net4(q) === net4(q - 1)) q++;
-    return q;
-  };
-  function competitorBuy(buyGraph, myPrice = null, myQty = 0, minQty = 1) {
-    let left2 = myQty, cum = 0, first = null;
-    for (const l of levels(buyGraph)) {
-      let q = l.qty;
-      if (l.price === myPrice && left2 > 0) {
-        const own = Math.min(left2, q);
-        q -= own;
-        left2 -= own;
-      }
-      if (q <= 0) continue;
-      first ??= l.price;
-      cum += q;
-      if (cum >= minQty) return l.price;
-    }
-    return first;
-  }
-  function relistTarget({ current: current2, competitor, rule, snap = null }) {
-    const undercut = rule.undercut ?? 1;
-    if (competitor == null) {
-      const max = rule.max != null && snap ? snap(rule.max, false) : rule.max;
-      if (max != null && rule.raise !== false && current2 < max) return { price: max, reason: L("analysis.noCompetitionMaxPrice") };
-      return { price: null, reason: L("analysis.noCompetition") };
-    }
-    let target = competitor - undercut;
-    let reason = L("analysis.lowestCompetitorUndercut");
-    if (rule.max != null && target > rule.max) {
-      target = rule.max;
-      reason = L("analysis.cappedAtTheMaxPrice");
-    }
-    if (rule.min != null && target < rule.min) {
-      target = rule.min;
-      reason = L("analysis.raisedToTheMinPrice");
-    }
-    target = Math.max(MIN_BUYER, target);
-    if (snap) {
-      target = snap(target, false);
-      if (rule.min != null && target < rule.min) target = snap(rule.min, true);
-    }
-    if (target === current2) return { price: null, reason: L("analysis.priceIsOptimal") };
-    if (target > current2 && rule.raise === false) return { price: null, reason: L("analysis.raisingIsOff") };
-    return { price: target, reason };
-  }
-  function buyOrderTarget({ current: current2, myQty, buyGraph, rule, net: net4 = null, minQty = 1 }) {
-    const step2 = rule.step ?? 1;
-    const shown3 = net4 ? realPrice(current2, net4) : current2;
-    const up = (p) => net4 ? priceAbove(p - 1, net4) : p;
-    const comp = competitorBuy(buyGraph, shown3, myQty, minQty);
-    if (comp == null) return { price: null, reason: L("analysis.noCompetition") };
-    if (comp >= shown3) {
-      const t = up(comp + step2);
-      if (rule.max != null && t > rule.max) return { price: null, reason: L("analysis.outbiddingMax", { t }), outbid: true };
-      return { price: t, reason: L("analysis.outbidding") };
-    }
-    if (rule.lower && up(comp + step2) < current2) return { price: up(comp + step2), reason: L("analysis.loweringTo2ndPlaceStep") };
-    return { price: null, reason: L("analysis.youAreTheHighest") };
-  }
-  function dealCheck({ price, sellPrice, pub = 0.1, wallet: wallet2 }) {
-    const net4 = receivedFromBuyer(sellPrice, pub, wallet2);
-    return { net: net4, profit: net4 - price, roi: (net4 - price) / price, breakEven: buyerFromReceived(price, pub, wallet2) };
-  }
-  function historyStats(points, now = Date.now()) {
-    const win = (days) => points.filter((p) => p.t >= now - days * 864e5);
-    const wavg = (ps) => {
-      const v = ps.reduce((s, p) => s + p.vol, 0);
-      return v ? Math.round(ps.reduce((s, p) => s + p.price * p.vol, 0) / v) : null;
-    };
-    const d1 = win(1), d7 = win(7), d30 = win(30), d90 = win(90);
-    const med2 = (ps) => {
-      const arr = [...ps].sort((a, b) => a.price - b.price);
-      const tot = arr.reduce((s, p) => s + p.vol, 0);
-      let acc = 0;
-      for (const p of arr) {
-        acc += p.vol;
-        if (acc >= tot / 2) return p.price;
-      }
-      return null;
-    };
-    const avg7 = wavg(d7);
-    const avg30 = wavg(d30);
-    const avg90 = wavg(d90);
-    const prev7 = points.filter((p) => p.t >= now - 14 * 864e5 && p.t < now - 7 * 864e5);
-    const pAvg = wavg(prev7);
-    const prev30 = points.filter((p) => p.t >= now - 60 * 864e5 && p.t < now - 30 * 864e5);
-    const pAvg30 = wavg(prev30);
-    return {
-      vol24: d1.reduce((s, p) => s + p.vol, 0),
-      vol7: d7.reduce((s, p) => s + p.vol, 0),
-      avg7,
-      avg30,
-      med7: med2(d7),
-      min7: d7.length ? Math.min(...d7.map((p) => p.price)) : null,
-      max7: d7.length ? Math.max(...d7.map((p) => p.price)) : null,
-      avg90,
-      trend7: avg7 && pAvg ? (avg7 - pAvg) / pAvg : null,
-      trend30: avg30 && pAvg30 ? (avg30 - pAvg30) / pAvg30 : null,
-      vol30: d30.reduce((s, p) => s + p.vol, 0),
-      vol90: d90.reduce((s, p) => s + p.vol, 0)
-    };
-  }
-  function inventoryMoves(events) {
-    const out = [], seen = /* @__PURE__ */ new Map();
-    const count = (list2) => {
-      const m = /* @__PURE__ */ new Map();
-      for (const i of list2 || []) if (i.hash) m.set(i.hash, (m.get(i.hash) || 0) + (i.amount || 1));
-      return m;
-    };
-    for (const e of events) {
-      if (e.kind === "rynek") continue;
-      const plus = count(e.plus), minus = count(e.minus);
-      for (const [h, n] of minus) {
-        const both = Math.min(n, plus.get(h) || 0);
-        if (both) {
-          minus.set(h, n - both);
-          plus.set(h, plus.get(h) - both);
-        }
-      }
-      for (const [op, side2] of [["in", plus], ["out", minus]]) {
-        for (const [hash, n] of side2) {
-          let qty = n;
-          if (e.kind === "wymiana") {
-            const k = `${op}|${Math.round(e.t / 12e4)}|${hash}`;
-            qty = Math.max(0, n - (seen.get(k) || 0));
-            seen.set(k, Math.max(n, seen.get(k) || 0));
-          }
-          if (qty) out.push({ t: e.t, op, hash, qty });
-        }
-      }
-    }
-    return out;
-  }
-  function tradeYearFixes(rows4, purchases) {
-    const parts = (t) => {
-      const d = new Date(t);
-      return { md: `${d.getMonth()}-${d.getDate()}`, y: d.getFullYear() };
-    };
-    const byDate = /* @__PURE__ */ new Map();
-    for (const p of [...purchases].sort((a, b) => a.t - b.t)) {
-      const k = `${p.hash}|${parts(p.t).md}`;
-      if (!byDate.has(k)) byDate.set(k, []);
-      byDate.get(k).push({ t: p.t, y: parts(p.t).y, used: false });
-    }
-    const list2 = (r) => byDate.get(`${r.hash}|${parts(r.t).md}`) || [];
-    const wrong = [];
-    for (const r of rows4) {
-      const here = list2(r).filter((e) => e.y === parts(r.t).y);
-      if (!here.length) {
-        wrong.push(r);
-        continue;
-      }
-      const free = here.find((e) => !e.used);
-      if (free) free.used = true;
-    }
-    const fixes = /* @__PURE__ */ new Map();
-    for (const r of wrong) {
-      const all3 = list2(r);
-      if (!all3.length) continue;
-      const e = all3.find((x) => !x.used) || all3[all3.length - 1];
-      e.used = true;
-      fixes.set(r.key, e.t);
-    }
-    return fixes;
-  }
-  var wholeHistory = (steamTotal, walked) => steamTotal > 0 && walked >= steamTotal;
-  function fifoPnL(trades, moves = []) {
-    const lots = /* @__PURE__ */ new Map();
-    const items2 = /* @__PURE__ */ new Map();
-    const copies = /* @__PURE__ */ new Map();
-    const realized = [];
-    const when = (x) => x.at ?? x.t;
-    const rank = (x) => x.type === "buy" || x.op === "in" ? 0 : 1;
-    const sorted = [...trades, ...moves].sort((a, b) => when(a) - when(b) || rank(a) - rank(b));
-    const st = (h) => items2.get(h) || items2.set(h, { hash: h, bought: 0, sold: 0, spent: 0, received: 0, realized: 0, matched: 0, holdQty: 0, holdCost: 0, unmatchedSells: 0, gone: 0 }).get(h);
-    const pile = (h) => lots.get(h) || lots.set(h, []).get(h);
-    const fate = (ref) => copies.get(ref) || copies.set(ref, { sold: 0, gone: 0 }).get(ref);
-    for (const tr of sorted) {
-      if (tr.op === "in") {
-        pile(tr.hash).push({ qty: tr.qty, cost: null, t: tr.t });
-        continue;
-      }
-      if (tr.op === "out") {
-        const ls = pile(tr.hash);
-        for (let left2 = tr.qty; left2 > 0 && ls.length; ) {
-          const lot = ls[0], take = Math.min(lot.qty, left2);
-          if (lot.cost != null) {
-            st(tr.hash).gone += take;
-            fate(lot.ref).gone += take;
-          }
-          lot.qty -= take;
-          left2 -= take;
-          if (!lot.qty) ls.shift();
-        }
-        continue;
-      }
-      const s = st(tr.hash);
-      const q = tr.amount || 1;
-      if (tr.type === "buy") {
-        s.bought += q;
-        s.spent += tr.price * q;
-        pile(tr.hash).push({ qty: q, cost: tr.price, t: tr.t, ref: tr.key || `${tr.hash}|${tr.t}` });
-      } else {
-        s.sold += q;
-        s.received += tr.price * q;
-        let left2 = q;
-        const ls = pile(tr.hash);
-        while (left2 > 0 && ls.length) {
-          const lot = ls[0];
-          const take = Math.min(lot.qty, left2);
-          if (lot.cost != null) {
-            const pnl = (tr.price - lot.cost) * take;
-            s.realized += pnl;
-            s.matched += take;
-            fate(lot.ref).sold += take;
-            realized.push({ hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
-          } else s.unmatchedSells += take;
-          lot.qty -= take;
-          left2 -= take;
-          if (!lot.qty) ls.shift();
-        }
-        s.unmatchedSells += left2;
-      }
-    }
-    for (const [h, ls] of lots) {
-      if (!items2.has(h)) continue;
-      const s = st(h), bought = ls.filter((l) => l.cost != null);
-      s.holdQty = bought.reduce((a, l) => a + l.qty, 0);
-      s.holdCost = bought.reduce((a, l) => a + l.qty * l.cost, 0);
-    }
-    const list2 = [...items2.values()];
-    return {
-      items: list2,
-      realized,
-      copies,
-      totals: {
-        spent: list2.reduce((a, s) => a + s.spent, 0),
-        received: list2.reduce((a, s) => a + s.received, 0),
-        realized: list2.reduce((a, s) => a + s.realized, 0),
-        holdCost: list2.reduce((a, s) => a + s.holdCost, 0),
-        trades: trades.length,
-        wins: realized.filter((r) => r.pnl > 0).length,
-        losses: realized.filter((r) => r.pnl < 0).length
-      }
-    };
-  }
-  function curFromText(s = "") {
-    if (/zł/.test(s)) return 6;
-    if (/€/.test(s)) return 3;
-    if (/£/.test(s)) return 2;
-    if (/pуб|руб/i.test(s)) return 5;
-    if (/R\$/.test(s)) return 7;
-    if (/TL|₺/.test(s)) return 17;
-    if (/₴/.test(s)) return 18;
-    if (/CDN\$/.test(s)) return 20;
-    if (/A\$/.test(s)) return 21;
-    if (/¥/.test(s)) return 23;
-    if (/\$/.test(s)) return 1;
-    return null;
-  }
-  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-  function parseMyHistoryHtml(d, parse, now = /* @__PURE__ */ new Date(), dateOf = null) {
-    const doc = parse(d.results_html || "");
-    const assetOf = {};
-    for (const m of String(d.hovers || "").matchAll(/CreateItemHoverFromContainer\(\s*g_rgAssets,\s*'([^']+)_name',\s*(\d+),\s*'(\d+)',\s*'(\d+)'/g)) {
-      assetOf[m[1]] = { appid: m[2], contextid: m[3], id: m[4] };
-    }
-    const out = [];
-    let year = now.getFullYear();
-    let prevMonth = null;
-    for (const row of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
-      const sign = row.querySelector(".market_listing_gainorloss")?.textContent.trim();
-      if (sign !== "+" && sign !== "-") continue;
-      const dates = [...row.querySelectorAll(".market_listing_listed_date")].map((x) => x.textContent.trim()).filter(Boolean);
-      const acted = dates[0] || "";
-      const dm = acted.match(/(\d{1,2})\s+([A-Za-z]{3})/) || acted.match(/([A-Za-z]{3})\s+(\d{1,2})/);
-      const [, listingid, purchaseid] = row.id.match(/^history_row_(\d+)_(\d+)/) || [];
-      let t = 0;
-      if (dm) {
-        const [dd, mon] = /^\d/.test(dm[1]) ? [+dm[1], dm[2]] : [+dm[2], dm[1]];
-        const month = MON[mon.toLowerCase()] ?? 0;
-        if (prevMonth != null && month > prevMonth) year--;
-        if (prevMonth == null && month > now.getMonth()) year--;
-        prevMonth = month;
-        t = new Date(year, month, dd, 12, 0).getTime();
-        if (dateOf) t = dateOf({ listingid, purchaseid, month, day: dd, guess: t }) ?? t;
-      }
-      const priceEl = row.querySelector(".market_listing_price");
-      const priceTxt = priceEl?.textContent.replace(/\s+/g, " ").trim() || "";
-      const pending = /pending|oczekuje/i.test(priceTxt);
-      const price = parsePriceCents(priceTxt);
-      const a = assetOf[row.id] || {};
-      const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
-      const hash = desc.market_hash_name;
-      if (!hash || !(price > 0)) continue;
-      const amount = parseInt(desc.amount ?? desc.original_amount, 10) || 1;
-      const fl = (desc.asset_properties || []).find((p) => p.propertyid === 2)?.float_value;
-      const sd = (desc.asset_properties || []).find((p) => p.propertyid === 1)?.int_value;
-      out.push({
-        key: row.id.replace("history_row_", ""),
-        t,
-        type: sign === "+" ? "buy" : "sell",
-        hash,
-        appid: String(a.appid || 730),
-        amount,
-        // buys: what you paid; sells: what you received, Steam's history row is already after the fees
-        price: Math.round(price / amount),
-        pending,
-        cur: curFromText(priceTxt),
-        name: desc.name,
-        icon: desc.icon_url,
-        color: desc.name_color,
-        assetid: a.id || null,
-        float: fl != null ? parseFloat(fl) : null,
-        seed: sd != null ? parseInt(sd, 10) : null
-      });
-    }
-    return out;
-  }
-  function parseQuotes(rows4, currency) {
-    const out = /* @__PURE__ */ new Map();
-    for (const x of rows4 || []) {
-      if (!x?.strHash || x.eCurrency !== currency) continue;
-      const low = parsePriceCents(x.strMinSellSubtotal);
-      if (low > 0 && Number.isInteger(x.cSellOrders)) out.set(x.strHash, { low, sell: x.cSellOrders });
-    }
-    return out;
-  }
-  var BOOK_MAX_AGE = 10 * 6e4;
-  var bookStillGood = (h, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!h && !!q && now - h.at < maxAge && q.low === h.lowestSell && q.sell === h.sellCount;
-  var bookMaxAge = (hash) => {
-    let n = 0;
-    for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1e3;
-    return BOOK_MAX_AGE * (0.5 + n / 2e3);
-  };
-  var searchRows = (rows4) => (rows4 || []).filter((x) => x?.strHash).map((x) => {
-    const a = x.asset_description || {}, low = parsePriceCents(x.strMinSellSubtotal);
-    return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || "", sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
-  });
-  var WEAR_OF_TAG = { WearCategory0: "Factory New", WearCategory1: "Minimal Wear", WearCategory2: "Field-Tested", WearCategory3: "Well-Worn", WearCategory4: "Battle-Scarred" };
-  var PREFIX_OF_QUALITY = { normal: "", strange: "StatTrak\u2122 ", tournament: "Souvenir ", unusual: "\u2605 ", unusual_strange: "\u2605 StatTrak\u2122 " };
-  var baseName = (h) => String(h || "").replace(/^★ /, "").replace(/^StatTrak™ /, "").replace(/^Souvenir /, "").replace(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/, "");
-  function groupVariants(rep, d) {
-    const names2 = new Set((d?.listings || []).map((x) => x?.description?.market_hash_name).filter(Boolean));
-    const fac = (d?.facets || []).filter((f) => f?.listings > 0 && f.tag);
-    const wears = fac.filter((f) => f.tag.category === "Exterior").map((f) => WEAR_OF_TAG[f.tag.internal_name]).filter(Boolean);
-    const pres = fac.filter((f) => f.tag.category === "Quality").map((f) => PREFIX_OF_QUALITY[f.tag.internal_name]).filter((x) => x != null);
-    const base = baseName(rep);
-    if (base) for (const pre of pres) {
-      if (wears.length) for (const w of wears) names2.add(`${pre}${base} (${w})`);
-      else names2.add(pre + base);
-    }
-    return [...names2];
-  }
-  var savedAskGood = (c, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!c?.ask && !!q && c.lowest === q.low && c.sell === q.sell && now - (c.bookAt || 0) < maxAge;
-  var quoteUnchanged = (a, b) => !!a && !!b && a.low > 0 && a.low === b.low && Math.abs((a.sell || 0) - (b.sell || 0)) <= Math.max(3, Math.round((a.sell || 0) * 0.1));
-  function parsePriceCents(s) {
-    const m = String(s).replace(/\(.*?\)/g, "").match(/[\d][\d\s.,]*/);
-    if (!m) return NaN;
-    let v = m[0].replace(/\s/g, "");
-    const di = Math.max(v.lastIndexOf(","), v.lastIndexOf("."));
-    let int2 = v, dec2 = "";
-    if (di >= 0 && v.length - di - 1 <= 2) {
-      int2 = v.slice(0, di);
-      dec2 = v.slice(di + 1);
-    }
-    return parseInt(int2.replace(/[.,]/g, "") || "0", 10) * 100 + parseInt((dec2 + "00").slice(0, 2), 10);
-  }
-  function optimalSellPrice({ sellGraph, mine = {}, perDay, maxWaitDays = 2, undercut = 1, cap = null, rule = {} }) {
-    if (!(perDay > 0)) return null;
-    const left2 = { ...mine };
-    const others = [];
-    for (const l of levels(sellGraph)) {
-      const own = Math.min(left2[l.price] || 0, l.qty);
-      left2[l.price] = (left2[l.price] || 0) - own;
-      if (l.qty - own > 0) others.push({ price: l.price, qty: l.qty - own });
-    }
-    if (!others.length) return null;
-    let best = null;
-    let ahead = 0;
-    for (const l of others) {
-      const p = l.price - undercut;
-      const wait = (ahead + 1) / perDay;
-      if (wait > maxWaitDays) break;
-      if (p >= MIN_BUYER && (cap == null || p <= cap)) best = { price: p, waitDays: wait, ahead };
-      ahead += l.qty;
-    }
-    if (!best) best = { price: Math.max(MIN_BUYER, others[0].price - undercut), waitDays: 1 / perDay, ahead: 0 };
-    const at = (p) => {
-      let a = 0;
-      for (const l of others) if (l.price <= p) a += l.qty;
-      return { ahead: a, waitDays: (a + 1) / perDay };
-    };
-    if (rule.max != null && best.price > rule.max) best = { ...best, price: rule.max, ...at(rule.max) };
-    if (rule.min != null && best.price < rule.min) best = { ...best, price: rule.min, belowMin: true, ...at(rule.min) };
-    return best;
-  }
-  var LIST_SHARE = 0.6;
-  function listAdvice({ sellGraph, highestBuy = null, perDay = null, d7 = null, d30 = null, held = null, net: net4, maxWaitDays = 2, undercut = 1, mine = {} }) {
-    const asks = levels(sellGraph);
-    if (!asks.length) return null;
-    const quick2 = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net4);
-    const typical2 = d7 ?? d30 ?? null;
-    const falling = !!(d7 && d30 && d7 < d30 * 0.9);
-    const rate = perDay > 0 ? perDay * LIST_SHARE : null;
-    let price = quick2, wait = rate ? 1 / rate : null, ahead = 0;
-    if (rate) {
-      const cap = [typical2 ? Math.round(typical2 * 1.25) : null, held].filter((x) => x > 0);
-      const o = optimalSellPrice({ sellGraph, mine, perDay: rate, maxWaitDays: maxWaitDays * (falling ? 0.5 : 1), undercut, cap: cap.length ? Math.min(...cap) : null });
-      if (o && realPrice(o.price, net4) > quick2) {
-        price = realPrice(o.price, net4);
-        wait = o.waitDays;
-        ahead = o.ahead;
-      }
-    }
-    const instant = highestBuy ? { price: highestBuy, net: net4(highestBuy) } : null;
-    const gain = instant ? net4(price) - instant.net : null;
-    return {
-      price,
-      net: net4(price),
-      wait,
-      ahead,
-      rate,
-      quick: quick2,
-      cheapest: asks[0].price,
-      instant,
-      typical: typical2,
-      falling,
-      sellNow: instant != null && gain <= Math.max(1, Math.round(instant.net * 0.02)),
-      dumped: !!(typical2 && asks[0].price < typical2 * 0.85)
-    };
-  }
-  var WEAR_BOUNDS = [["Factory New", 0, 0.07], ["Minimal Wear", 0.07, 0.15], ["Field-Tested", 0.15, 0.38], ["Well-Worn", 0.38, 0.45], ["Battle-Scarred", 0.45, 1]];
-  function floatRank(f, range = null) {
-    if (!(f >= 0 && f <= 1)) return null;
-    const [min, max] = range || [0, 1];
-    const t = WEAR_BOUNDS.find(([, a, b]) => f >= a && f < b) || WEAR_BOUNDS[WEAR_BOUNDS.length - 1];
-    const lo = Math.max(t[1], min), hi = Math.min(t[2], max);
-    if (!(hi > lo)) return null;
-    const lower = Math.max(0, Math.min(1, (f - lo) / (hi - lo)));
-    return { wear: t[0], lo, hi, lower, best: lo, super: lower <= 1e-3 ? "low" : lower >= 0.999 ? "high" : null };
-  }
-  var FILL_K = [0.97, 1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.13, 1.16, 1.2, 1.25, 1.3];
-  var FILL_N = [1, 2, 4, 7];
-  var FILL_RUN = 5;
-  var FILL_RUN_DAY = 0.5;
-  var REF_UNITS = 5;
-  var horizonOf = (maxWaitDays = 2) => FILL_N.find((x) => x >= maxWaitDays) ?? FILL_N[FILL_N.length - 1];
-  var HOUR_MS = 36e5;
-  function heldTop(next, run = FILL_RUN) {
-    let top = -Infinity;
-    for (let i = 0; i < next.length; i++) {
-      let u = 0, j = i;
-      while (j < next.length && u < run) u += next[j++].vol;
-      if (u < run && i > 0) break;
-      const m = vwMedian(next.slice(i, j));
-      if (m > top) top = m;
-    }
-    return top;
-  }
-  function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}) {
-    if (!points?.length) return null;
-    const end = points[points.length - 1].t;
-    const hr = points.filter((p) => p.t > end - 30 * DAY_MS && p.vol > 0);
-    if (hr.length < 120) return null;
-    const hs = hr.every((p, i) => !i || hr[i - 1].t <= p.t) ? hr : [...hr].sort((a, b) => a.t - b.t);
-    const daily = hs.filter((p) => p.t > end - 7 * DAY_MS).reduce((s, p) => s + p.vol, 0) / 7;
-    const run = Math.max(FILL_RUN, Math.round(daily * runDay));
-    const after = (x) => {
-      let lo = 0, hi = hs.length;
-      while (lo < hi) {
-        const m = lo + hi >> 1;
-        if (hs[m].t <= x) lo = m + 1;
-        else hi = m;
-      }
-      return lo;
-    };
-    const win = (a, b) => hs.slice(after(a), after(b));
-    const priceAt2 = (t) => {
-      const j = after(t);
-      let i = j, u = 0;
-      while (i > 0 && hs[i - 1].t > t - 7 * DAY_MS && (hs[i - 1].t > t - DAY_MS || u < REF_UNITS)) u += hs[--i].vol;
-      return u >= REF_UNITS ? vwMedian(hs.slice(i, j)) : null;
-    };
-    const ref = priceAt2(end);
-    if (!ref) return null;
-    const P = {}, D = {};
-    let n = 0;
-    const rOf = /* @__PURE__ */ new Map();
-    for (const N of FILL_N) {
-      const hits = FILL_K.map(() => 0);
-      let starts = 0, dsum = 0;
-      for (let t = hs[0].t + 7 * DAY_MS; t <= end - N * DAY_MS; t += 3 * HOUR_MS) {
-        if (!rOf.has(t)) rOf.set(t, priceAt2(t));
-        const r = rOf.get(t);
-        const next = win(t, t + N * DAY_MS);
-        if (!r || !next.length) continue;
-        const top = heldTop(next, run) / r;
-        FILL_K.forEach((k, i) => {
-          if (top >= k) hits[i]++;
-        });
-        const lastDay = next.filter((p) => p.t > t + (N - 1) * DAY_MS);
-        dsum += (vwMedian(lastDay.length ? lastDay : next) || r) / r;
-        starts++;
-      }
-      if (starts < minStarts) continue;
-      P[N] = hits.map((h) => Math.round(h / starts * 100) / 100);
-      D[N] = Math.round(dsum / starts * 1e3) / 1e3;
-      if (N === 2) n = starts;
-    }
-    return Object.keys(P).length ? { ref, P, D, n, run } : null;
-  }
-  function anchorTable(table, sellGraph) {
-    const lv = levels(sellGraph);
-    if (!table || !lv.length) return table;
-    let cum = 0, third = lv[lv.length - 1].price;
-    for (const l of lv) {
-      cum += l.qty;
-      if (cum >= 3) {
-        third = l.price;
-        break;
-      }
-    }
-    const ref = Math.min(third, table.ref);
-    return ref === table.ref ? table : { ...table, ref };
-  }
-  function fillChance(table, N, p) {
-    const P = table?.P?.[N];
-    if (!P) return null;
-    const k = p / table.ref;
-    if (k <= FILL_K[0]) return P[0];
-    if (k > FILL_K[FILL_K.length - 1]) return 0;
-    for (let i = 1; i < FILL_K.length; i++) {
-      if (k <= FILL_K[i]) {
-        const a = FILL_K[i - 1], b = FILL_K[i];
-        return P[i - 1] + (P[i] - P[i - 1]) * (k - a) / (b - a);
-      }
-    }
-    return 0;
-  }
-  var MIN_CHANCE = 0.5;
-  var CHANCE_FIT = 0.92;
-  var DUMP_K = 0.95;
-  var MARKET_QUEUE_DAYS = 2 / 24;
-  function queueChoice({ table, perDay, levels: lv, net: net4, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K }) {
-    const N = horizonOf(maxWaitDays);
-    if (!table?.P?.[N] || !(perDay > 0) || !lv?.length) return null;
-    const x = perDay * N;
-    const atLeast = (m) => {
-      let term = Math.exp(-x), cdf2 = 0;
-      for (let i = 0; i < m; i++) {
-        cdf2 += term;
-        term *= x / (i + 1);
-      }
-      return 1 - cdf2;
-    };
-    const one = atLeast(1);
-    const later = net4(Math.round(table.ref * table.D[N]));
-    let best = null, prev = null, atMarket = 0;
-    for (const l of lv) {
-      if (prev && prev.price >= table.ref * dumpK) atMarket += l.ahead - prev.ahead;
-      if (atMarket > perDay * MARKET_QUEUE_DAYS) break;
-      prev = l;
-      const behind = l.ahead ? one > 0 ? atLeast(l.ahead + 1) / one : 0 : 1;
-      if (l.ahead && behind < MIN_CHANCE) break;
-      const p = realPrice(Math.max(MIN_BUYER, l.price - undercut), net4);
-      const c = Math.min(1, (fillChance(table, N, p) ?? 0) * CHANCE_FIT * behind);
-      if (l.ahead && c < MIN_CHANCE) continue;
-      const ev = c * net4(p) + (1 - c) * later;
-      if (!best || ev > best.ev) best = { price: l.price, ev };
-    }
-    return best ? best.price : null;
-  }
-  var sellChance = (table, N, p, sellGraph = null) => {
-    const c = fillChance(anchorTable(table, sellGraph), N, p);
-    return c == null ? null : c * CHANCE_FIT;
-  };
-  function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net: net4, maxWaitDays = 2, undercut = 1 }) {
-    const asks = levels(sellGraph);
-    const N = horizonOf(maxWaitDays);
-    if (!raw?.P?.[N] || !asks.length) return null;
-    const table = anchorTable(raw, sellGraph);
-    const ref = table.ref;
-    const quick2 = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net4);
-    const later = net4(Math.round(ref * table.D[N]));
-    const floor = highestBuy ? priceAbove(highestBuy, net4) : MIN_BUYER;
-    const cands = [.../* @__PURE__ */ new Set([...FILL_K.map((k) => realPrice(Math.round(ref * k), net4)), quick2])].filter((p) => p >= Math.max(MIN_BUYER, floor));
-    const opts = cands.map((p) => {
-      const c = fillChance(table, N, p) * CHANCE_FIT;
-      return { price: p, chance: c, ev: c * net4(p) + (1 - c) * later };
-    }).sort((a, b) => a.price - b.price);
-    const ok = opts.filter((o) => o.chance >= MIN_CHANCE);
-    const pool = ok.length ? ok : opts;
-    const instant = highestBuy ? { price: highestBuy, net: net4(highestBuy) } : null;
-    let best = pool.length ? pool.reduce((b, o) => o.ev > b.ev + 0.5 ? o : b, pool[0]) : null;
-    const instantBest = !!instant && (!best || instant.net >= best.ev);
-    if (instantBest) best = { price: instant.price, chance: 1, ev: instant.net };
-    if (!best) return null;
-    const gain = instant ? best.ev - instant.net : null;
-    return {
-      method: "fill",
-      horizon: N,
-      price: best.price,
-      net: net4(best.price),
-      chance: best.chance,
-      ev: best.ev,
-      lowChance: !instantBest && !ok.length,
-      instantBest,
-      options: opts.filter((o) => o.chance >= 0.2),
-      quick: quick2,
-      cheapest: asks[0].price,
-      instant,
-      typical: raw.ref,
-      starts: table.n,
-      falling: table.D[N] < 0.97,
-      wait: null,
-      rate: null,
-      ahead: 0,
-      sellNow: instant != null && (instantBest || gain <= Math.max(1, Math.round(instant.net * 0.02))),
-      dumped: asks[0].price < raw.ref * 0.85
-      // vs the sales: the anchored ref is never far above the cheapest
-    };
-  }
-  var DAY_MS = 864e5;
-  var dayIdx = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
-  var medianOf = (a) => {
-    if (!a.length) return null;
-    const s = [...a].sort((x, y) => x - y);
-    return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
-  };
-  var vwMedian = (pts) => {
-    if (!pts.length) return null;
-    const s = [...pts].sort((a, b) => a.price - b.price);
-    const tot = s.reduce((q, p) => q + (p.vol || 1), 0);
-    let acc = 0;
-    for (const p of s) {
-      acc += p.vol || 1;
-      if (acc >= tot / 2) return p.price;
-    }
-    return s[s.length - 1].price;
-  };
-  function dailyBars(points) {
-    const m = /* @__PURE__ */ new Map();
-    for (const p of points) {
-      const d = Math.floor(p.t / DAY_MS);
-      const a = m.get(d);
-      if (a) a.push(p);
-      else m.set(d, [p]);
-    }
-    return [...m].sort((a, b) => a[0] - b[0]).map(([d, a]) => ({ d, med: vwMedian(a), v: a.reduce((q, p) => q + (p.vol || 1), 0) }));
-  }
-  function recentTrend(points) {
-    if (!points?.length) return null;
-    const bars = dailyBars(points);
-    const last = bars[bars.length - 1].d;
-    const at = (d) => {
-      const w = bars.filter((b) => b.d > d - 30 && b.d <= d);
-      return w.length >= 5 ? vwMedian(w.map((b) => ({ price: b.med, vol: b.v }))) : null;
-    };
-    const now = at(last), m3 = at(last - 91), m6 = at(last - 182);
-    if (!now) return null;
-    const ch = (x) => x ? Math.round((now / x - 1) * 1e3) / 1e3 : null;
-    return { now, m3, m6, t3: ch(m3), t6: ch(m6) };
-  }
-  function holdStats(points, feeMult2 = 1.15) {
-    const bars = dailyBars(points || []);
-    if (bars.length < 60) return null;
-    const byD = new Map(bars.map((b) => [b.d, b]));
-    const avg2 = (a, z) => {
-      let s = 0, v = 0;
-      for (let k = a; k <= z; k++) {
-        const b = byD.get(k);
-        if (b) {
-          s += b.med * b.v;
-          v += b.v;
-        }
-      }
-      return v ? s / v : null;
-    };
-    const first = bars[0].d, last = bars[bars.length - 1].d;
-    const ret = (buy, sell2) => buy && sell2 && buy >= 100 ? sell2 / feeMult2 / buy - 1 : null;
-    const sum = (a) => a.length ? { n: a.length, wins: a.filter((x) => x > 0).length, win: a.filter((x) => x > 0).length / a.length, med: medianOf(a) } : null;
-    const winters = [];
-    for (let y = new Date(first * DAY_MS).getUTCFullYear(); y <= new Date(last * DAY_MS).getUTCFullYear(); y++) {
-      const s = dayIdx(y, 11, 22), e = dayIdx(y, 11, 29);
-      if (first > s - 365) continue;
-      const r = ret(avg2(s, e), avg2(e + 177, e + 187));
-      if (r != null) winters.push({ y, r });
-    }
-    const roll = (n) => {
-      const a = [];
-      for (let t = first + 180; t + n + 5 <= last; t += 15) {
-        const r = ret(avg2(t - 3, t - 1), avg2(t + n - 5, t + n + 5));
-        if (r != null) a.push(r);
-      }
-      return a;
-    };
-    const cur = avg2(last - 6, last);
-    const year = last - first >= 180 ? avg2(last - 364, last) : null;
-    const m30 = avg2(last - 36, last - 30);
-    const wk = [];
-    for (let t = last; t - 7 >= Math.max(first, last - 182); t -= 7) {
-      const a = avg2(t - 1, t), b = avg2(t - 8, t - 7);
-      if (a && b) wk.push(Math.log(a / b));
-    }
-    const mu = wk.length ? wk.reduce((s, x) => s + x, 0) / wk.length : 0;
-    return {
-      ageDays: last - first,
-      cur,
-      vsYear: cur && year ? cur / year - 1 : null,
-      trend30: cur && m30 ? cur / m30 - 1 : null,
-      sigmaWeek: wk.length >= 8 ? Math.sqrt(wk.reduce((s, x) => s + (x - mu) ** 2, 0) / wk.length) : null,
-      winters,
-      winter: sum(winters.map((w) => w.r)),
-      y1: sum(roll(365)),
-      y2: sum(roll(730))
-    };
-  }
-  function flipCeiling({ buyGraph, sellGraph, net: net4, depth = 50 }) {
-    const bids = levels(buyGraph), asks = levels(sellGraph);
-    if (!bids.length || !asks.length) return null;
-    const deep = (lv) => {
-      let c = 0;
-      for (const l of lv) {
-        c += l.qty;
-        if (c >= depth) return l.price;
-      }
-      return lv[lv.length - 1].price;
-    };
-    const buy = priceAbove(deep(bids), net4);
-    return (net4(Math.max(MIN_BUYER, deep(asks) - 1)) - buy) / buy;
-  }
-  var isWeaponCase = (hash = "") => (/ Case$/.test(hash) || /^CS:GO Weapon Case \d$/.test(hash)) && !/souvenir|terminal/i.test(hash);
-  var flipDepth = (sellCount) => sellCount >= 3e3 ? 50 : 3;
-  function buyPlan({ buyGraph, sellGraph, points, net: net4, sell: sell2, from, qty = 1, minRoi = 0.03 }) {
-    const got = net4(sell2);
-    if (!(got > 0)) return null;
-    const roiTop = Math.floor(got / (1 + minRoi));
-    if (roiTop < MIN_BUYER) return null;
-    const maxZero = realPrice(got, net4), maxRoi = realPrice(roiTop, net4);
-    const asks = levels(sellGraph), bids = levels(buyGraph);
-    let left2 = qty, total = 0, top = null, listed2 = 0, cheap = 0;
-    for (const l of asks) {
-      listed2 += l.qty;
-      if (l.price <= maxRoi) cheap += l.qty;
-      if (left2 > 0) {
-        const n = Math.min(left2, l.qty);
-        total += n * l.price;
-        left2 -= n;
-        top = l.price;
-      }
-    }
-    const now = left2 > 0 ? { short: left2, listed: listed2 } : { price: top, total, avg: total / qty, profit: got * qty - total, roi: (got * qty - total) / total, listed: listed2 };
-    const end = points?.length ? points[points.length - 1].t : 0;
-    const d7 = (points || []).filter((p) => p.t > end - 7 * DAY_MS);
-    const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
-    const lo = Math.max(MIN_BUYER, Math.min(from ?? maxRoi, maxRoi));
-    const marks = new Set([lo, maxRoi, maxZero].map((p) => realPrice(p, net4)));
-    for (let i = 1; i <= 3; i++) marks.add(realPrice(Math.round(lo + (maxRoi - lo) * i / 4), net4));
-    const ladder = [...marks].filter((p) => p >= MIN_BUYER).sort((a, b) => a - b).map((price) => {
-      const week = d7.filter((p) => p.price <= price).reduce((s, p) => s + (p.vol || 0), 0);
-      const ahead = bids.filter((l) => l.price >= price).reduce((s, l) => s + l.qty, 0);
-      return { price, profit: got - price, roi: (got - price) / price, week, share: v7 ? week / v7 : 0, ahead, days: week > 0 ? (ahead + qty) / (week / 7) : null };
-    });
-    return { sell: sell2, got, maxZero, maxRoi, cheap, now, ladder };
-  }
-  function flipReal({ buyGraph, sellGraph, points, net: net4 }) {
-    const bids = levels(buyGraph), asks = levels(sellGraph);
-    if (!bids.length || !asks.length || !points?.length) return null;
-    const end = points[points.length - 1].t;
-    const d1 = points.filter((p) => p.t > end - DAY_MS), d7 = points.filter((p) => p.t > end - 7 * DAY_MS);
-    const vol24 = d1.reduce((s, p) => s + (p.vol || 0), 0);
-    const need = Math.max(3, Math.ceil(vol24 * 2e-3));
-    const deep = (lv) => {
-      let c = 0;
-      for (const l of lv) {
-        c += l.qty;
-        if (c >= need) return l.price;
-      }
-      return lv[lv.length - 1].price;
-    };
-    const bid = deep(bids), ask2 = deep(asks);
-    const sell24 = vwMedian(d1.length ? d1 : d7);
-    if (sell24 == null) return null;
-    const med7 = vwMedian(d7) ?? sell24;
-    const buy = priceAbove(bid, net4);
-    const sell2 = Math.max(MIN_BUYER, Math.min(sell24, med7, ask2 - 1));
-    const got = net4(sell2);
-    const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
-    const week = d7.filter((p) => p.price <= buy).reduce((s, p) => s + (p.vol || 0), 0);
-    return { bid, ask: ask2, buy, sell: sell2, sell24, med7, net: got, profit: got - buy, roi: (got - buy) / buy, week, fill7: v7 ? week / v7 : 0, vol24 };
-  }
-
   // src/core/steam.js
-  var NO_ORDERS = () => L("steam.noOrderData");
+  var coded = (code, msg) => Object.assign(new Error(msg), { code });
+  var noOrders = (msg = L("steam.noOrderData")) => coded("noOrders", msg);
   var ORIGIN = "https://steamcommunity.com";
   var bus = emitter();
   function scanScripts(re) {
@@ -5466,23 +5481,38 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     _ctx = { steamId: steamId || get("steamId", null), sessionId, wallet: wallet2, walletAt: wj ? Date.now() : 0, loggedIn: !!(steamId && sessionId) };
     return _ctx;
   }
-  async function marketListings(appid, hash, { start = 0, count = 100 } = {}) {
-    const w = wallet();
-    const d = await schedule("page", () => getJSON(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}/render/?query=&start=${start}&count=${count}&country=${w.country || "PL"}&language=english&currency=${w.currency}`));
-    if (!d?.success) throw new Error(L("steam.steamReturnedNoListings"));
-    const props = new Map((Array.isArray(d.asset_properties) ? d.asset_properties : []).map((p) => [String(p.assetid), p.asset_properties || []]));
-    const out = [];
-    for (const l of Object.values(d.listinginfo || {})) {
-      const a = l.asset || {};
-      const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
-      const pr = props.get(String(a.id)) || a.asset_properties || desc.asset_properties || [];
+  var groupIds = bucket("groupIds");
+  async function groupOf(hash) {
+    const base = baseName(hash);
+    const known = groupIds.get(base);
+    if (known) return known;
+    const d = await marketSearchPage({ appid: 730, strQuery: base.replace(/[|★]/g, " ").replace(/\s+/g, " ").trim(), count: 10 }, "english");
+    const row = d.results.find((r) => r.group && baseName(r.hash_name) === base);
+    if (!row) throw new Error(L("steam.steamReturnedNoListings"));
+    groupIds.set(base, row.group);
+    return row.group;
+  }
+  var LISTINGS_PAGE = 20;
+  async function marketListings(appid, hash, { start = 0 } = {}) {
+    if (String(appid) !== "730") throw new Error(L("steam.steamReturnedNoListings"));
+    const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
+    let d = await listingsForItem(qp);
+    if (!d) {
+      await sleep(1500);
+      d = await listingsForItem(qp);
+    }
+    if (!d) throw new Error(L("steam.steamReturnedNoListings"));
+    const cur = wallet().currency, out = [];
+    for (const l of d.listings || []) {
+      const buyer = (l.unPrice || 0) + (l.unFee || 0);
+      if (!(buyer > 0) || l.eCurrency && l.eCurrency !== cur) continue;
+      if (l.description?.market_hash_name && l.description.market_hash_name !== hash) continue;
+      const pr = l.asset?.asset_properties || [];
       const fl = pr.find((p) => p.propertyid === 2)?.float_value;
       const seed = pr.find((p) => p.propertyid === 1)?.int_value;
-      const buyer = (l.converted_price ?? l.price ?? 0) + (l.converted_fee ?? l.fee ?? 0);
-      if (!(buyer > 0)) continue;
       out.push({ id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null });
     }
-    return { total: d.total_count || 0, listings: out.sort((x, y) => x.price - y.price) };
+    return { total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price) };
   }
   function steamIdFromAccount(html) {
     const acc = html.match(/CurrentUserWalletDetails\\*",(\d{1,10})\]/)?.[1];
@@ -5647,7 +5677,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const p = new URL(url, ORIGIN).pathname;
       if (/^\/inventory\//.test(p)) return "/inventory";
       if (/^\/market\/listings\//.test(p)) return /\/render\/?$/.test(p) ? "/market/listings/\u2026/render" : "/market/listings/\u2026";
-      if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? "/\u2026/inventoryhistory" : "/\u2026/(profil)";
+      if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? "/\u2026/inventoryhistory" : "/\u2026/(profile)";
       return p.replace(/\/\d{5,}(\/|$)/g, "/\u2026$1").replace(/\/$/, "");
     } catch {
       return "?";
@@ -5739,9 +5769,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     });
     return p;
   }
-  async function getJSON(url) {
+  async function getJSON(url, headers = void 0) {
     countReq("url:" + endpointOf(url));
-    const r = await fetch(url, { credentials: "include" });
+    const r = await fetch(url, { credentials: "include", headers });
     if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L("steam.steamTooManyRequests429") : r.status === 403 ? L("steam.noAccess403PrivateInventory") : void 0);
     const t = await r.text();
     try {
@@ -5756,24 +5786,44 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L("steam.steamTooManyRequests429") : void 0);
     return r.text();
   }
-  async function post(url, data3, referrer) {
-    countReq("url:" + endpointOf(url));
-    const r = await fetch(url, {
-      method: "POST",
-      credentials: "include",
-      referrer: referrer || `${ORIGIN}/market/`,
-      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-      body: new URLSearchParams({ sessionid: ctx().sessionId, ...data3 })
-    });
-    let json = null;
-    try {
-      json = await r.json();
-    } catch {
-    }
-    if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
-    return { ok: r.ok, status: r.status, json: json || {} };
+  async function queryAction(path, name, qp, lang2 = null) {
+    const url = `${ORIGIN}/market/${path}?q=${name}&qp=${encodeURIComponent(JSON.stringify(qp))}${lang2 ? `&l=${lang2}` : ""}`;
+    return (await getJSON(url, { "x-valve-action-type": "queryAction" }))?.data ?? null;
   }
-  async function myListings() {
+  async function post(url, data3, referrer) {
+    writes++;
+    try {
+      countReq("url:" + endpointOf(url));
+      const r = await fetch(url, {
+        method: "POST",
+        credentials: "include",
+        referrer: referrer || `${ORIGIN}/market/`,
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        body: new URLSearchParams({ sessionid: ctx().sessionId, ...data3 })
+      });
+      let json = null;
+      try {
+        json = await r.json();
+      } catch {
+      }
+      if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
+      return { ok: r.ok, status: r.status, json: json || {} };
+    } finally {
+      writes++;
+    }
+  }
+  var writes = 0;
+  var listingsRun = null;
+  function myListings() {
+    if (listingsRun && listingsRun.writes === writes) return listingsRun.p;
+    const run = { writes, p: null };
+    run.p = loadMyListings().finally(() => {
+      if (listingsRun === run) listingsRun = null;
+    });
+    listingsRun = run;
+    return run.p;
+  }
+  async function loadMyListings() {
     const listings = [];
     let buyOrders = [];
     let toConfirm = 0;
@@ -5909,22 +5959,22 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   function rememberProps(items2) {
     try {
       const m = propsAll();
-      let changed = false;
+      let changed2 = false;
       for (const i of items2) {
         if (i.float == null && !i.nameTag) continue;
         const v = [i.float, i.seed, i.nameTag || null];
         const old = m[i.assetid];
         if (!old || old[0] !== v[0] || old[2] !== v[2]) {
           m[i.assetid] = v;
-          changed = true;
+          changed2 = true;
         }
       }
       const keys = Object.keys(m);
       if (keys.length > PROPS_MAX) {
         keys.slice(0, keys.length - PROPS_MAX).forEach((k) => delete m[k]);
-        changed = true;
+        changed2 = true;
       }
-      if (changed) set(PROPS_KEY, m);
+      if (changed2) set(PROPS_KEY, m);
       propsMem = m;
       propsAt = Date.now();
     } catch {
@@ -5964,7 +6014,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           if (si < SIZES.length - 1) {
             si++;
             set("invPage", SIZES[si]);
-            console.warn(`[Flipster] ekwipunek: Steam ${e.status}, zmniejszam stron\u0119 do ${SIZES[si]}`);
+            console.warn(`[Flipster] inventory: Steam ${e.status}, page size down to ${SIZES[si]}`);
             continue;
           }
           if (++tries > 2) throw new HttpError(e.status, L("steam.steamIsntReturningTheInventory", { status: e.status }));
@@ -6026,7 +6076,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       // 2025+ inventory: listed items stay in the inventory "sealed" (sealed_type 1); other sealed = trade protection
       sealed: Number(ds.sealed_type) === 1 ? "listed" : ds.sealed ? "protected" : null,
       inspect,
-      lock: /after|Tradable|Marketable|protected/i.test(lock) ? lock.replace(/<[^>]+>/g, "") : ds.sealed && Number(ds.sealed_type) !== 1 ? "Ochrona handlu (trade protection)" : ""
+      lock: /after|Tradable|Marketable|protected/i.test(lock) ? lock.replace(/<[^>]+>/g, "") : ds.sealed && Number(ds.sealed_type) !== 1 ? L("steam.tradeProtection") : ""
     };
   }
   async function priceOverview(appid, hash, currency = wallet().currency) {
@@ -6048,7 +6098,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (cached3) return cached3;
     const html = await schedule("page", () => getText(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`));
     const m = html.match(/Market_LoadOrderSpread\(\s*(\d+)\s*\)/) || html.match(/item_?name_?id["']?\s*[:=]\s*["']?(\d+)/i);
-    if (!m) throw new Error(L("steam.couldntLoadBuyOrdersNew"));
+    if (!m) throw noOrders(L("steam.couldntLoadBuyOrdersNew"));
     nameIds.set(key, m[1]);
     return m[1];
   }
@@ -6064,15 +6114,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return out;
   }
   async function orderBook(appid, hash) {
-    const url = `${ORIGIN}/market/orderbook?q=Load&qp=${encodeURIComponent(JSON.stringify([Number(appid), hash]))}`;
-    const d = await schedule("hist", async () => {
-      const r = await fetch(url, { credentials: "include", headers: { "x-valve-action-type": "queryAction" } });
-      if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
-      if (!r.ok) throw new HttpError(r.status);
-      return r.json();
-    });
-    const b = d?.data?.success ? d.data.data : null;
-    if (!b) throw new Error(NO_ORDERS());
+    const d = await schedule("hist", () => queryAction("orderbook", "Load", [Number(appid), hash]));
+    const b = d?.success ? d.data : null;
+    if (!b) throw noOrders();
     return parseOrderBook(b);
   }
   function parseOrderBook(b) {
@@ -6087,27 +6131,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       at: Date.now()
     };
   }
-  var searchAction = (q, lang2 = null) => schedule("quote", async () => {
-    countReq("url:/market/actions");
-    const r = await fetch(`${ORIGIN}/market/actions?q=Search&qp=${encodeURIComponent(JSON.stringify([q]))}${lang2 ? `&l=${lang2}` : ""}`, { credentials: "include", headers: { "x-valve-action-type": "queryAction" } });
-    if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
-    if (!r.ok) throw new HttpError(r.status);
-    return (await r.json())?.data;
-  }, { retry: false });
-  var listingsForItem = (qp) => schedule("quote", async () => {
-    countReq("url:/market/actions");
-    const r = await fetch(`${ORIGIN}/market/actions?q=QueryListingsForItem&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: "include", headers: { "x-valve-action-type": "queryAction" } });
-    if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
-    if (!r.ok) throw new HttpError(r.status);
-    return (await r.json())?.data || null;
-  });
-  var searchDescriptions = (qp) => schedule("quote", async () => {
-    countReq("url:/market/actions");
-    const r = await fetch(`${ORIGIN}/market/actions?q=SearchDescriptions&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: "include", headers: { "x-valve-action-type": "queryAction" } });
-    if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
-    if (!r.ok) throw new HttpError(r.status);
-    return (await r.json())?.data || null;
-  });
+  var searchAction = (q, lang2 = null) => schedule("quote", () => queryAction("actions", "Search", [q], lang2), { retry: false });
+  var listingsForItem = (qp) => schedule("quote", () => queryAction("actions", "QueryListingsForItem", [qp], "english"));
+  var searchDescriptions = (qp) => schedule("quote", () => queryAction("actions", "SearchDescriptions", [qp], "english"));
   async function marketSearchPage(q, lang2 = null) {
     if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L("steam.steamTooManyRequests429"));
     const d = await searchAction({ strQuery: "", count: 100, ...q }, lang2);
@@ -6160,7 +6186,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             orderBookBroken = true;
             break;
           }
-          if (e.message === NO_ORDERS()) throw new Error(L("steam.noOrderDataCheckThe", { hash }));
+          if (e.code === "noOrders") throw noOrders(L("steam.noOrderDataCheckThe", { hash }));
           if (e.status >= 500 && attempt === 0) {
             await sleep(1500);
             continue;
@@ -6182,7 +6208,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       "hist",
       () => getJSON(`${ORIGIN}/market/itemordershistogram?country=${w.country || "PL"}&language=english&currency=${w.currency}&item_nameid=${id}&two_factor=0`)
     );
-    if (!d.success) throw new Error(NO_ORDERS());
+    if (!d.success) throw noOrders();
     return {
       highestBuy: d.highest_buy_order ? parseInt(d.highest_buy_order, 10) : null,
       lowestSell: d.lowest_sell_order ? parseInt(d.lowest_sell_order, 10) : null,
@@ -6194,21 +6220,36 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     };
   }
   var priceHistory = (appid, hash, { remember = false, force = false } = {}) => cached(`ph|${appid}|${hash}`, force ? 0 : ttl(), () => fetchPriceHistory(appid, hash), (v) => remember && v?.length > 0);
+  var LEGACY_PH = "legacyPriceHist";
+  var legacyPhOn = () => !(get(LEGACY_PH, null)?.skipUntil > Date.now());
+  function noteLegacyPh(ok) {
+    const s = get(LEGACY_PH, null) || { fails: 0 };
+    if (ok) {
+      if (s.fails || s.skipUntil) set(LEGACY_PH, { fails: 0 });
+      return;
+    }
+    const fails = (s.fails || 0) + 1;
+    set(LEGACY_PH, fails >= 3 ? { fails: 0, skipUntil: Date.now() + 24 * 36e5 } : { fails });
+    if (fails >= 3) console.info("[Flipster] /market/pricehistory keeps failing, using the new price history query for a day");
+  }
   async function fetchPriceHistory(appid, hash) {
-    let d;
-    try {
-      d = await schedule("market", () => getJSON(`${ORIGIN}/market/pricehistory/?appid=${appid}&market_hash_name=${encodeURIComponent(hash)}`));
-    } catch (e) {
-      if (e.status === 429) throw e;
-      d = null;
+    let d = null, legacy = false;
+    if (legacyPhOn()) {
+      legacy = true;
+      try {
+        d = await schedule("market", () => getJSON(`${ORIGIN}/market/pricehistory/?appid=${appid}&market_hash_name=${encodeURIComponent(hash)}`));
+      } catch (e) {
+        if (e.status === 429) throw e;
+        d = null;
+      }
     }
     if (!d?.success) {
-      const url = `${ORIGIN}/market/actions?q=QueryPriceHistory&qp=${encodeURIComponent(JSON.stringify([Number(appid), hash]))}`;
-      const r = await schedule("market", () => fetch(url, { credentials: "include", headers: { "x-valve-action-type": "queryAction" } }).then((x) => x.json()));
-      const inner = r?.data?.data ?? r?.data;
+      const r = await schedule("market", () => queryAction("actions", "QueryPriceHistory", [Number(appid), hash]));
+      const inner = r?.data ?? r;
       d = { success: true, prices: Array.isArray(inner) ? inner : inner?.prices || [] };
-    }
-    if (!d.prices?.length) throw new Error(L("steam.noPriceHistory"));
+      if (legacy && d.prices.length) noteLegacyPh(false);
+    } else if (legacy) noteLegacyPh(true);
+    if (!d.prices?.length) throw coded("noHistory", L("steam.noPriceHistory"));
     return (d.prices || []).map((p) => Array.isArray(p) ? { t: Date.parse(String(p[0]).replace(/: \+0$/, ":00 +0000")), price: Math.round(p[1] * 100), vol: parseInt(p[2], 10) || 0 } : { t: p.time * 1e3, price: Math.round(p.price_median * 100), vol: parseInt(p.purchases, 10) || 0 });
   }
   var myHistoryPage = (start, count = 500) => schedule("market", () => getJSON(`${ORIGIN}/market/myhistory/render/?query=&start=${start}&count=${count}&norender=1`));
@@ -6288,10 +6329,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         const h = await hist(appid, hash, force ? 0 : 6e4);
         onEach?.(hash, h.lowestSell, null, ++done, todo.length);
       } catch (e) {
-        if (e.status === 400 || e.status === 404 || /brak danych o zleceniach|nie udało się pobrać zleceń|no order data|couldn't load buy orders/.test(e.message || "")) {
-          const k = appid + "|" + hash;
+        if (e.status === 400 || e.status === 404 || e.code === "noOrders") {
           const old = cached2(appid, hash);
-          cache.set(k, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] });
+          cache.set(appid + "|" + hash, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] });
         }
         onEach?.(hash, null, e, ++done, todo.length);
         if (e.status === 429) break;
@@ -6310,6 +6350,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (n) cache.replace(all3);
   }
   var hcache = /* @__PURE__ */ new Map();
+  var inflight2 = /* @__PURE__ */ new Map();
   async function hist(appid, hash, maxAgeMs = 6e4) {
     const k = appid + "|" + hash;
     const c = hcache.get(k);
@@ -6334,7 +6375,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (d) hcache.set(k, d);
     return d || null;
   }
-  var inflight2 = /* @__PURE__ */ new Map();
   async function fetchHist(appid, hash, k) {
     const h = await histogram(appid, hash);
     hcache.set(k, h);
@@ -6429,10 +6469,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return null;
   }
   var invMap = async (appid, contextid) => new Map((await inventory(void 0, appid, contextid)).map((i) => [i.assetid, i]));
-  async function relist(jobs, hooks = {}) {
+  async function relist(jobs, hooks2 = {}) {
     const { onStatus = () => {
     }, log: log2 = () => {
-    }, isCancelled = () => false } = hooks;
+    }, isCancelled = () => false } = hooks2;
     const res = { ok: 0, failed: 0, confirm: 0, waiting: [] };
     const groups2 = /* @__PURE__ */ new Map();
     for (const j of jobs) {
@@ -6447,7 +6487,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const removed = [];
       for (const j of list2) {
         if (isCancelled()) {
-          onStatus(j.listing, "anulowano", "warn");
+          onStatus(j.listing, L("relist-engine.cancelled"), "warn");
           continue;
         }
         onStatus(j.listing, L("relist-engine.removing"));
@@ -6506,10 +6546,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
     return res;
   }
-  async function sellMany(jobs, hooks = {}) {
+  async function sellMany(jobs, hooks2 = {}) {
     const { onStatus = () => {
     }, log: log2 = () => {
-    }, isCancelled = () => false } = hooks;
+    }, isCancelled = () => false } = hooks2;
     const res = { ok: 0, failed: 0, confirm: 0 };
     for (const j of jobs) {
       if (isCancelled()) break;
@@ -7073,12 +7113,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const c = ctx();
     let url = `${ORIGIN}/profiles/${c.steamId}/inventoryhistory/?ajax=1&l=english&sessionid=${c.sessionId}&app%5B%5D=${app2}`;
     if (cursor) url += `&cursor%5Btime%5D=${cursor.time}&cursor%5Btime_frac%5D=${cursor.time_frac}&cursor%5Bs%5D=${cursor.s}`;
-    const d = await schedule("inv", async () => {
-      const r = await fetch(url, { credentials: "include" });
-      if (r.status === 429) throw new HttpError(429, L("invhistory.steamTooManyRequests429"));
-      if (!r.ok) throw new HttpError(r.status);
-      return r.json();
-    });
+    const d = await schedule("inv", () => getJSON(url));
     if (!d || d.success === false) throw new Error(d?.error || L("invhistory.steamReturnedNoInventoryHistory"));
     return d;
   }
@@ -7149,7 +7184,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (m) return m[1];
     const v = href.match(/\/id\/([^/?#]+)/);
     if (!v) return null;
-    const xml = await schedule("page", () => fetch(`${ORIGIN}/id/${v[1]}/?xml=1`, { credentials: "include" }).then((r) => r.text()));
+    const xml = await schedule("page", () => getText(`${ORIGIN}/id/${v[1]}/?xml=1`));
     return xml.match(/<steamID64>(\d{17})<\/steamID64>/)?.[1] || null;
   }
   var ownerState = (href, hash) => ownerCache.get(href + "|" + hash) || null;
@@ -7330,93 +7365,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       mem2 = null;
       log(L("storehist.steamPurchaseHistory") + e.message, "warn");
     }
-  }
-
-  // src/features/casedb.js
-  var BASE = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/";
-  var KEY2 = "caseDB";
-  var WEEK = 7 * 864e5;
-  var RARITY_TIER = { rarity_rare_weapon: "mil", rarity_mythical_weapon: "res", rarity_legendary_weapon: "cla", rarity_ancient_weapon: "cov" };
-  function getJSON2(url) {
-    return new Promise((resolve, reject) => {
-      if (typeof GM_xmlhttpRequest !== "function") return reject(new Error(L("casedb.gmXmlhttprequestUnavailable")));
-      GM_xmlhttpRequest({
-        method: "GET",
-        url,
-        timeout: 9e4,
-        onload: (r) => {
-          if (r.status >= 400) return reject(new Error(`HTTP ${r.status}`));
-          try {
-            resolve(JSON.parse(r.responseText));
-          } catch {
-            reject(new Error(L("casedb.badResponse")));
-          }
-        },
-        onerror: () => reject(new Error(L("casedb.networkErrorAddConnectRaw"))),
-        ontimeout: () => reject(new Error("timeout"))
-      });
-    });
-  }
-  var mem3 = null;
-  async function load() {
-    if (mem3 && mem3.v === 3 && Date.now() - mem3.at < WEEK) return mem3;
-    const saved = get(KEY2, null);
-    if (saved && saved.v === 3 && Date.now() - saved.at < WEEK) return mem3 = saved;
-    try {
-      const [crates, skins] = await Promise.all([getJSON2(BASE + "crates.json"), getJSON2(BASE + "skins.json")]);
-      const cases2 = {};
-      const caps = {};
-      const CAP_TIER = { rarity_rare: "mil", rarity_mythical: "res", rarity_legendary: "cla", rarity_ancient: "cov" };
-      for (const c of crates) {
-        if (!/^(Sticker|Autograph|Patch) Capsule$/.test(c.type || "") || !c.market_hash_name) continue;
-        const items2 = (c.contains || []).map((i) => [i.name, CAP_TIER[i.rarity?.id]]).filter((x) => x[0] && x[1]);
-        if (items2.length) caps[c.market_hash_name] = { kind: c.type === "Patch Capsule" ? "Patch" : "Sticker", items: items2 };
-      }
-      const need = /* @__PURE__ */ new Set();
-      for (const c of crates) {
-        if (c.type !== "Case" || !c.market_hash_name) continue;
-        const items2 = (c.contains || []).map((i) => [i.name, RARITY_TIER[i.rarity?.id]]).filter((x) => x[1]);
-        const rare = [...new Set((c.contains_rare || []).map((i) => i.name))];
-        cases2[c.market_hash_name] = { items: items2, rare };
-        items2.forEach((x) => need.add(x[0]));
-        rare.forEach((n) => need.add(n));
-      }
-      const floats = {};
-      for (const s of skins) if (s.name && s.min_float != null) floats[s.name] = [s.min_float, s.max_float];
-      mem3 = { v: 3, at: Date.now(), cases: cases2, caps, floats };
-      set(KEY2, mem3);
-      return mem3;
-    } catch (e) {
-      if (saved) return mem3 = saved;
-      throw new Error(L("casedb.caseContentsData") + e.message);
-    }
-  }
-  var TIERS = [["Factory New", 0, 0.07, 0.03], ["Minimal Wear", 0.07, 0.15, 0.24], ["Field-Tested", 0.15, 0.38, 0.33], ["Well-Worn", 0.38, 0.45, 0.24], ["Battle-Scarred", 0.45, 1, 0.16]];
-  function cdf(x) {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    let acc = 0;
-    for (const [, a, b, p] of TIERS) {
-      if (x >= b) {
-        acc += p;
-        continue;
-      }
-      return acc + p * (x - a) / (b - a);
-    }
-    return 1;
-  }
-  function floatRange(db, hash = "") {
-    const base = hash.replace(/^(★\s*)?(StatTrak™\s*|Souvenir\s*)?/, (m, star) => star || "").replace(/\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/, "").trim();
-    return db?.floats?.[base] || db?.floats?.[base.replace(/^★\s*/, "")] || db?.floats?.["\u2605 " + base.replace(/^★\s*/, "")] || null;
-  }
-  function wearProbs([min, max] = [0, 1]) {
-    const out = {};
-    const span = max - min || 1e-9;
-    for (const [name, a, b] of TIERS) {
-      const p = cdf((Math.min(b, max) - min) / span) - cdf((Math.max(a, min) - min) / span);
-      if (p > 1e-6 && b > min && a < max) out[name] = p;
-    }
-    return out;
   }
 
   // src/core/sample.js
@@ -7690,7 +7638,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
   ];
   var WEARS2 = /\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/;
-  function baseName2(hash = "") {
+  function patternKey(hash = "") {
     return String(hash).trim().replace(/^★\s*/, "").replace(/^(StatTrak™|Souvenir)\s+/i, "").replace(WEARS2, "").trim().toLowerCase();
   }
   function parseUser(text = "") {
@@ -7760,7 +7708,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   function buildIndex(entries2) {
     const idx = /* @__PURE__ */ new Map();
     for (const e of entries2) {
-      const base = baseName2(e.skin);
+      const base = patternKey(e.skin);
       const m = idx.get(base) || idx.set(base, /* @__PURE__ */ new Map()).get(base);
       for (const t of e.tiers) for (const seed of t.seeds) if (!m.has(seed)) m.set(seed, { what: e.what, label: t.label, level: t.level, src: e.src, seed });
     }
@@ -7770,15 +7718,15 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   function patternOf(hash, seed, userText = "", extra = null) {
     if (seed == null || !hash) return null;
     if (cache2.text !== userText || cache2.extra !== extra) cache2 = { text: userText, extra, idx: buildIndex([...parseUser(userText).entries, ...STARTER, ...extra || []]) };
-    return cache2.idx.get(baseName2(hash))?.get(+seed) || null;
+    return cache2.idx.get(patternKey(hash))?.get(+seed) || null;
   }
   var starterSummary = () => STARTER.map((e) => `${e.skin} (${e.what}, ${e.tiers.reduce((s, t) => s + t.seeds.length, 0)} ${L("patterns.seeds")})`);
 
   // src/features/patterndb.js
   var SRC = "https://raw.githubusercontent.com/Helyux/cs2pattern/master/cs2pattern/pattern.json";
-  var KEY3 = "patternDB";
-  var WEEK2 = 7 * 864e5;
-  function getJSON3(url) {
+  var KEY2 = "patternDB";
+  var WEEK = 7 * 864e5;
+  function getJSON2(url) {
     return new Promise((resolve, reject) => {
       if (typeof GM_xmlhttpRequest !== "function") return reject(new Error(L("patterndb.gmXmlhttprequestUnavailable")));
       GM_xmlhttpRequest({
@@ -7798,32 +7746,32 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       });
     });
   }
-  var mem4 = null;
+  var mem3 = null;
   function entries() {
-    if (!mem4) {
-      const saved = get(KEY3, null);
-      if (saved?.json) mem4 = { at: saved.at || 0, entries: fromCatalog(saved.json) };
+    if (!mem3) {
+      const saved = get(KEY2, null);
+      if (saved?.json) mem3 = { at: saved.at || 0, entries: fromCatalog(saved.json) };
     }
-    return mem4?.entries || null;
+    return mem3?.entries || null;
   }
   function info() {
     const e = entries();
     if (!e) return null;
-    return { at: mem4.at, seeds: e.reduce((s, x) => s + x.tiers.reduce((a, t) => a + t.seeds.length, 0), 0), skins: new Set(e.map((x) => x.skin)).size };
+    return { at: mem3.at, seeds: e.reduce((s, x) => s + x.tiers.reduce((a, t) => a + t.seeds.length, 0), 0), skins: new Set(e.map((x) => x.skin)).size };
   }
   var loading = null;
   var lastError = "";
   var error = () => lastError;
-  function load2({ force = false } = {}) {
+  function load({ force = false } = {}) {
     entries();
-    if (!force && mem4 && Date.now() - mem4.at < WEEK2) return Promise.resolve(false);
+    if (!force && mem3 && Date.now() - mem3.at < WEEK) return Promise.resolve(false);
     if (loading) return loading;
-    loading = getJSON3(SRC).then((json) => {
+    loading = getJSON2(SRC).then((json) => {
       const e = fromCatalog(json);
       if (!e.length) throw new Error("pusta baza");
       const at = Date.now();
-      set(KEY3, { at, json });
-      mem4 = { at, entries: e };
+      set(KEY2, { at, json });
+      mem3 = { at, entries: e };
       lastError = "";
       return true;
     }).catch((err) => {
@@ -7843,6 +7791,538 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (!m) return "";
     const title = L("patternmark.knownPatternSeedSourceThe", { seed: m.seed, what: m.what, label: m.label ? `, ${m.label}` : "", src: m.src });
     return `<span class="pchip ${esc(m.level)}" title="${esc(title)}">\u{1F48E} ${esc(m.what)}${m.label ? ` \xB7 ${esc(m.label)}` : ""}</span>`;
+  }
+
+  // src/features/casedb.js
+  var BASE = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/";
+  var KEY3 = "caseDB";
+  var WEEK2 = 7 * 864e5;
+  var RARITY_TIER = { rarity_rare_weapon: "mil", rarity_mythical_weapon: "res", rarity_legendary_weapon: "cla", rarity_ancient_weapon: "cov" };
+  function getJSON3(url) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") return reject(new Error(L("casedb.gmXmlhttprequestUnavailable")));
+      GM_xmlhttpRequest({
+        method: "GET",
+        url,
+        timeout: 9e4,
+        onload: (r) => {
+          if (r.status >= 400) return reject(new Error(`HTTP ${r.status}`));
+          try {
+            resolve(JSON.parse(r.responseText));
+          } catch {
+            reject(new Error(L("casedb.badResponse")));
+          }
+        },
+        onerror: () => reject(new Error(L("casedb.networkErrorAddConnectRaw"))),
+        ontimeout: () => reject(new Error("timeout"))
+      });
+    });
+  }
+  var mem4 = null;
+  function cachedDb() {
+    if (!mem4) mem4 = get(KEY3, null);
+    return mem4;
+  }
+  async function load2() {
+    if (mem4 && mem4.v === 3 && Date.now() - mem4.at < WEEK2) return mem4;
+    const saved = get(KEY3, null);
+    if (saved && saved.v === 3 && Date.now() - saved.at < WEEK2) return mem4 = saved;
+    try {
+      const [crates, skins] = await Promise.all([getJSON3(BASE + "crates.json"), getJSON3(BASE + "skins.json")]);
+      const cases2 = {};
+      const caps = {};
+      const CAP_TIER = { rarity_rare: "mil", rarity_mythical: "res", rarity_legendary: "cla", rarity_ancient: "cov" };
+      for (const c of crates) {
+        if (!/^(Sticker|Autograph|Patch) Capsule$/.test(c.type || "") || !c.market_hash_name) continue;
+        const items2 = (c.contains || []).map((i) => [i.name, CAP_TIER[i.rarity?.id]]).filter((x) => x[0] && x[1]);
+        if (items2.length) caps[c.market_hash_name] = { kind: c.type === "Patch Capsule" ? "Patch" : "Sticker", items: items2 };
+      }
+      const need = /* @__PURE__ */ new Set();
+      for (const c of crates) {
+        if (c.type !== "Case" || !c.market_hash_name) continue;
+        const items2 = (c.contains || []).map((i) => [i.name, RARITY_TIER[i.rarity?.id]]).filter((x) => x[1]);
+        const rare = [...new Set((c.contains_rare || []).map((i) => i.name))];
+        cases2[c.market_hash_name] = { items: items2, rare };
+        items2.forEach((x) => need.add(x[0]));
+        rare.forEach((n) => need.add(n));
+      }
+      const floats = {};
+      for (const s of skins) if (s.name && s.min_float != null) floats[s.name] = [s.min_float, s.max_float];
+      mem4 = { v: 3, at: Date.now(), cases: cases2, caps, floats };
+      set(KEY3, mem4);
+      return mem4;
+    } catch (e) {
+      if (saved) return mem4 = saved;
+      throw new Error(L("casedb.caseContentsData") + e.message);
+    }
+  }
+  var TIERS = [["Factory New", 0, 0.07, 0.03], ["Minimal Wear", 0.07, 0.15, 0.24], ["Field-Tested", 0.15, 0.38, 0.33], ["Well-Worn", 0.38, 0.45, 0.24], ["Battle-Scarred", 0.45, 1, 0.16]];
+  function cdf(x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let acc = 0;
+    for (const [, a, b, p] of TIERS) {
+      if (x >= b) {
+        acc += p;
+        continue;
+      }
+      return acc + p * (x - a) / (b - a);
+    }
+    return 1;
+  }
+  function floatRange(db, hash = "") {
+    const base = hash.replace(/^(★\s*)?(StatTrak™\s*|Souvenir\s*)?/, (m, star) => star || "").replace(/\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/, "").trim();
+    return db?.floats?.[base] || db?.floats?.[base.replace(/^★\s*/, "")] || db?.floats?.["\u2605 " + base.replace(/^★\s*/, "")] || null;
+  }
+  function wearProbs([min, max] = [0, 1]) {
+    const out = {};
+    const span = max - min || 1e-9;
+    for (const [name, a, b] of TIERS) {
+      const p = cdf((Math.min(b, max) - min) / span) - cdf((Math.max(a, min) - min) / span);
+      if (p > 1e-6 && b > min && a < max) out[name] = p;
+    }
+    return out;
+  }
+
+  // src/features/floatcheck.js
+  async function listingPages(it, max) {
+    const all3 = [];
+    let total = 0;
+    for (let start = 0; start < max; start += LISTINGS_PAGE) {
+      const p = await marketListings(it.appid || 730, it.hash, { start });
+      total = p.total;
+      all3.push(...p.listings);
+      if (!p.more || all3.length >= total) break;
+    }
+    return { total, listings: all3.sort((a, b) => a.price - b.price) };
+  }
+  var floatDb = null;
+  var loadFloatDb = () => load2().then((d) => {
+    const fresh3 = !floatDb;
+    floatDb = d;
+    return fresh3;
+  }).catch(() => false);
+  async function ensureFloatDb() {
+    if (!floatDb) floatDb = await load2().catch(() => null);
+    return floatDb;
+  }
+  var floatRankOf = (it) => rankOf(it);
+  async function floatCheck(it) {
+    await ensureFloatDb();
+    return floatDialog(it);
+  }
+  var mktFloats = bucket("mktFloats");
+  var MKT_TTL = 12 * 36e5;
+  var mktNone = () => Date.now() - (get("mktFloatsNone", 0) || 0) < 864e5;
+  function saveMkt(hash, withF, total) {
+    if (withF.length) mktFloats.set(hash, { at: Date.now(), n: withF.length, total, min: withF[0].float, max: withF[withF.length - 1].float });
+    else mktFloats.set(hash, { at: Date.now(), n: 0, total });
+  }
+  function marketMark(it) {
+    const m = mktFloats.get(it.hash);
+    if (it.float == null || !m?.n || Date.now() - m.at > MKT_TTL) return null;
+    return it.float <= m.min ? { k: "low", m } : it.float >= m.max ? { k: "high", m } : null;
+  }
+  var floatScanRunning = false;
+  async function floatScan(mine, tk, onUpdate = () => {
+  }) {
+    if (floatScanRunning || mktNone()) return;
+    const own = [...new Map(mine.filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [it.hash, it])).values()];
+    const todo = own.filter((it) => {
+      const r = rankOf(it);
+      const m = mktFloats.get(it.hash);
+      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m && Date.now() - m.at < MKT_TTL);
+    });
+    if (!todo.length) return;
+    floatScanRunning = true;
+    let seen = 0, withAny = 0;
+    try {
+      for (const it of todo) {
+        if (tk?.cancelled) break;
+        const p = await listingPages(it, 40);
+        const withF = p.listings.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
+        saveMkt(it.hash, withF, p.total);
+        seen++;
+        if (withF.length) withAny++;
+        if (seen >= 3 && !withAny) {
+          set("mktFloatsNone", Date.now());
+          break;
+        }
+        onUpdate();
+      }
+    } catch (e) {
+      if (e.status === 429) log(L("inventory.marketFloatsSteamIsLimiting"), "warn");
+    }
+    floatScanRunning = false;
+  }
+  var rankOf = (it) => it.float != null ? floatRank(it.float, floatRange(floatDb, it.hash)) : null;
+  function floatMarks(it, r = rankOf(it)) {
+    let out = "";
+    if (r?.super) out += ` <span style="color:#ff6b6b;font-weight:700" title="${r.super === "low" ? L("inventory.rankingExceptionallyLowFloatAt") : L("inventory.rankingExceptionallyHighFloatAt")}">\u2757</span>`;
+    const mk = marketMark(it);
+    if (mk) out += ` <span style="color:#e5b84c" title="${mk.k === "low" ? L("inventory.marketTheLowestFloatAmong", { n: mk.m.n, min: mk.m.min.toFixed(6) }) : L("inventory.marketTheHighestFloatAmong", { n: mk.m.n, max: mk.m.max.toFixed(6) })}">\u2605</span>`;
+    return out;
+  }
+  function floatLine(it, key) {
+    const r = rankOf(it);
+    const pm = patternFor(it.hash, it.seed);
+    const star = floatMarks(it, r);
+    const title = r ? L("inventory.floatOnlyOfAllCopies", { float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3) }) : L("inventory.clickToCompareTheFloat");
+    return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? "color:#e5b84c;" : ""}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` \xB7 seed ${it.seed}` : ""}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ""}`;
+  }
+  function patRows(it, all3, cheapest) {
+    const f = fmt;
+    const hits = all3.map((x) => ({ x, m: x.seed != null ? patternFor(it.hash, x.seed) : null })).filter((h) => h.m).sort((a, b) => a.x.price - b.x.price);
+    if (!hits.length) return "";
+    return `<div style="margin:10px 0 6px"><b>\u{1F48E} ${L("inventory.listingsWithAKnownPattern")}</b> <span class="sub">${L("inventory.amongChecked", { hits: hits.length, all: all3.length })}</span></div>
+    <table><tr><th>Seed</th><th>${L("inventory.pattern")}</th><th>Float</th><th>${L("inventory.price2")}</th></tr>${hits.slice(0, 12).map(({ x, m }) => `<tr><td>${x.seed}</td><td>${patternChip(m)}</td><td>${x.float != null ? x.float.toFixed(6) : "-"}</td><td>${f(x.price)}${cheapest && x.price <= cheapest * 1.05 ? ` <span class="ok" title="${L("inventory.nearlyAtThePriceOf")}">${L("inventory.cheap")}</span>` : ""}</td></tr>`).join("")}</table>`;
+  }
+  async function floatDialog(it, onUpdate = () => {
+  }) {
+    const f = fmt;
+    const r = rankOf(it);
+    const box2 = (html) => ask(L("inventory.floatAgainstTheMarket"), `<div id="fc-body" style="min-width:420px">${html}</div>`, { ok: L("inventory.close"), cancel: null, wide: true });
+    const head = `<b>${esc(it.name)}</b> <span class="sub">${esc(it.hash)}</span><br>
+    ${L("inventory.yourFloat")}: <b>${it.float.toFixed(8)}</b>${it.seed != null ? ` \xB7 seed ${it.seed}` : ""} ${patternChip(patternFor(it.hash, it.seed))}<br>
+    ${r?.super ? `<div style="margin:6px 0;padding:6px 8px;border:1px solid #ff6b6b;border-radius:5px;background:rgba(255,107,107,.08)">\u2757 ${L("inventory.atMost1In1000", { super: r.super === "low" ? L("inventory.exceptionallyLowFloat") : L("inventory.exceptionallyHighWorstFloat"), super2: r.super === "low" ? L("inventory.lower") : L("inventory.higher"), super3: r.super === "low" ? L("inventory.suchAnItemCanBe") : L("inventory.theWorstFloatsHaveCollectors") })}</div>` : ""}
+    <div class="sub" style="margin:4px 0">${L("inventory.youCanCheckThePlace")} <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> \xB7 <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> \xB7 CSFloat, ${L("inventory.theyOpenInANew")}</div>
+    ${r ? L("inventory.inForThisSkinOnly", { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), lower: shareTxt(r.lower), lower2: shareTxt(1 - r.lower), best: r.best.toFixed(3) }) : `<span class="sub">${L("inventory.iDontKnowTheFloat")}</span>`}`;
+    const done = box2(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L("inventory.downloadingListingsFromTheMarket")}</div>`);
+    const out = () => root2().querySelector("#fc-mk");
+    const root2 = () => document.querySelector("#fc-body") || document.createElement("div");
+    try {
+      const { total, listings: all3 } = await listingPages(it, 100);
+      const withF = all3.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
+      saveMkt(it.hash, withF, total);
+      onUpdate();
+      if (!out().isConnected) return;
+      if (!withF.length) {
+        out().innerHTML = `<span class="sub">${L("inventory.steamGaveNoFloatsFor", { all: all3.length })}</span>`;
+        return;
+      }
+      const lower = withF.filter((x) => x.float < it.float);
+      const near = [...withF].sort((a, b) => Math.abs(a.float - it.float) - Math.abs(b.float - it.float)).slice(0, 6).sort((a, b) => a.float - b.float);
+      const cheapest = all3[0]?.price;
+      out().innerHTML = `${L("inventory.onTheMarketListingsI", { total, all: all3.length, withF: withF.length })}<br>
+      ${L("inventory.aLowerFloatThanYours", { lower: lower.length })}${lower.length ? L("inventory.theLowestFor", { float: withF[0].float.toFixed(6), price: f(withF[0].price) }) : `, <b class="ok">${L("inventory.youHaveTheLowestFloat")}</b>`}. ${L("inventory.cheapestListing")}: ${f(cheapest)}.<br>
+      <table style="margin-top:8px"><tr><th>Float</th><th>${L("inventory.price2")}</th><th></th></tr>${near.map((x) => `<tr><td>${x.float.toFixed(6)}${x.seed != null ? ` <span class="sub">seed ${x.seed}</span> ${patternChip(patternFor(it.hash, x.seed))}` : ""}</td><td>${f(x.price)}</td><td class="sub">${x.float < it.float ? L("inventory.lowerThanYours") : L("inventory.higherThanYours")}${cheapest && x.price > cheapest * 1.05 ? ` \xB7 +${Math.round((x.price / cheapest - 1) * 100)}% ${L("inventory.aboveTheCheapest")}` : ""}</td></tr>`).join("")}</table>
+      ${patRows(it, all3, cheapest)}
+      <span class="sub">${L("inventory.listingsWithAFloatSimilar", { all: all3.length })}</span>`;
+    } catch (e) {
+      if (out().isConnected) out().innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    }
+    await done;
+  }
+
+  // src/features/sellplans.js
+  var sellPlans = bucket("sellPlans");
+  var sellRules = bucket("sellRules");
+  var hooks = { render: () => {
+  }, reload: () => {
+  } };
+  var setPlanHooks = (h) => {
+    hooks = { ...hooks, ...h };
+  };
+  var planOf = (hash) => sellPlans.get(hash) || null;
+  var planChip = (it) => {
+    const p = planOf(it.hash);
+    if (!p) return "";
+    const how = (p.mode === "fixed" ? L("inventory.for", { price: fmt(p.price) }) : L("inventory.atTheSuggestedPrice", { min: p.min != null ? `, min. ${fmt(p.min)}` : "" })) + (p.guard ? L("inventory.thenTheAutomationWatchesThe") : "");
+    return `<span class="sig plan" data-q="plan" title="${esc(L("inventory.plannedSaleClickToChange", { until: fmtWhen(p.until), how, qty: p.qty > 1 ? L("inventory.ofPcs", { qty: p.qty }) : "" }))}">\u23F0 ${L("inventory.illList")} ${esc(fmtWhen(p.until))}</span>`;
+  };
+  async function planDialog(g) {
+    const it = g.rep, f = fmt;
+    const old = planOf(it.hash);
+    const until = lockUntil(it.lock);
+    const h = await hist(it.appid, it.hash).catch(() => null);
+    const a = adviceOf(it, h);
+    const today = a?.price ?? unitPrice(it).v ?? null;
+    const html = `${esc(it.name)}${g.qty > 1 ? ` <b>\xD7${g.qty}</b>` : ""}
+    <div class="sub" style="margin:4px 0 10px">${L("inventory.lockedUntilThenFlipsterLists", { until: esc(fmtWhen(until)) })}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="advice" ${old?.mode !== "fixed" ? "checked" : ""}> ${L("inventory.suggestedPriceOfTheUnlock")}${today ? ` <span class="sub">(${L("inventory.today")}: ${f(today)})</span>` : ""}</label>
+    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 6px 26px">${L("inventory.notBelow")} <input class="p" id="pl-min" value="${toInput(old?.min ?? null)}" placeholder="${L("inventory.noLimit")}" style="width:90px"> z\u0142</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="fixed" ${old?.mode === "fixed" ? "checked" : ""}> ${L("inventory.fixedPrice")} <input class="p" id="pl-price" value="${toInput(old?.price ?? today ?? null)}" style="width:80px"> z\u0142 <span class="sub">${L("inventory.theBuyerPays")}</span></label>
+    ${g.qty > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0">${L("inventory.howMany")} <input type="number" id="pl-qty" min="1" max="${g.qty}" value="${Math.min(old?.qty ?? g.qty, g.qty)}" style="width:70px"> ${L("inventory.of")} ${g.qty}</label>` : ""}
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0 0"><input type="checkbox" id="pl-guard" ${old?.guard ? "checked" : ""} style="margin-top:2px"><span>${L("inventory.afterListingLetTheAutomation")}<br><span class="sub">${L("inventory.itUndercutsCheaperOnesBut")}${settings.autoRelist ? "" : L("inventory.theAutomationIsOffNow")}</span></span></label>
+    ${old ? `<label style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="pl-del"> ${L("inventory.removeThisPlan")}</label>` : ""}`;
+    const r = await ask(old ? L("inventory.salePlan") : L("inventory.planASale"), html, {
+      ok: old ? L("inventory.save") : L("inventory.plan"),
+      collect: (m) => ({
+        del: !!m.querySelector("#pl-del")?.checked,
+        guard: !!m.querySelector("#pl-guard")?.checked,
+        mode: m.querySelector('input[name="pl-m"]:checked')?.value || "advice",
+        min: parsePrice(m.querySelector("#pl-min").value),
+        price: parsePrice(m.querySelector("#pl-price").value),
+        qty: Math.max(1, Math.min(g.qty, parseInt(m.querySelector("#pl-qty")?.value, 10) || g.qty))
+      }),
+      onOpen: (m) => {
+        m.querySelector("#pl-price").addEventListener("input", () => {
+          m.querySelector('input[value="fixed"]').checked = true;
+        });
+        m.querySelector("#pl-min").addEventListener("input", () => {
+          m.querySelector('input[value="advice"]').checked = true;
+        });
+      }
+    });
+    if (!r) return;
+    if (r.del) {
+      sellPlans.del(it.hash);
+      log(L("inventory.salePlanRemoved", { hash: it.hash }));
+      hooks.render();
+      return;
+    }
+    if (r.mode === "fixed" && (isNaN(r.price) || r.price < MIN_BUYER)) return log(L("inventory.enterAFixedPriceE"), "warn");
+    const min = r.mode === "advice" && !isNaN(r.min) && r.min >= MIN_BUYER ? r.min : null;
+    if (r.guard && r.mode !== "fixed" && min == null) return log(L("inventory.theAutomationNeedsALower"), "warn");
+    sellPlans.set(it.hash, { name: it.name, icon: it.icon, color: it.color, appid: it.appid || 730, qty: r.qty, until, mode: r.mode, price: r.mode === "fixed" ? r.price : null, min, guard: r.guard, at: Date.now() });
+    log(L("inventory.plannedTheSaleOfFor", { hash: it.hash, qty: r.qty > 1 ? ` \xD7${r.qty}` : "", until: fmtWhen(until), mode: r.mode === "fixed" ? L("inventory.for", { price: f(r.price) }) : L("inventory.atTheSuggestedPrice", { min: min != null ? L("inventory.notBelow2", { min: f(min) }) : "" }), guard: r.guard ? L("inventory.thenTheAutomationWatchesThe") : "" }), "ok");
+    hooks.render();
+  }
+  var planBusy = false;
+  async function planTick() {
+    if (planBusy || !isLeader()) return;
+    const due = Object.entries(sellPlans.all()).filter(([, p]) => (!p.until || p.until <= Date.now()) && !(p.nextTry > Date.now()));
+    if (!due.length) return;
+    planBusy = true;
+    let listedAny = false;
+    try {
+      if (!await ensureLogin()) return;
+      const invs = /* @__PURE__ */ new Map();
+      for (const [hash, p] of due) {
+        const appid = +p.appid || 730;
+        if (!invs.has(appid)) invs.set(appid, await inventory(void 0, appid, appid === 753 ? 6 : 2).catch(() => null));
+        const inv2 = invs.get(appid);
+        if (!inv2) continue;
+        const copies = inv2.filter((i) => i.hash === hash && i.marketable).slice(0, p.qty || 1);
+        if (!copies.length) {
+          if (p.until && Date.now() - p.until > 3 * 864e5) {
+            sellPlans.del(hash);
+            log(L("inventory.plannedSaleOf3Days", { hash }), "warn");
+          } else if (p.until && Date.now() - p.until > 30 * 6e4) sellPlans.set(hash, { ...p, nextTry: Date.now() + 10 * 6e4 });
+          continue;
+        }
+        let price = p.mode === "fixed" ? p.price : null, note = "";
+        if (p.mode !== "fixed") {
+          try {
+            await ensure2([{ hash, appid }]);
+          } catch {
+          }
+          const h = await hist(appid, hash).catch(() => null);
+          const a = h ? adviceOf(copies[0], h) : null;
+          price = a?.price ?? p.min ?? null;
+          if (p.min != null && price < p.min) {
+            price = p.min;
+            note = L("inventory.raisedToYourMinimum");
+          }
+        }
+        if (price == null || price < MIN_BUYER) {
+          if (!p.warnAt || Date.now() - p.warnAt > 30 * 6e4) {
+            sellPlans.set(hash, { ...p, warnAt: Date.now() });
+            log(L("inventory.plannedSaleOfNoMarket", { hash }), "warn");
+          }
+          continue;
+        }
+        sellPlans.del(hash);
+        const r = await sellMany(copies.map((item) => ({ item, price, amount: 1 })), { log: (m, c) => log(`${L("inventory.plannedSale")}: ${m}`, c) });
+        log(L("inventory.plannedSaleOfListedOf", { hash, ok: r.ok, copies: copies.length, price: fmt(price), note, confirm: r.confirm ? L("inventory.confirmInTheSteamApp") : "" }), r.ok ? "ok" : "err");
+        if (r.ok) {
+          listedAny = true;
+          const floor = p.mode === "fixed" ? p.price : p.min;
+          if (p.guard && floor != null) {
+            sellRules.patch(hash, { auto: true, min: floor });
+            log(L("inventory.theAutomationWatchesThePrice", { hash, floor: fmt(floor), autoRelist: settings.autoRelist ? "" : L("inventory.theAutomationIsOffTurn") }), settings.autoRelist ? "ok" : "warn");
+          }
+        } else sellPlans.set(hash, p);
+      }
+    } catch (e) {
+      log(`${L("inventory.plannedSale")}: ${e.message}`, "warn");
+    } finally {
+      planBusy = false;
+    }
+    if (listedAny) hooks.reload();
+  }
+  function startSellPlans() {
+    setTimeout(planTick, 2e4);
+    setInterval(planTick, 6e4);
+  }
+
+  // src/features/invbadges.js
+  var badgeData = null;
+  async function initBadges() {
+    if (!settings.badges || !/\/inventory\/?/.test(location.pathname)) return;
+    const owner = [...document.scripts].map((s) => s.textContent.match(/UserYou\.SetSteamId\(\s*'(\d{17})'/)).find(Boolean)?.[1] || location.pathname.match(/\/profiles\/(\d{17})/)?.[1] || ctx().steamId;
+    badgeData = /* @__PURE__ */ new Map();
+    const target = document.getElementById("inventories") || document.body;
+    let pending = false;
+    new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        updateBadges();
+      });
+    }).observe(target, { childList: true, subtree: true });
+    updateBadges();
+    if (!owner) return;
+    const contexts = discoverContexts();
+    for (const ctxId of contexts) {
+      for (let attempt = 0; attempt < (ctxId === 2 ? 4 : 2); attempt++) {
+        try {
+          const inv2 = await inventory(owner, 730, ctxId, { maxAgeMin: 10 });
+          for (const i of inv2) badgeData.set(i.assetid, i);
+          break;
+        } catch (e) {
+          console.warn(`[Flipster] badges, context ${ctxId}: ${e.message}, attempt ${attempt + 1}`);
+          if (e.status === 403 || e.status === 400 || e.status === 500) break;
+          await new Promise((r) => setTimeout(r, 15e3 * (attempt + 1)));
+        }
+      }
+    }
+    if (owner === ctx().steamId) {
+      try {
+        const { listings } = await myListings();
+        badgeListings = new Map(listings.map((l) => [l.assetid, l]));
+        for (const l of listings) if (!badgeData.has(l.assetid)) badgeData.set(l.assetid, recallProps(l.item));
+      } catch (e) {
+        console.warn("[Flipster] badges, market listings", e.message);
+      }
+    }
+    for (const [id, it] of badgeData) badgeData.set(id, recallProps(it));
+    updateBadges();
+    const list2 = [...new Map([...badgeData.values()].filter((i) => i.hash).map((i) => [i.hash, { appid: i.appid, hash: i.hash }])).values()];
+    let last = 0;
+    lowestPrices(list2, { onEach: () => {
+      if (Date.now() - last > 2e3) {
+        last = Date.now();
+        updateBadges();
+      }
+    } }).then(updateBadges);
+  }
+  function discoverContexts() {
+    let ids = [];
+    try {
+      const w = pageWin();
+      let data3 = w.g_rgAppContextData;
+      if (!data3) {
+        const m = [...document.scripts].map((s) => s.textContent.match(/g_rgAppContextData\s*=\s*(\{[\s\S]*?\});\s*\n/)).find(Boolean);
+        if (m) data3 = JSON.parse(m[1]);
+      }
+      ids = Object.keys(data3?.[730]?.rgContexts || {}).map(Number).filter((n) => n > 0);
+    } catch {
+    }
+    if (ids.length) set("ctx730", ids);
+    else ids = get("ctx730", [2]);
+    if (!ids.includes(2)) ids.unshift(2);
+    if (!ids.includes(16)) ids.push(16);
+    return [...new Set(ids)].sort((a, b) => a === 2 ? -1 : b === 2 ? 1 : a - b);
+  }
+  var pageWin = () => {
+    try {
+      return typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+    } catch {
+      return window;
+    }
+  };
+  function pageAsset(node, assetid) {
+    try {
+      const w = pageWin();
+      const ctxId = +node.id.replace(/^item/, "").split("_")[1] || 2;
+      const invs = [w.g_ActiveInventory, w.UserYou?.getInventory?.(730, ctxId), w.UserYou?.getInventory?.(730, 2)].filter(Boolean);
+      for (const inv2 of [...invs]) if (inv2.m_rgChildInventories) invs.push(...Object.values(inv2.m_rgChildInventories));
+      for (const inv2 of invs) {
+        const a = inv2.m_rgAssets?.[assetid] || inv2.rgInventory?.[assetid];
+        if (a) return a;
+      }
+      const el8 = w.document?.getElementById?.(node.id);
+      return el8?.rgItem || node.rgItem || null;
+    } catch {
+      return null;
+    }
+  }
+  function fromPage(node, assetid) {
+    const r = pageAsset(node, assetid);
+    if (!r) return null;
+    const d = r.description || r;
+    if (!d.market_hash_name) return null;
+    try {
+      const it = describeItem(
+        { appid: r.appid ?? d.appid ?? 730, contextid: r.contextid ?? "2", assetid, classid: d.classid ?? r.classid, instanceid: d.instanceid ?? r.instanceid, amount: r.amount },
+        d,
+        r.asset_properties || d.asset_properties || []
+      );
+      queuePricing(it);
+      return recallProps(it);
+    } catch {
+      return null;
+    }
+  }
+  var pricingQueue = /* @__PURE__ */ new Map();
+  var pricingTimer = null;
+  function queuePricing(it) {
+    if (!it.hash || hasLowest(it.appid, it.hash, 360)) return;
+    pricingQueue.set(it.hash, { appid: it.appid, hash: it.hash });
+    clearTimeout(pricingTimer);
+    pricingTimer = setTimeout(() => {
+      const list2 = [...pricingQueue.values()];
+      pricingQueue.clear();
+      let last = 0;
+      lowestPrices(list2, { onEach: () => {
+        if (Date.now() - last > 1500) {
+          last = Date.now();
+          updateBadges();
+        }
+      } }).then(updateBadges);
+    }, 800);
+  }
+  function listingFor(assetid, it) {
+    const byId = badgeListings.get(assetid);
+    if (byId) return byId;
+    if (!it?.hash || it.marketable) return null;
+    const used = /* @__PURE__ */ new Set([...badgeListingUse.values()]);
+    const prev = badgeListingUse.get(assetid);
+    if (prev) return prev;
+    const l = [...badgeListings.values()].find((x) => x.hash === it.hash && !used.has(x));
+    if (l) badgeListingUse.set(assetid, l);
+    return l || null;
+  }
+  var badgeListingUse = /* @__PURE__ */ new Map();
+  var badgeIds = null;
+  var badgeListings = /* @__PURE__ */ new Map();
+  var pageTried = /* @__PURE__ */ new Set();
+  function updateBadges() {
+    if (!badgeData) return;
+    document.querySelectorAll(badgeIds ||= '.item[id^="730_"], .item[id^="item730_"]').forEach((node) => {
+      const assetid = node.id.split("_")[2];
+      let it = badgeData.get(assetid);
+      if ((!it || !it.hash || it.float == null) && !pageTried.has(assetid)) {
+        const pg = fromPage(node, assetid);
+        if (pg) {
+          pageTried.add(assetid);
+          it = it?.hash ? { ...pg, ...it, float: it.float ?? pg.float, seed: it.seed ?? pg.seed, nameTag: it.nameTag || pg.nameTag } : pg;
+          badgeData.set(assetid, it);
+        }
+      }
+      if (!it) return;
+      let b = node.querySelector(".stt-badge");
+      const up = unitPrice(it);
+      const lst = listingFor(assetid, it) || (it.sealed === "listed" ? { buyer: null } : null);
+      const fl = `<span class="f">${it.nameTag ? "\u{1F3F7}" : ""}${it.float != null ? it.float.toFixed(3) : ""}</span>`;
+      let html;
+      if (lst) {
+        const beaten = lst.buyer != null && up.v != null && up.src === "steam" && up.v < lst.buyer;
+        html = `<span title="${L("inventory.lowestPriceOnTheMarket")}">${up.v ? fmt(up.v) : ""}</span>${fl}<span class="l ${beaten ? "bad" : ""}">\u{1F6D2} ${lst.buyer != null ? fmt(lst.buyer) : L("inventory.onTheMarket")}</span>`;
+      } else {
+        if (!up.v && it.float == null && !it.nameTag) return;
+        html = `<span>${up.v ? fmt(up.v) : ""}</span>${fl}`;
+      }
+      if (!b) {
+        b = document.createElement("div");
+        b.className = "stt-badge";
+        node.appendChild(b);
+      }
+      b.classList.toggle("two", !!lst);
+      if (b.innerHTML !== html) b.innerHTML = html;
+    });
   }
 
   // src/features/research-items.js
@@ -7974,7 +8454,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return own?.n >= 15 && KIND_LABEL[k] ? { ...own, label: KIND_LABEL[k], at: m.at } : { ...m.all, label: L("markettrend.market"), whole: true, at: m.at };
   }
   var running2 = false;
-  async function ensure2() {
+  async function ensure3() {
     const m = get3();
     if (running2 || m && Date.now() - m.at < WEEK3 || !isLeader()) return false;
     running2 = true;
@@ -8008,7 +8488,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   var shown = 200;
   var task = null;
   var app = [730, 2];
-  var sellRules = bucket("sellRules");
+  var sellRules2 = bucket("sellRules");
   var invMkMode = () => get("invMkMode", "sell");
   var sellWatch = bucket("invSellWatch");
   var watchSeen = /* @__PURE__ */ new Map();
@@ -8138,15 +8618,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       clearTimeout(estT);
       estT = setTimeout(() => el && items.length && render(), 1500);
     });
-    load().then((d) => {
-      floatDb = d;
+    loadFloatDb().then(() => {
       if (items.length) render();
-    }).catch(() => {
     });
-    load2().then((fresh3) => {
+    setPlanHooks({ render: () => el && render(), reload: () => el && load3() });
+    load().then((fresh3) => {
       if (fresh3 && items.length) render();
     });
-    setTimeout(() => ensure2().then((fresh3) => {
+    setTimeout(() => ensure3().then((fresh3) => {
       if (fresh3 && items.length) render();
     }), 9e4);
     setInterval(watchTick, 10 * 6e4);
@@ -8154,123 +8633,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   var show2 = () => {
   };
-  var floatDb = null;
-  async function ensureFloatDb() {
-    if (!floatDb) floatDb = await load().catch(() => null);
-    return floatDb;
-  }
-  var floatRankOf = (it) => rankOf(it);
-  async function floatCheck(it) {
-    await ensureFloatDb();
-    return floatDialog(it);
-  }
-  var mktFloats = bucket("mktFloats");
-  var MKT_TTL = 12 * 36e5;
-  var mktNone = () => Date.now() - (get("mktFloatsNone", 0) || 0) < 864e5;
-  function saveMkt(hash, withF, total) {
-    if (withF.length) mktFloats.set(hash, { at: Date.now(), n: withF.length, total, min: withF[0].float, max: withF[withF.length - 1].float });
-    else mktFloats.set(hash, { at: Date.now(), n: 0, total });
-  }
-  function marketMark(it) {
-    const m = mktFloats.get(it.hash);
-    if (it.float == null || !m?.n || Date.now() - m.at > MKT_TTL) return null;
-    return it.float <= m.min ? { k: "low", m } : it.float >= m.max ? { k: "high", m } : null;
-  }
-  var floatScanRunning = false;
-  async function floatScan(tk) {
-    if (floatScanRunning || mktNone()) return;
-    const own = [...new Map([...items, ...listed].filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [it.hash, it])).values()];
-    const todo = own.filter((it) => {
-      const r = rankOf(it);
-      const m = mktFloats.get(it.hash);
-      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m && Date.now() - m.at < MKT_TTL);
-    });
-    if (!todo.length) return;
-    floatScanRunning = true;
-    let seen = 0, withAny = 0;
-    try {
-      for (const it of todo) {
-        if (tk?.cancelled) break;
-        const p = await marketListings(it.appid || 730, it.hash, { start: 0, count: 100 });
-        const withF = p.listings.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-        saveMkt(it.hash, withF, p.total);
-        seen++;
-        if (withF.length) withAny++;
-        if (seen >= 3 && !withAny) {
-          set("mktFloatsNone", Date.now());
-          break;
-        }
-        if (el) render();
-      }
-    } catch (e) {
-      if (e.status === 429) log(L("inventory.marketFloatsSteamIsLimiting"), "warn");
-    }
-    floatScanRunning = false;
-  }
-  var rankOf = (it) => it.float != null ? floatRank(it.float, floatRange(floatDb, it.hash)) : null;
-  function floatMarks(it, r = rankOf(it)) {
-    let out = "";
-    if (r?.super) out += ` <span style="color:#ff6b6b;font-weight:700" title="${r.super === "low" ? L("inventory.rankingExceptionallyLowFloatAt") : L("inventory.rankingExceptionallyHighFloatAt")}">\u2757</span>`;
-    const mk = marketMark(it);
-    if (mk) out += ` <span style="color:#e5b84c" title="${mk.k === "low" ? L("inventory.marketTheLowestFloatAmong", { n: mk.m.n, min: mk.m.min.toFixed(6) }) : L("inventory.marketTheHighestFloatAmong", { n: mk.m.n, max: mk.m.max.toFixed(6) })}">\u2605</span>`;
-    return out;
-  }
-  function floatLine(it, key) {
-    const r = rankOf(it);
-    const pm = patternFor(it.hash, it.seed);
-    const star = floatMarks(it, r);
-    const title = r ? L("inventory.floatOnlyOfAllCopies", { float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3) }) : L("inventory.clickToCompareTheFloat");
-    return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? "color:#e5b84c;" : ""}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` \xB7 seed ${it.seed}` : ""}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ""}`;
-  }
-  function patRows(it, all3, cheapest) {
-    const f = fmt;
-    const hits = all3.map((x) => ({ x, m: x.seed != null ? patternFor(it.hash, x.seed) : null })).filter((h) => h.m).sort((a, b) => a.x.price - b.x.price);
-    if (!hits.length) return "";
-    return `<div style="margin:10px 0 6px"><b>\u{1F48E} ${L("inventory.listingsWithAKnownPattern")}</b> <span class="sub">${L("inventory.amongChecked", { hits: hits.length, all: all3.length })}</span></div>
-    <table><tr><th>Seed</th><th>${L("inventory.pattern")}</th><th>Float</th><th>${L("inventory.price2")}</th></tr>${hits.slice(0, 12).map(({ x, m }) => `<tr><td>${x.seed}</td><td>${patternChip(m)}</td><td>${x.float != null ? x.float.toFixed(6) : "-"}</td><td>${f(x.price)}${cheapest && x.price <= cheapest * 1.05 ? ` <span class="ok" title="${L("inventory.nearlyAtThePriceOf")}">${L("inventory.cheap")}</span>` : ""}</td></tr>`).join("")}</table>`;
-  }
-  async function floatDialog(it) {
-    const f = fmt;
-    const r = rankOf(it);
-    const box2 = (html) => ask(L("inventory.floatAgainstTheMarket"), `<div id="fc-body" style="min-width:420px">${html}</div>`, { ok: L("inventory.close"), cancel: null, wide: true });
-    const head = `<b>${esc(it.name)}</b> <span class="sub">${esc(it.hash)}</span><br>
-    ${L("inventory.yourFloat")}: <b>${it.float.toFixed(8)}</b>${it.seed != null ? ` \xB7 seed ${it.seed}` : ""} ${patternChip(patternFor(it.hash, it.seed))}<br>
-    ${r?.super ? `<div style="margin:6px 0;padding:6px 8px;border:1px solid #ff6b6b;border-radius:5px;background:rgba(255,107,107,.08)">\u2757 ${L("inventory.atMost1In1000", { super: r.super === "low" ? L("inventory.exceptionallyLowFloat") : L("inventory.exceptionallyHighWorstFloat"), super2: r.super === "low" ? L("inventory.lower") : L("inventory.higher"), super3: r.super === "low" ? L("inventory.suchAnItemCanBe") : L("inventory.theWorstFloatsHaveCollectors") })}</div>` : ""}
-    <div class="sub" style="margin:4px 0">${L("inventory.youCanCheckThePlace")} <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> \xB7 <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> \xB7 CSFloat, ${L("inventory.theyOpenInANew")}</div>
-    ${r ? L("inventory.inForThisSkinOnly", { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), lower: shareTxt(r.lower), lower2: shareTxt(1 - r.lower), best: r.best.toFixed(3) }) : `<span class="sub">${L("inventory.iDontKnowTheFloat")}</span>`}`;
-    const done = box2(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L("inventory.downloadingListingsFromTheMarket")}</div>`);
-    const out = () => root2().querySelector("#fc-mk");
-    const root2 = () => document.querySelector("#fc-body") || document.createElement("div");
-    try {
-      const all3 = [];
-      let total = 0;
-      for (let start = 0; start < 300; start += 100) {
-        const p = await marketListings(it.appid || 730, it.hash, { start, count: 100 });
-        total = p.total;
-        all3.push(...p.listings);
-        if (p.listings.length < 100 || all3.length >= total) break;
-      }
-      const withF = all3.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-      saveMkt(it.hash, withF, total);
-      if (el) render();
-      if (!out().isConnected) return;
-      if (!withF.length) {
-        out().innerHTML = `<span class="sub">${L("inventory.steamGaveNoFloatsFor", { all: all3.length })}</span>`;
-        return;
-      }
-      const lower = withF.filter((x) => x.float < it.float);
-      const near = [...withF].sort((a, b) => Math.abs(a.float - it.float) - Math.abs(b.float - it.float)).slice(0, 6).sort((a, b) => a.float - b.float);
-      const cheapest = all3[0]?.price;
-      out().innerHTML = `${L("inventory.onTheMarketListingsI", { total, all: all3.length, withF: withF.length })}<br>
-      ${L("inventory.aLowerFloatThanYours", { lower: lower.length })}${lower.length ? L("inventory.theLowestFor", { float: withF[0].float.toFixed(6), price: f(withF[0].price) }) : `, <b class="ok">${L("inventory.youHaveTheLowestFloat")}</b>`}. ${L("inventory.cheapestListing")}: ${f(cheapest)}.<br>
-      <table style="margin-top:8px"><tr><th>Float</th><th>${L("inventory.price2")}</th><th></th></tr>${near.map((x) => `<tr><td>${x.float.toFixed(6)}${x.seed != null ? ` <span class="sub">seed ${x.seed}</span> ${patternChip(patternFor(it.hash, x.seed))}` : ""}</td><td>${f(x.price)}</td><td class="sub">${x.float < it.float ? L("inventory.lowerThanYours") : L("inventory.higherThanYours")}${cheapest && x.price > cheapest * 1.05 ? ` \xB7 +${Math.round((x.price / cheapest - 1) * 100)}% ${L("inventory.aboveTheCheapest")}` : ""}</td></tr>`).join("")}</table>
-      ${patRows(it, all3, cheapest)}
-      <span class="sub">${L("inventory.listingsWithAFloatSimilar", { all: all3.length })}</span>`;
-    } catch (e) {
-      if (out().isConnected) out().innerHTML = `<span class="err">${esc(e.message)}</span>`;
-    }
-    await done;
-  }
+  var redraw = () => {
+    if (el) render();
+  };
   async function watchTick() {
     if (watching || !items.length) return;
     const own = [...items, ...listed];
@@ -8308,7 +8673,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (fc) {
       e.stopPropagation();
       const g = groups().find((x) => x.key === fc.dataset.fc);
-      if (g) floatDialog(g.rep);
+      if (g) floatDialog(g.rep, redraw);
       return;
     }
     const wt = e.target.closest("[data-wt]");
@@ -8523,7 +8888,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (!tk.cancelled) {
       const want = [...items.filter((it) => (it.marketable || it.lock) && (steamOf(it)?.lowest || 0) >= 20)].map((it) => ({ hash: it.hash, appid: it.appid || 730 }));
       let last = 0;
-      ensure3(want, { isCancelled: () => tk.cancelled, onEach: () => {
+      ensure2(want, { isCancelled: () => tk.cancelled, onEach: () => {
         if (Date.now() - last > 2e3) {
           last = Date.now();
           render();
@@ -8531,7 +8896,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       } }).then(() => {
         render();
         return ensureFloatDb();
-      }).then(() => floatScan(tk));
+      }).then(() => floatScan([...items, ...listed], tk, redraw));
     }
   }
   var lockDay = (it) => {
@@ -8862,7 +9227,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   }
   async function priceFor(g, mode, fixed) {
     const it = g.rep;
-    const rule = sellRules.get(it.hash) || {};
+    const rule = sellRules2.get(it.hash) || {};
     if (mode === "fixed") return { price: fixed, note: "" };
     if (mode === "saved") return rule.target != null ? { price: rule.target, note: L("inventory.saved") } : { price: null, note: L("inventory.noSavedPrice") };
     const h = await hist(it.appid, it.hash);
@@ -8895,7 +9260,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   }
   async function listDialog(g) {
     const it = g.rep;
-    const rule = sellRules.get(it.hash) || {};
+    const rule = sellRules2.get(it.hash) || {};
     const h = await hist(it.appid, it.hash);
     const a = adviceOf(it, h);
     const table = fill(it.hash);
@@ -8957,129 +9322,6 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     if (price === false) return;
     if (isNaN(price) || price < MIN_BUYER) return log(L("inventory.invalidPriceNothingListed"), "warn");
     await sell([{ g, price }]);
-  }
-  var sellPlans = bucket("sellPlans");
-  var planOf = (hash) => sellPlans.get(hash) || null;
-  var planChip = (it) => {
-    const p = planOf(it.hash);
-    if (!p) return "";
-    const how = (p.mode === "fixed" ? L("inventory.for", { price: fmt(p.price) }) : L("inventory.atTheSuggestedPrice", { min: p.min != null ? `, min. ${fmt(p.min)}` : "" })) + (p.guard ? L("inventory.thenTheAutomationWatchesThe") : "");
-    return `<span class="sig plan" data-q="plan" title="${esc(L("inventory.plannedSaleClickToChange", { until: fmtWhen(p.until), how, qty: p.qty > 1 ? L("inventory.ofPcs", { qty: p.qty }) : "" }))}">\u23F0 ${L("inventory.illList")} ${esc(fmtWhen(p.until))}</span>`;
-  };
-  async function planDialog(g) {
-    const it = g.rep, f = fmt;
-    const old = planOf(it.hash);
-    const until = lockUntil(it.lock);
-    const h = await hist(it.appid, it.hash).catch(() => null);
-    const a = adviceOf(it, h);
-    const today = a?.price ?? unitPrice(it).v ?? null;
-    const html = `${esc(it.name)}${g.qty > 1 ? ` <b>\xD7${g.qty}</b>` : ""}
-    <div class="sub" style="margin:4px 0 10px">${L("inventory.lockedUntilThenFlipsterLists", { until: esc(fmtWhen(until)) })}</div>
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="advice" ${old?.mode !== "fixed" ? "checked" : ""}> ${L("inventory.suggestedPriceOfTheUnlock")}${today ? ` <span class="sub">(${L("inventory.today")}: ${f(today)})</span>` : ""}</label>
-    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 6px 26px">${L("inventory.notBelow")} <input class="p" id="pl-min" value="${toInput(old?.min ?? null)}" placeholder="${L("inventory.noLimit")}" style="width:90px"> z\u0142</label>
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="fixed" ${old?.mode === "fixed" ? "checked" : ""}> ${L("inventory.fixedPrice")} <input class="p" id="pl-price" value="${toInput(old?.price ?? today ?? null)}" style="width:80px"> z\u0142 <span class="sub">${L("inventory.theBuyerPays")}</span></label>
-    ${g.qty > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0">${L("inventory.howMany")} <input type="number" id="pl-qty" min="1" max="${g.qty}" value="${Math.min(old?.qty ?? g.qty, g.qty)}" style="width:70px"> ${L("inventory.of")} ${g.qty}</label>` : ""}
-    <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0 0"><input type="checkbox" id="pl-guard" ${old?.guard ? "checked" : ""} style="margin-top:2px"><span>${L("inventory.afterListingLetTheAutomation")}<br><span class="sub">${L("inventory.itUndercutsCheaperOnesBut")}${settings.autoRelist ? "" : L("inventory.theAutomationIsOffNow")}</span></span></label>
-    ${old ? `<label style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="pl-del"> ${L("inventory.removeThisPlan")}</label>` : ""}`;
-    const r = await ask(old ? L("inventory.salePlan") : L("inventory.planASale"), html, {
-      ok: old ? L("inventory.save") : L("inventory.plan"),
-      collect: (m) => ({
-        del: !!m.querySelector("#pl-del")?.checked,
-        guard: !!m.querySelector("#pl-guard")?.checked,
-        mode: m.querySelector('input[name="pl-m"]:checked')?.value || "advice",
-        min: parsePrice(m.querySelector("#pl-min").value),
-        price: parsePrice(m.querySelector("#pl-price").value),
-        qty: Math.max(1, Math.min(g.qty, parseInt(m.querySelector("#pl-qty")?.value, 10) || g.qty))
-      }),
-      onOpen: (m) => {
-        m.querySelector("#pl-price").addEventListener("input", () => {
-          m.querySelector('input[value="fixed"]').checked = true;
-        });
-        m.querySelector("#pl-min").addEventListener("input", () => {
-          m.querySelector('input[value="advice"]').checked = true;
-        });
-      }
-    });
-    if (!r) return;
-    if (r.del) {
-      sellPlans.del(it.hash);
-      log(L("inventory.salePlanRemoved", { hash: it.hash }));
-      render();
-      return;
-    }
-    if (r.mode === "fixed" && (isNaN(r.price) || r.price < MIN_BUYER)) return log(L("inventory.enterAFixedPriceE"), "warn");
-    const min = r.mode === "advice" && !isNaN(r.min) && r.min >= MIN_BUYER ? r.min : null;
-    if (r.guard && r.mode !== "fixed" && min == null) return log(L("inventory.theAutomationNeedsALower"), "warn");
-    sellPlans.set(it.hash, { name: it.name, icon: it.icon, color: it.color, appid: it.appid || 730, qty: r.qty, until, mode: r.mode, price: r.mode === "fixed" ? r.price : null, min, guard: r.guard, at: Date.now() });
-    log(L("inventory.plannedTheSaleOfFor", { hash: it.hash, qty: r.qty > 1 ? ` \xD7${r.qty}` : "", until: fmtWhen(until), mode: r.mode === "fixed" ? L("inventory.for", { price: f(r.price) }) : L("inventory.atTheSuggestedPrice", { min: min != null ? L("inventory.notBelow2", { min: f(min) }) : "" }), guard: r.guard ? L("inventory.thenTheAutomationWatchesThe") : "" }), "ok");
-    render();
-  }
-  var planBusy = false;
-  async function planTick() {
-    if (planBusy || !isLeader()) return;
-    const due = Object.entries(sellPlans.all()).filter(([, p]) => (!p.until || p.until <= Date.now()) && !(p.nextTry > Date.now()));
-    if (!due.length) return;
-    planBusy = true;
-    let listedAny = false;
-    try {
-      if (!await ensureLogin()) return;
-      const invs = /* @__PURE__ */ new Map();
-      for (const [hash, p] of due) {
-        const appid = +p.appid || 730;
-        if (!invs.has(appid)) invs.set(appid, await inventory(void 0, appid, appid === 753 ? 6 : 2).catch(() => null));
-        const inv2 = invs.get(appid);
-        if (!inv2) continue;
-        const copies = inv2.filter((i) => i.hash === hash && i.marketable).slice(0, p.qty || 1);
-        if (!copies.length) {
-          if (p.until && Date.now() - p.until > 3 * 864e5) {
-            sellPlans.del(hash);
-            log(L("inventory.plannedSaleOf3Days", { hash }), "warn");
-          } else if (p.until && Date.now() - p.until > 30 * 6e4) sellPlans.set(hash, { ...p, nextTry: Date.now() + 10 * 6e4 });
-          continue;
-        }
-        let price = p.mode === "fixed" ? p.price : null, note = "";
-        if (p.mode !== "fixed") {
-          try {
-            await ensure3([{ hash, appid }]);
-          } catch {
-          }
-          const h = await hist(appid, hash).catch(() => null);
-          const a = h ? adviceOf(copies[0], h) : null;
-          price = a?.price ?? p.min ?? null;
-          if (p.min != null && price < p.min) {
-            price = p.min;
-            note = L("inventory.raisedToYourMinimum");
-          }
-        }
-        if (price == null || price < MIN_BUYER) {
-          if (!p.warnAt || Date.now() - p.warnAt > 30 * 6e4) {
-            sellPlans.set(hash, { ...p, warnAt: Date.now() });
-            log(L("inventory.plannedSaleOfNoMarket", { hash }), "warn");
-          }
-          continue;
-        }
-        sellPlans.del(hash);
-        const r = await sellMany(copies.map((item) => ({ item, price, amount: 1 })), { log: (m, c) => log(`${L("inventory.plannedSale")}: ${m}`, c) });
-        log(L("inventory.plannedSaleOfListedOf", { hash, ok: r.ok, copies: copies.length, price: fmt(price), note, confirm: r.confirm ? L("inventory.confirmInTheSteamApp") : "" }), r.ok ? "ok" : "err");
-        if (r.ok) {
-          listedAny = true;
-          const floor = p.mode === "fixed" ? p.price : p.min;
-          if (p.guard && floor != null) {
-            sellRules.patch(hash, { auto: true, min: floor });
-            log(L("inventory.theAutomationWatchesThePrice", { hash, floor: fmt(floor), autoRelist: settings.autoRelist ? "" : L("inventory.theAutomationIsOffTurn") }), settings.autoRelist ? "ok" : "warn");
-          }
-        } else sellPlans.set(hash, p);
-      }
-    } catch (e) {
-      log(`${L("inventory.plannedSale")}: ${e.message}`, "warn");
-    } finally {
-      planBusy = false;
-    }
-    if (listedAny && el) load3();
-  }
-  function startSellPlans() {
-    setTimeout(planTick, 2e4);
-    setInterval(planTick, 6e4);
   }
   async function quickSell(key, mode) {
     const g = groups().find((x) => x.key === key);
@@ -9189,182 +9431,100 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     });
     load3();
   }
-  var badgeData = null;
-  async function initBadges() {
-    if (!settings.badges || !/\/inventory\/?/.test(location.pathname)) return;
-    const owner = [...document.scripts].map((s) => s.textContent.match(/UserYou\.SetSteamId\(\s*'(\d{17})'/)).find(Boolean)?.[1] || location.pathname.match(/\/profiles\/(\d{17})/)?.[1] || ctx().steamId;
-    badgeData = /* @__PURE__ */ new Map();
-    const target = document.getElementById("inventories") || document.body;
-    let pending = false;
-    new MutationObserver(() => {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(() => {
-        pending = false;
-        updateBadges();
-      });
-    }).observe(target, { childList: true, subtree: true });
-    updateBadges();
-    if (!owner) return;
-    const contexts = discoverContexts();
-    for (const ctxId of contexts) {
-      for (let attempt = 0; attempt < (ctxId === 2 ? 4 : 2); attempt++) {
-        try {
-          const inv2 = await inventory(owner, 730, ctxId, { maxAgeMin: 10 });
-          for (const i of inv2) badgeData.set(i.assetid, i);
-          break;
-        } catch (e) {
-          console.warn(`[Flipster] badges, context ${ctxId}: ${e.message}, attempt ${attempt + 1}`);
-          if (e.status === 403 || e.status === 400 || e.status === 500) break;
-          await new Promise((r) => setTimeout(r, 15e3 * (attempt + 1)));
+
+  // src/features/fx.js
+  var CUR_NAME = { 1: "USD", 2: "GBP", 3: "EUR", 5: "RUB", 6: "PLN", 7: "BRL", 17: "TRY", 18: "UAH", 20: "CAD", 21: "AUD", 23: "CNY" };
+  var FX_ITEM = [440, "Mann Co. Supply Crate Key"];
+  var fx = bucket("fx");
+  var fxLoading = /* @__PURE__ */ new Map();
+  var changed = emitter();
+  var onRates = (fn) => changed.on("rates", fn);
+  var ratePending = (cur) => fxLoading.get(cur);
+  function rateFor(cur) {
+    const w = wallet().currency;
+    if (!cur || cur === w) return 1;
+    const c = fx.get(String(cur));
+    if (c && Date.now() - c.at < 864e5) return c.r;
+    if (!fxLoading.has(cur)) {
+      fxLoading.set(cur, Promise.all([priceOverview(FX_ITEM[0], FX_ITEM[1], cur), priceOverview(FX_ITEM[0], FX_ITEM[1], w)]).then(([a, b]) => {
+        const r = (b.median || b.lowest) / (a.median || a.lowest);
+        if (isFinite(r) && r > 0) {
+          fx.set(String(cur), { r, at: Date.now() });
+          log(L("history.rateToFromSteamPrices", { CUR_NAME: CUR_NAME[cur] || cur, CUR_NAME2: CUR_NAME[w] || w, r: r.toFixed(3) }));
+          changed.emit("rates");
+        }
+      }).catch((e) => log(L("history.couldntGetTheExchangeRate", { CUR_NAME: CUR_NAME[cur] || cur, message: e.message }), "warn")).finally(() => fxLoading.delete(cur)));
+    }
+    return c ? c.r : null;
+  }
+  var nbp = bucket("nbp");
+  var day = (ts) => new Date(ts).toISOString().slice(0, 10);
+  function nbpMid(code, ts) {
+    if (code === "PLN") return 1;
+    const m = nbp.get(code);
+    if (!m) return null;
+    for (let i = 0; i < 10; i++) {
+      const v = m[day(ts - i * 864e5)];
+      if (v) return v;
+    }
+    return null;
+  }
+  var nbpBusy = false;
+  var nbpTried = /* @__PURE__ */ new Set();
+  async function ensureNbp(trades) {
+    if (nbpBusy) return;
+    const w = wallet().currency;
+    const need = /* @__PURE__ */ new Map();
+    for (const t of trades) {
+      if (!t.cur || t.cur === w) continue;
+      for (const code of [CUR_NAME[t.cur], CUR_NAME[w]]) {
+        if (!code || code === "PLN" || nbpMid(code, t.t) != null || nbpTried.has(code + "|" + day(t.t))) continue;
+        nbpTried.add(code + "|" + day(t.t));
+        (need.get(code) || need.set(code, []).get(code)).push(t.t);
+      }
+    }
+    if (!need.size) return;
+    nbpBusy = true;
+    try {
+      for (const [code, tss] of need) {
+        tss.sort((a, b) => a - b);
+        let i = 0;
+        while (i < tss.length) {
+          const from = tss[i] - 10 * 864e5;
+          const to = Math.min(from + 92 * 864e5, Date.now());
+          const url = `https://api.nbp.pl/api/exchangerates/rates/a/${code.toLowerCase()}/${day(from)}/${day(to)}/?format=json`;
+          try {
+            const d = await schedule("ext", () => gmJSON(url));
+            const m = nbp.get(code) || {};
+            for (const r of d.rates || []) m[r.effectiveDate] = r.mid;
+            nbp.set(code, m);
+          } catch (e) {
+            console.warn("[Flipster] NBP", code, e.message);
+          }
+          while (i < tss.length && tss[i] <= to) i++;
         }
       }
+      log(L("history.historyDownloadedHistoricalExchangeRates"), "ok");
+    } finally {
+      nbpBusy = false;
     }
-    if (owner === ctx().steamId) {
-      try {
-        const { listings } = await myListings();
-        badgeListings = new Map(listings.map((l) => [l.assetid, l]));
-        for (const l of listings) if (!badgeData.has(l.assetid)) badgeData.set(l.assetid, recallProps(l.item));
-      } catch (e) {
-        console.warn("[Flipster] badges, market listings", e.message);
-      }
-    }
-    for (const [id, it] of badgeData) badgeData.set(id, recallProps(it));
-    updateBadges();
-    const list2 = [...new Map([...badgeData.values()].filter((i) => i.hash).map((i) => [i.hash, { appid: i.appid, hash: i.hash }])).values()];
-    let last = 0;
-    lowestPrices(list2, { onEach: () => {
-      if (Date.now() - last > 2e3) {
-        last = Date.now();
-        updateBadges();
-      }
-    } }).then(updateBadges);
+    changed.emit("rates");
   }
-  function discoverContexts() {
-    let ids = [];
-    try {
-      const w = pageWin();
-      let data3 = w.g_rgAppContextData;
-      if (!data3) {
-        const m = [...document.scripts].map((s) => s.textContent.match(/g_rgAppContextData\s*=\s*(\{[\s\S]*?\});\s*\n/)).find(Boolean);
-        if (m) data3 = JSON.parse(m[1]);
-      }
-      ids = Object.keys(data3?.[730]?.rgContexts || {}).map(Number).filter((n) => n > 0);
-    } catch {
-    }
-    if (ids.length) set("ctx730", ids);
-    else ids = get("ctx730", [2]);
-    if (!ids.includes(2)) ids.unshift(2);
-    if (!ids.includes(16)) ids.push(16);
-    return [...new Set(ids)].sort((a, b) => a === 2 ? -1 : b === 2 ? 1 : a - b);
+  var CUR_ID = Object.fromEntries(Object.entries(CUR_NAME).map(([id, c]) => [c, +id]));
+  function storeConv(amount, cur, t) {
+    if (!cur) return amount;
+    const id = CUR_ID[cur];
+    if (!id) return null;
+    const { r } = histRate(id, t);
+    return r == null ? null : Math.round(amount * r);
   }
-  var pageWin = () => {
-    try {
-      return typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
-    } catch {
-      return window;
-    }
-  };
-  function pageAsset(node, assetid) {
-    try {
-      const w = pageWin();
-      const ctxId = +node.id.replace(/^item/, "").split("_")[1] || 2;
-      const invs = [w.g_ActiveInventory, w.UserYou?.getInventory?.(730, ctxId), w.UserYou?.getInventory?.(730, 2)].filter(Boolean);
-      for (const inv2 of [...invs]) if (inv2.m_rgChildInventories) invs.push(...Object.values(inv2.m_rgChildInventories));
-      for (const inv2 of invs) {
-        const a = inv2.m_rgAssets?.[assetid] || inv2.rgInventory?.[assetid];
-        if (a) return a;
-      }
-      const el8 = w.document?.getElementById?.(node.id);
-      return el8?.rgItem || node.rgItem || null;
-    } catch {
-      return null;
-    }
-  }
-  function fromPage(node, assetid) {
-    const r = pageAsset(node, assetid);
-    if (!r) return null;
-    const d = r.description || r;
-    if (!d.market_hash_name) return null;
-    try {
-      const it = describeItem(
-        { appid: r.appid ?? d.appid ?? 730, contextid: r.contextid ?? "2", assetid, classid: d.classid ?? r.classid, instanceid: d.instanceid ?? r.instanceid, amount: r.amount },
-        d,
-        r.asset_properties || d.asset_properties || []
-      );
-      queuePricing(it);
-      return recallProps(it);
-    } catch {
-      return null;
-    }
-  }
-  var pricingQueue = /* @__PURE__ */ new Map();
-  var pricingTimer = null;
-  function queuePricing(it) {
-    if (!it.hash || hasLowest(it.appid, it.hash, 360)) return;
-    pricingQueue.set(it.hash, { appid: it.appid, hash: it.hash });
-    clearTimeout(pricingTimer);
-    pricingTimer = setTimeout(() => {
-      const list2 = [...pricingQueue.values()];
-      pricingQueue.clear();
-      let last = 0;
-      lowestPrices(list2, { onEach: () => {
-        if (Date.now() - last > 1500) {
-          last = Date.now();
-          updateBadges();
-        }
-      } }).then(updateBadges);
-    }, 800);
-  }
-  function listingFor(assetid, it) {
-    const byId = badgeListings.get(assetid);
-    if (byId) return byId;
-    if (!it?.hash || it.marketable) return null;
-    const used = /* @__PURE__ */ new Set([...badgeListingUse.values()]);
-    const prev = badgeListingUse.get(assetid);
-    if (prev) return prev;
-    const l = [...badgeListings.values()].find((x) => x.hash === it.hash && !used.has(x));
-    if (l) badgeListingUse.set(assetid, l);
-    return l || null;
-  }
-  var badgeListingUse = /* @__PURE__ */ new Map();
-  var badgeIds = null;
-  var badgeListings = /* @__PURE__ */ new Map();
-  var pageTried = /* @__PURE__ */ new Set();
-  function updateBadges() {
-    if (!badgeData) return;
-    document.querySelectorAll(badgeIds ||= '.item[id^="730_"], .item[id^="item730_"]').forEach((node) => {
-      const assetid = node.id.split("_")[2];
-      let it = badgeData.get(assetid);
-      if ((!it || !it.hash || it.float == null) && !pageTried.has(assetid)) {
-        const pg = fromPage(node, assetid);
-        if (pg) {
-          pageTried.add(assetid);
-          it = it?.hash ? { ...pg, ...it, float: it.float ?? pg.float, seed: it.seed ?? pg.seed, nameTag: it.nameTag || pg.nameTag } : pg;
-          badgeData.set(assetid, it);
-        }
-      }
-      if (!it) return;
-      let b = node.querySelector(".stt-badge");
-      const up = unitPrice(it);
-      const lst = listingFor(assetid, it) || (it.sealed === "listed" ? { buyer: null } : null);
-      const fl = `<span class="f">${it.nameTag ? "\u{1F3F7}" : ""}${it.float != null ? it.float.toFixed(3) : ""}</span>`;
-      let html;
-      if (lst) {
-        const beaten = lst.buyer != null && up.v != null && up.src === "steam" && up.v < lst.buyer;
-        html = `<span title="${L("inventory.lowestPriceOnTheMarket")}">${up.v ? fmt(up.v) : ""}</span>${fl}<span class="l ${beaten ? "bad" : ""}">\u{1F6D2} ${lst.buyer != null ? fmt(lst.buyer) : L("inventory.onTheMarket")}</span>`;
-      } else {
-        if (!up.v && it.float == null && !it.nameTag) return;
-        html = `<span>${up.v ? fmt(up.v) : ""}</span>${fl}`;
-      }
-      if (!b) {
-        b = document.createElement("div");
-        b.className = "stt-badge";
-        node.appendChild(b);
-      }
-      b.classList.toggle("two", !!lst);
-      if (b.innerHTML !== html) b.innerHTML = html;
-    });
+  function histRate(cur, ts) {
+    const w = wallet().currency;
+    if (!cur || cur === w) return { r: 1 };
+    const a = nbpMid(CUR_NAME[cur], ts), b = nbpMid(CUR_NAME[w], ts);
+    if (a && b) return { r: a / b, src: "nbp" };
+    const now = rateFor(cur);
+    return now == null ? { r: null } : { r: now, src: "now" };
   }
 
   // src/features/history.js
@@ -9466,98 +9626,6 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   }
   var loadTrades = () => get("trades", {});
   var saveTrades = (t) => set("trades", t);
-  var CUR_NAME = { 1: "USD", 2: "GBP", 3: "EUR", 5: "RUB", 6: "PLN", 7: "BRL", 17: "TRY", 18: "UAH", 20: "CAD", 21: "AUD", 23: "CNY" };
-  var FX_ITEM = [440, "Mann Co. Supply Crate Key"];
-  var fx = bucket("fx");
-  var fxLoading = /* @__PURE__ */ new Map();
-  function rateFor(cur) {
-    const w = wallet().currency;
-    if (!cur || cur === w) return 1;
-    const c = fx.get(String(cur));
-    if (c && Date.now() - c.at < 864e5) return c.r;
-    if (!fxLoading.has(cur)) {
-      fxLoading.set(cur, Promise.all([priceOverview(FX_ITEM[0], FX_ITEM[1], cur), priceOverview(FX_ITEM[0], FX_ITEM[1], w)]).then(([a, b]) => {
-        const r = (b.median || b.lowest) / (a.median || a.lowest);
-        if (isFinite(r) && r > 0) {
-          fx.set(String(cur), { r, at: Date.now() });
-          log(L("history.rateToFromSteamPrices", { CUR_NAME: CUR_NAME[cur] || cur, CUR_NAME2: CUR_NAME[w] || w, r: r.toFixed(3) }));
-          invalidate();
-          render2();
-        }
-      }).catch((e) => log(L("history.couldntGetTheExchangeRate", { CUR_NAME: CUR_NAME[cur] || cur, message: e.message }), "warn")).finally(() => fxLoading.delete(cur)));
-    }
-    return c ? c.r : null;
-  }
-  var nbp = bucket("nbp");
-  var day = (ts) => new Date(ts).toISOString().slice(0, 10);
-  function nbpMid(code, ts) {
-    if (code === "PLN") return 1;
-    const m = nbp.get(code);
-    if (!m) return null;
-    for (let i = 0; i < 10; i++) {
-      const v = m[day(ts - i * 864e5)];
-      if (v) return v;
-    }
-    return null;
-  }
-  var nbpBusy = false;
-  var nbpTried = /* @__PURE__ */ new Set();
-  async function ensureNbp(trades) {
-    if (nbpBusy) return;
-    const w = wallet().currency;
-    const need = /* @__PURE__ */ new Map();
-    for (const t of trades) {
-      if (!t.cur || t.cur === w) continue;
-      for (const code of [CUR_NAME[t.cur], CUR_NAME[w]]) {
-        if (!code || code === "PLN" || nbpMid(code, t.t) != null || nbpTried.has(code + "|" + day(t.t))) continue;
-        nbpTried.add(code + "|" + day(t.t));
-        (need.get(code) || need.set(code, []).get(code)).push(t.t);
-      }
-    }
-    if (!need.size) return;
-    nbpBusy = true;
-    try {
-      for (const [code, tss] of need) {
-        tss.sort((a, b) => a - b);
-        let i = 0;
-        while (i < tss.length) {
-          const from = tss[i] - 10 * 864e5;
-          const to = Math.min(from + 92 * 864e5, Date.now());
-          const url = `https://api.nbp.pl/api/exchangerates/rates/a/${code.toLowerCase()}/${day(from)}/${day(to)}/?format=json`;
-          try {
-            const d = await schedule("ext", () => gmJSON(url));
-            const m = nbp.get(code) || {};
-            for (const r of d.rates || []) m[r.effectiveDate] = r.mid;
-            nbp.set(code, m);
-          } catch (e) {
-            console.warn("[Flipster] NBP", code, e.message);
-          }
-          while (i < tss.length && tss[i] <= to) i++;
-        }
-      }
-      log(L("history.historyDownloadedHistoricalExchangeRates"), "ok");
-    } finally {
-      nbpBusy = false;
-    }
-    invalidate();
-    render2();
-  }
-  var CUR_ID = Object.fromEntries(Object.entries(CUR_NAME).map(([id, c]) => [c, +id]));
-  function storeConv(amount, cur, t) {
-    if (!cur) return amount;
-    const id = CUR_ID[cur];
-    if (!id) return null;
-    const { r } = histRate(id, t);
-    return r == null ? null : Math.round(amount * r);
-  }
-  function histRate(cur, ts) {
-    const w = wallet().currency;
-    if (!cur || cur === w) return { r: 1 };
-    const a = nbpMid(CUR_NAME[cur], ts), b = nbpMid(CUR_NAME[w], ts);
-    if (a && b) return { r: a / b, src: "nbp" };
-    const now = rateFor(cur);
-    return now == null ? { r: null } : { r: now, src: "now" };
-  }
   var est = bucket("estPrices");
   var estLoading = /* @__PURE__ */ new Set();
   var estTried = /* @__PURE__ */ new Set();
@@ -9590,8 +9658,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
         renderInv();
         bus.emit("estimated");
       }).catch((e) => {
-        if (e.status === 500 || e.status === 400 || /brak historii|no price history/i.test(e.message)) estFail.set(hash, Date.now());
-        else console.warn("[Flipster] szacowanie ceny", hash, e.message);
+        if (e.status === 500 || e.status === 400 || e.code === "noHistory") estFail.set(hash, Date.now());
+        else console.warn("[Flipster] price estimate", hash, e.message);
         (pendingEst.get(hash) || []).forEach((t) => estTried.add(`${hash}|${Math.floor(t / 36e5)}`));
       }).finally(() => estLoading.delete(hash));
     }
@@ -9738,6 +9806,10 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     invMemo = null;
     ttMemo = null;
   }
+  onRates(() => {
+    invalidate();
+    render2();
+  });
   var ownedItems = () => myInvCaches().flatMap((c) => c.items || []);
   var arrivedAt = (until) => until - 7 * 864e5 - 30 * 6e4;
   function exportHistory() {
@@ -9998,7 +10070,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       setTimeout(() => syncInv(true), 3e3);
     } else if (!isComplete() || otherApps().some((a) => !isComplete(a)) || Date.now() - syncedAt() > 36e5) setTimeout(() => syncInv(false), 3e3);
     del("keyPrice");
-    load2().then((fresh3) => {
+    load().then((fresh3) => {
       if (fresh3) render2();
     });
     setTimeout(() => ensure(() => {
@@ -10315,20 +10387,20 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   }
   var caseIdx = null;
   function casesWith(hash) {
-    const db = get("caseDB", null);
+    const db = cachedDb();
     if (!db?.cases) return [];
     if (!caseIdx || caseIdx.at !== db.at) {
       const m = /* @__PURE__ */ new Map();
       for (const [c, v] of Object.entries(db.cases)) {
         for (const name of [...(v.items || []).map((x) => x[0]), ...v.rare || []]) {
-          const k = baseName2(name);
+          const k = patternKey(name);
           const a = m.get(k) || m.set(k, []).get(k);
           if (!a.includes(c)) a.push(c);
         }
       }
       caseIdx = { at: db.at, m };
     }
-    return caseIdx.m.get(baseName2(hash)) || [];
+    return caseIdx.m.get(patternKey(hash)) || [];
   }
   var seenIdx = null;
   function firstSeen(hash, sale) {
@@ -10506,8 +10578,9 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       return [new Date(x.t).toDateString(), x.hash, x.type, x.price, x.estimated ? 1 : 0, x.fx || "", st].join("|");
     };
     const groups2 = [], byKey = /* @__PURE__ */ new Map();
+    const grouped = get("histGroup", true);
     for (const x of rows4) {
-      const k = get("histGroup", true) ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
+      const k = grouped ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
       if (g) {
         g.n += x.q;
         g.unsold += x.unsold || 0;
@@ -10693,7 +10766,7 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
     return recent(nearestKeyPrice(now, cur, keyExpect)) || { price: Math.round(249 * usd) };
   }
   async function keyPriceReady() {
-    if (!keyPriceNow()) await fxLoading.get(1);
+    if (!keyPriceNow()) await ratePending(1);
     return keyPriceNow();
   }
   var syncStore = once(() => sBusy, (v) => sBusy = v, syncStoreNow);
@@ -11269,7 +11342,7 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     return pts.length ? { pts, days } : null;
   }
   var chain2 = Promise.resolve();
-  function ensure3(list2, { onEach, isCancelled = () => false } = {}) {
+  function ensure2(list2, { onEach, isCancelled = () => false } = {}) {
     const run = chain2.then(async () => {
       const todo = [...new Map(list2.filter((x) => !fresh2(x.hash)).map((x) => [x.hash, x])).values()];
       for (const x of todo) {
@@ -11493,19 +11566,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
   };
   var myPriceMap = (hash) => {
-    if (pass) {
-      if (!pass.mine) {
-        pass.mine = /* @__PURE__ */ new Map();
-        for (const r of rows) {
-          const m2 = pass.mine.get(r.hash) || pass.mine.set(r.hash, {}).get(r.hash);
-          m2[r.buyer] = (m2[r.buyer] || 0) + 1;
-        }
-      }
-      return pass.mine.get(hash) || {};
-    }
-    const m = {};
-    for (const r of rows) if (r.hash === hash) m[r.buyer] = (m[r.buyer] || 0) + 1;
-    return m;
+    if (pass) return (pass.mine ||= myPrices(rows))[hash] || {};
+    return myPrices(rows.filter((r) => r.hash === hash))[hash] || {};
   };
   var waitDays = () => horizonOf(settings.maxWaitDays ?? 2);
   function mount3(root2) {
@@ -11663,7 +11725,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       tick();
     }, 1e3);
     root2.querySelector("tbody").addEventListener("change", onInput);
-    load2().then((fresh3) => {
+    load().then((fresh3) => {
       if (fresh3 && rows.length) render3();
     });
     refresh();
@@ -11824,21 +11886,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var PLAIN_COPY = () => L("listings.pricedLikeAPlainCopy");
   var fmtWait2 = (d) => d < 1 / 24 ? L("listings.lessThanAnHour") : d < 1 ? L("listings.aboutH", { d: Math.round(d * 24) }) : L("listings.aboutDays", { d: dec(d, 1) });
   var aheadTxt = (n) => L("listings.cheaperListings", { count: n });
-  function othersGraph(r) {
-    if (!pass) return graphWithout(r.h.sellGraph, myPriceMap(r.hash));
-    if (!pass.others.has(r.hash)) pass.others.set(r.hash, graphWithout(r.h.sellGraph, myPriceMap(r.hash)));
+  function othersGraph2(r) {
+    if (!pass) return othersGraph(r.h.sellGraph, myPriceMap(r.hash));
+    if (!pass.others.has(r.hash)) pass.others.set(r.hash, othersGraph(r.h.sellGraph, myPriceMap(r.hash)));
     return pass.others.get(r.hash);
-  }
-  function graphWithout(sellGraph, mine = {}) {
-    const left2 = { ...mine };
-    let cum = 0;
-    const others = [];
-    for (const l of levels(sellGraph)) {
-      const own = Math.min(left2[l.price] || 0, l.qty);
-      left2[l.price] = (left2[l.price] || 0) - own;
-      if (l.qty - own > 0) others.push([l.price, cum += l.qty - own]);
-    }
-    return others;
   }
   function suggest(r) {
     if (!pass) return suggestNow(r);
@@ -11860,7 +11911,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     };
     const table = fill(r.hash);
     if (table && r.h) {
-      const others = othersGraph(r);
+      const others = othersGraph2(r);
       const fa = listAdviceFill({ table, sellGraph: others.length ? others : r.h.sellGraph, highestBuy: r.h.highestBuy, net: (p) => receivedFromBuyer2(p, r.pub), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (fa) {
         price = real(rule.max != null ? Math.min(fa.price, rule.max) : fa.price);
@@ -11916,7 +11967,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const t = fill(r.hash);
     if (!t || !r.h) return null;
     const N = waitDays();
-    const c = sellChance(t, N, r.buyer, othersGraph(r));
+    const c = sellChance(t, N, r.buyer, othersGraph2(r));
     if (c == null) return null;
     const days = daysTxt(N);
     if (c < 0.25) return { c, days, k: "high", label: L("listings.tooPricey"), cls: "err" };
@@ -12121,7 +12172,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       rememberWaiting(res);
       log(L("listings.priceChangeOkErrors", { ok: res.ok, failed: res.failed }), res.failed ? "warn" : "ok");
       if (res.confirm) log(L("listings.listingsWaitForConfirmationIn", { confirm: res.confirm }), "warn");
-    }).catch((e) => log("Przerwano: " + e.message, "err"));
+    }).catch((e) => log(L("listings.stopped", { message: e.message }), "err"));
     setBusy(false);
     setTimeout(refresh, 1500);
   }
@@ -12145,13 +12196,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const { listings, toConfirm, pending, pendingKnown } = await myListings();
       pend = pendingRows(listings, pending || [], pendingKnown, toConfirm);
       const prev = new Map(rows.map((r) => [r.listingid, r]));
-      const myPrices = (list2) => {
+      const myPrices2 = (list2) => {
         const m = /* @__PURE__ */ new Map();
         for (const x of list2) (m.get(x.hash) || m.set(x.hash, []).get(x.hash)).push(x.buyer);
         for (const [k, a] of m) m.set(k, a.sort((x, y) => x - y).join());
         return m;
       };
-      const was = myPrices(rows), now = myPrices(listings), market = /* @__PURE__ */ new Map();
+      const was = myPrices2(rows), now = myPrices2(listings), market = /* @__PURE__ */ new Map();
       for (const r of rows) if (r.h && !market.has(r.hash) && was.get(r.hash) === now.get(r.hash)) market.set(r.hash, r);
       rows = listings.map((l) => {
         const p = prev.get(l.listingid), m = market.get(l.hash);
@@ -12162,7 +12213,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       render3();
       autoComp();
       if (rows.some((x) => x.item?.float != null)) ensureFloatDb().then(() => renderSoon());
-      ensure3([...rows, ...planList()].map((r) => ({ hash: r.hash, appid: r.appid })), { onEach: () => renderSoon() });
+      ensure2([...rows, ...planList()].map((r) => ({ hash: r.hash, appid: r.appid })), { onEach: () => renderSoon() });
       checkPlans();
     } catch (e) {
       log(L("listings.errorLoadingListings") + e.message, "err");
@@ -12177,7 +12228,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var refreshMin = () => Math.min(60, Math.max(1, settings.listRefreshMin ?? 2));
   var busy = () => refreshing || compRunning;
   var nextAt = () => Math.max(lastComp, lastTry) + refreshMin() * 6e4;
-  var clock = (t) => new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  var clock = (t) => new Date(t).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   function tick() {
     const box2 = el3?.querySelector("#l-tick");
     if (!box2) return;
@@ -12287,8 +12338,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         lastAuto = { at: Date.now(), msg: L("listings.noListingsWithAutoMin") };
         return;
       }
-      const mine = {};
-      for (const l of listings) (mine[l.hash] ||= {})[l.buyer] = (mine[l.hash][l.buyer] || 0) + 1;
+      const mine = myPrices(listings);
       const jobs = [];
       for (const l of ruled) {
         try {
@@ -12334,7 +12384,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const net4 = (p) => receivedFromBuyer2(p, l.pub);
     const table = fill(l.hash);
     if (table) {
-      const others = graphWithout(h.sellGraph, mine);
+      const others = othersGraph(h.sellGraph, mine);
       const fa = listAdviceFill({ table, sellGraph: others.length ? others : h.sellGraph, highestBuy: h.highestBuy, net: net4, maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (fa) return fa.price;
     }
@@ -12400,12 +12450,6 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     <table><thead><tr>
       <th style="width:1%"><input type="checkbox" id="b-all"></th><th>${L("buyorders.item")}</th><th>${L("buyorders.yourOrder")}</th><th>${L("buyorders.market")}</th><th>${L("buyorders.suggestion")}</th><th></th>
     </tr></thead><tbody></tbody></table>`;
-    if (!document.getElementById("stt-sugg-css")) {
-      const st = document.createElement("style");
-      st.id = "stt-sugg-css";
-      st.textContent = "#stt .sugg{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--bg2,#1b2838);border:1px solid #2a475e;border-radius:4px;max-height:320px;overflow:auto;box-shadow:0 6px 18px #0009}#stt .sugg div{display:flex;gap:8px;align-items:center;padding:5px 8px;cursor:pointer;font-size:12px;color:#c6d4df}#stt .sugg div:hover{background:#2a475e}#stt .sugg img{width:40px;height:30px;object-fit:contain}#stt .sugg .p2{margin-left:auto;color:var(--mut)}";
-      document.head.appendChild(st);
-    }
     root2.addEventListener("click", (e) => {
       const sg = e.target.closest("[data-pick]");
       if (sg) {
@@ -12562,8 +12606,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     try {
       const d = await searchNames(text, 10);
       const res = d?.results || [];
-      box2.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name, name: x.hash_name, appid: 730 }))}">
-      <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || "")}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || "c6d4df")}">${esc(x.hash_name || x.name)}</span></div>`).join("") : L("buyorders.nothingFound");
+      box2.innerHTML = res.length ? suggestRows(res, (x) => ({ hash: x.hash_name, name: x.hash_name, appid: 730 })) : L("buyorders.nothingFound");
     } catch (e) {
       box2.innerHTML = `<div class="err">${esc(e.message)}</div>`;
     }
@@ -12577,7 +12620,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function chip2(r) {
     if (r.comp == null) return checking ? `<span class="chipst mut">${L("buyorders.checking")}</span>` : r.h ? `<span class="chipst ok">${L("buyorders.highest")}</span>` : '<span class="chipst mut">-</span>';
     if (r.comp > shown2(r)) return `<span class="chipst bad">${L("buyorders.outbidSomeoneOffers", { comp: fmt(r.comp) })}</span>`;
-    if (r.comp === shown2(r)) return '<span class="chipst mid">remis</span>';
+    if (r.comp === shown2(r)) return `<span class="chipst mid">${L("buyorders.tie")}</span>`;
     return `<span class="chipst ok">${L("buyorders.highest")}</span>`;
   }
   function proposal(r) {
@@ -12585,7 +12628,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     if (r.comp == null || r.comp < shown2(r)) return null;
     let price = priceAbove(r.comp, net);
     let note = L("buyorders.aCentMoreThanThe");
-    if (rule.max != null && price > rule.max) return { price: null, note: `przebicie (${fmt(price)}) przekracza Twoje max ${fmt(rule.max)}` };
+    if (rule.max != null && price > rule.max) return { price: null, note: L("buyorders.outbidOverMax", { price: fmt(price), max: fmt(rule.max) }) };
     if (r.h?.lowestSell && price >= r.h.lowestSell) note = L("buyorders.carefulThatsAlreadyWhatBuying", { lowestSell: fmt(r.h.lowestSell) });
     return { price, note };
   }
@@ -12680,7 +12723,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (!lastCheck) log(L("buyorders.loadedBuyOrders", { rows: rows2.length }));
       render4();
       autoMarket();
-      ensure3(rows2.map((x) => ({ hash: x.hash, appid: x.appid })), { onEach: () => renderSoon2() });
+      ensure2(rows2.map((x) => ({ hash: x.hash, appid: x.appid })), { onEach: () => renderSoon2() });
     } catch (e) {
       log(L("buyorders.errorLoadingOrders") + e.message, "err");
     }
@@ -12744,7 +12787,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (!silent) log(L("buyorders.selectSomeOrders"), "warn");
       return 0;
     }
-    let changed = 0;
+    let changed2 = 0;
     await withLock("outbid", async () => {
       for (const r of list2) {
         if (tk.cancelled) break;
@@ -12762,15 +12805,15 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
             continue;
           }
           log(`${r.hash}: ${L("buyorders.order")} ${fmt(r.price)} \u2192 ${fmt(t.price)} (${t.reason})`);
-          if (await replaceOrder(r, t.price)) changed++;
+          if (await replaceOrder(r, t.price)) changed2++;
         } catch (e) {
           setStatus2(r, e.message, "err");
           if (e.status === 429) break;
         }
       }
     });
-    if (changed) setTimeout(refresh2, 1e3);
-    return changed;
+    if (changed2) setTimeout(refresh2, 1e3);
+    return changed2;
   }
   async function doCancel() {
     const sel2 = rows2.filter((r) => r.checked);
@@ -13148,6 +13191,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   // src/features/flip.js
   var watch = bucket("watchlist");
   var hidden = bucket("flipHidden");
+  var itemMeta = bucket("itemMeta");
   var showHidden = false;
   var el6;
   var task6;
@@ -13451,7 +13495,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     box2.innerHTML = `<div class="sub">${L("flip.searching")}</div>`;
     const res = (await searchNames2(text.trim()))?.results || [];
     if (el6.querySelector("#f-q").value !== text) return;
-    box2.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name }))}"><img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || "")}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || "c6d4df")}">${esc(x.hash_name || x.name)}</span></div>`).join("") : `<div class="sub">${L("flip.nothingFound")}</div>`;
+    box2.innerHTML = res.length ? suggestRows(res, (x) => ({ hash: x.hash_name })) : `<div class="sub">${L("flip.nothingFound")}</div>`;
   }
   var parseQuery = (q) => {
     const m = q.match(/market\/listings\/(\d+)\/([^?#]+)/);
@@ -13534,7 +13578,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       el6.querySelector("#f-app").value = appid;
     }
     if (!hash) return;
-    if (!pq && +appid === 730 && !results.has(hash) && !get("itemMeta", {})[hash]) {
+    if (!pq && +appid === 730 && !results.has(hash) && !itemMeta.get(hash)) {
       const r = await resolveHash(hash);
       if (!r) {
         el6.querySelector("#f-out").innerHTML = `<div class="empty">${L("flip.noItemFoundOnThe", { hash: esc(hash) })}</div>`;
@@ -13570,7 +13614,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         med: st.med7 ? dealCheck({ price: mine, sellPrice: st.med7, wallet: wallet() }) : null
       } : null;
       const depth = (g, n = 6) => g.slice(0, n).map(([p, c], i) => `<tr><td>${fmt(p)}</td><td>${c - (i ? g[i - 1][1] : 0)}</td><td class="sub">${c}</td></tr>`).join("");
-      const m = get("itemMeta", {})[hash];
+      const m = itemMeta.get(hash);
       const box2 = (k, v, sub = "", c = "") => `<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
       out.innerHTML = `
       <div class="row2" style="align-items:center">
@@ -13709,7 +13753,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function hiddenNote() {
     const all3 = Object.keys(hidden.all());
     if (!all3.length) return "";
-    const meta2 = get("itemMeta", {});
+    const meta2 = itemMeta.all();
     const btn = `<button class="b s" data-a="shidden" title="${L("flip.itemsYouHidWithThe")}">${showHidden ? "\u25BE" : "\u25B8"} ${L("flip.hidden")} (${all3.length})</button>`;
     if (!showHidden) return `${btn}<br>`;
     return `${btn} <button class="b s" data-a="unhideall">${L("flip.restoreAll")}</button>
@@ -13773,7 +13817,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       // best verdict first, then ROI
     });
     const th = (k, t) => `<th data-sort="${k}">${t}${sort4.arrow(k)}</th>`;
-    const meta2 = get("itemMeta", {});
+    const meta2 = itemMeta.all();
     const head = hold ? `${th("name", L("flip.item"))}${th("hold", L("flip.verdict"))}${th("sell", L("flip.priceNow"))}${th("winter", L("flip.wintersNovToMay"))}${th("y1", L("flip.after1Year"))}${th("y2", L("flip.after2Years"))}${th("vsyear", L("flip.vs1YearAvg"))}${th("trend", L("flip.30Days"))}${th("vol", L("flip.volume24h"))}<th></th>` : `${th("name", L("flip.item"))}${th("verdict", L("flip.verdict"))}${th("profit", L("flip.profitUnit2"))}${th("roi", "ROI")}${th("buy", L("flip.buyOrder"))}${th("sell", L("flip.sellActualSales"))}${th("sigma", L("flip.weeklySwing"))}${th("fill", L("flip.fillChance"))}${th("vol", L("flip.volume24h"))}<th></th>`;
     const cols = 10;
     const volCell = (r) => `<td>${r.vol == null ? '<span class="sub">?</span>' : r.vol}</td>`;
@@ -13808,7 +13852,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }).join("") : `<tr><td colspan="${cols}" class="empty">${isWatch ? Object.keys(watch.all()).length ? `${L("flip.youWatchClickScanWatchlist", { watch: Object.keys(watch.all()).length })}: ${Object.keys(watch.all()).slice(0, 8).map(esc).join(", ")}${Object.keys(watch.all()).length > 8 ? "\u2026" : ""}` : L("flip.addItemsToTheWatchlist") : esc(empty)}</td></tr>`}</tbody></table>`;
   }
   async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh: fresh3 }, fn, info3 = {}) {
-    const meta2 = bucket("itemMeta");
+    const meta2 = itemMeta;
     const types = cats.map((c) => c.replace(/^tag_/, ""));
     const query = String(q || "").replace(/\|/g, " ").replace(/\s+/g, " ").trim();
     const price = { eCurrency: wallet().currency, ...min > 0 ? { unMin: Math.floor(min * 0.95) } : {}, ...Number.isFinite(max) ? { unMax: Math.ceil(max * 1.05) } : {} };
@@ -14178,7 +14222,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     if (setTags) return setTags;
     const saved = get("caseSetTags", null);
     if (saved && Date.now() - saved.at < 7 * 864e5) return setTags = new Map(saved.tags);
-    const d = await schedule("market", () => fetch(`${ORIGIN}/market/appfilters/730?l=english`, { credentials: "include" }).then((r) => r.json()));
+    const d = await schedule("market", () => getJSON(`${ORIGIN}/market/appfilters/730?l=english`));
     const tags = Object.entries(d.facets?.["730_ItemSet"]?.tags || {}).map(([k, v]) => [String(v.localized_name).toLowerCase(), k]);
     set("caseSetTags", { at: Date.now(), tags });
     return setTags = new Map(tags);
@@ -14194,7 +14238,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     if (!res.length) throw new Error(L("cases.noCaseList"));
     const tags = await loadSetTags().catch(() => /* @__PURE__ */ new Map());
-    const db = await load().catch(() => null);
+    const db = await load2().catch(() => null);
     list = res.filter((r) => isWeaponCase(r.hash_name) || db?.caps?.[r.hash_name]).map((r) => {
       const cap = !!db?.caps?.[r.hash_name] && !isWeaponCase(r.hash_name);
       const set2 = cap ? null : setNames(r.hash_name).map((n) => tags.get(n.toLowerCase())).find(Boolean) || null;
@@ -14204,13 +14248,18 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var COLOR_TIER = { "4b69ff": "mil", "8847ff": "res", "d32ce6": "cla", "eb4b4b": "cov" };
   var tierOf = (hash = "", color = "", type = "") => /★/.test(hash) || /★/.test(type) ? "gold" : COLOR_TIER[String(color).toLowerCase()] || (/Covert/i.test(type) ? "cov" : /Classified/i.test(type) ? "cla" : /Restricted/i.test(type) ? "res" : /Mil-Spec/i.test(type) ? "mil" : null);
-  var parseHash = (h) => {
-    const st = /StatTrak™/.test(h);
-    const wear = h.match(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/)?.[1] || null;
-    const base = h.replace(/^(★\s*)?(StatTrak™\s*)?/, "").replace(/\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/, "").trim();
-    return { st, wear, base };
-  };
+  var parseHash = (h) => ({ st: /StatTrak™/.test(h), wear: wearOf(h), base: baseName(h).trim() });
   var net3 = (p) => receivedFromBuyer2(p);
+  function openingOdds(outcomes, cost) {
+    const pAtLeast = (x) => outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0);
+    const tail = [];
+    for (let i = 0; i <= 32; i++) {
+      const x = Math.round(cost * 16 ** (i / 32 - 0.5));
+      tail.push([x, Math.round(pAtLeast(x) * 1e5) / 1e5]);
+    }
+    const top = outcomes.reduce((b, o) => !b || o.value > b.value ? o : b, null);
+    return { pOk: pAtLeast(cost), tail, best: top ? { hash: top.hash, value: top.value } : null };
+  }
   var qCache = bucket("caseQ");
   var priceAt = 0;
   async function cachedQ(key, load5) {
@@ -14293,20 +14342,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const cost = casePrice;
     const covered = Object.keys(tiers).reduce((s, k) => s + odds[k], 0);
     const evv = Object.entries(tiers).reduce((s, [k, x]) => s + odds[k] * x.ev, 0);
-    const pOk = outcomes.filter((o) => o.value >= cost).reduce((s, o) => s + o.p, 0);
-    const tail = [];
-    for (let i = 0; i <= 32; i++) {
-      const x = Math.round(cost * 16 ** (i / 32 - 0.5));
-      tail.push([x, Math.round(outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0) * 1e5) / 1e5]);
-    }
-    const top = [...outcomes].sort((a, b) => b.value - a.value)[0];
-    const r = { hash: c.hash, at: priceAt, v: 4, kind: "capsule", exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, pOk, tail, covered, odds, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: def.items.length };
+    const r = { hash: c.hash, at: priceAt, v: 4, kind: "capsule", exact: true, casePrice, keyCost: 0, cost, ev: evv, roi: cost ? evv / cost - 1 : null, ...openingOdds(outcomes, cost), covered, odds, tiers, nItems: def.items.length };
     cache3.set(c.hash, r);
     return r;
   }
   async function computeCase(c, keyCost2) {
     priceAt = Date.now();
-    const db = await load().catch((e) => {
+    const db = await load2().catch((e) => {
       log(L("cases.cases") + e.message, "warn");
       return null;
     });
@@ -14384,14 +14426,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const cost = casePrice + keyCost2;
     const covered = Object.keys(tiers).reduce((s, k) => s + ODDS[k], 0);
     const ev = Object.entries(tiers).reduce((s, [k, t]) => s + ODDS[k] * t.ev, 0);
-    const pOk = outcomes.filter((o) => o.value >= cost).reduce((s, o) => s + o.p, 0);
-    const tail = [];
-    for (let i = 0; i <= 32; i++) {
-      const x = Math.round(cost * 16 ** (i / 32 - 0.5));
-      tail.push([x, Math.round(outcomes.filter((o) => o.value >= x).reduce((q, o) => q + o.p, 0) * 1e5) / 1e5]);
-    }
-    const top = [...outcomes].sort((a, b) => b.value - a.value)[0];
-    const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, pOk, tail, covered, tiers, best: top ? { hash: top.hash, value: top.value } : null, nItems: skinList.length };
+    const r = { hash: c.hash, at: priceAt, v: 4, exact: !!def, casePrice, keyCost: keyCost2, cost, ev, roi: cost ? ev / cost - 1 : null, ...openingOdds(outcomes, cost), covered, tiers, nItems: skinList.length };
     cache3.set(c.hash, r);
     return r;
   }
@@ -14473,7 +14508,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   function recalcKey() {
     const k = keyCost().price;
-    let changed = false;
+    let changed2 = false;
     for (const c of list) {
       const r = cache3.get(c.hash);
       if (!r) continue;
@@ -14481,9 +14516,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       r.keyCost = r.kind === "capsule" ? 0 : k ?? r.keyCost;
       r.cost = r.casePrice + r.keyCost;
       r.roi = r.cost ? r.ev / r.cost - 1 : null;
-      changed = true;
+      changed2 = true;
     }
-    if (changed) cache3.replace(cache3.all());
+    if (changed2) cache3.replace(cache3.all());
   }
   async function scan2(only) {
     if (task7) return;
@@ -14502,7 +14537,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (only) {
         await keyPriceReady();
         const k = keyCost();
-        const db = await load().catch(() => null);
+        const db = await load2().catch(() => null);
         const todo = list.filter((c) => only.includes(c.hash) && (c.kind === "capsule" ? db?.caps?.[c.hash] : c.set || db?.cases[c.hash]));
         if (!todo.length) throw new Error(L("cases.caseContentsNotFound"));
         if (k.price == null && todo.some((c) => c.kind !== "capsule")) throw new Error(L("cases.noUsdRate"));
@@ -14812,7 +14847,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       root2.querySelector("#st-patdb").innerHTML = i ? L("settings.seedsForSkinsDownloadedRefreshes", { seeds: i.seeds, skins: i.skins, at: new Date(i.at).toLocaleDateString() }) : error() ? `<span class="err">${L("settings.couldntDownloadIt")} (${esc(error())}).</span>` : L("settings.downloading");
     };
     dbInfo();
-    load2().then(dbInfo);
+    load().then(dbInfo);
     reqInfo(root2);
     root2.querySelector("#st-pat").addEventListener("input", patInfo);
     root2.querySelector("#st-pat").addEventListener("change", (e) => {
@@ -14842,7 +14877,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (a === "reqstats") reqInfo(root2);
       if (a === "patdb") {
         root2.querySelector("#st-patdb").textContent = L("settings.downloading");
-        const fresh3 = await load2({ force: true });
+        const fresh3 = await load({ force: true });
         dbInfo();
         log(fresh3 ? L("settings.downloadedTheRarePatternDatabase") : L("settings.couldntDownloadThePatternDatabase") + `${error() ? ": " + error() : ""}.`, fresh3 ? "ok" : "warn");
       }
@@ -14898,7 +14933,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function main() {
     if (window.top !== window.self) return;
     init();
-    const c = ctx();
+    ctx();
     let market = null;
     tab({
       id: "market",
@@ -14940,7 +14975,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       prefill(hash, price, appid);
       market?.showSub("buy");
     });
-    bus.on("ratelimit", (lane, ms) => log(`Steam ogranicza zapytania (${lane}), czekam ${Math.round(ms / 1e3)} s\u2026`, "warn"));
+    bus.on("ratelimit", (lane, ms) => log(L("main.rateLimited", { lane, secs: Math.round(ms / 1e3) }), "warn"));
     ensureLogin().then((ok) => {
       if (!ok) log(loginProblem(), "warn");
     });
@@ -14966,5 +15001,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 01:22:58" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 01:49:42" : "?");
 })();

@@ -1,4 +1,5 @@
-import { esc, displayName, wearOf } from './util.js';
+import { esc, displayName } from './util.js';
+import { variantTags } from './analysis.js';
 import * as store from './store.js';
 import { TIPS } from './tips.js';
 import { MARK, TILE } from './logo.js';
@@ -314,7 +315,7 @@ export function init() {
 
   const fab = document.createElement('div');
   fab.id = 'stt-fab';
-  fab.innerHTML = `<span class="dot" title="Automaty"></span><span class="mut" id="stt-fab-t"></span><button><span class="logo">${TILE}</span>Flipster</button>`;
+  fab.innerHTML = `<span class="dot" title="${L('ui.automations')}"></span><span class="mut" id="stt-fab-t"></span><button><span class="logo">${TILE}</span>Flipster</button>`;
   fab.querySelector('button').onclick = () => open();
   fabDot = fab.querySelector('.dot');
   document.body.appendChild(fab);
@@ -566,15 +567,10 @@ export function ask(title, html, { ok = 'OK', cancel = L('ui.cancel'), danger = 
  * market page of exactly this item. Steam's new (2026) item pages group all wears / StatTrak of a skin, so the old
  * per-wear URL lands on the whole group → add the filters the new page understands (?category_Exterior=…&category_Quality=…).
  */
-const WEAR_TAG = { 'Factory New': 0, 'Minimal Wear': 1, 'Field-Tested': 2, 'Well-Worn': 3, 'Battle-Scarred': 4 };
 export function marketUrl(appid = 730, hash = '') {
-  let url = `https://steamcommunity.com/market/listings/${appid}/${encodeURIComponent(hash)}`;
+  const url = `https://steamcommunity.com/market/listings/${appid}/${encodeURIComponent(hash)}`;
   if (String(appid) !== '730') return url;
-  const q = [];
-  const wear = wearOf(hash);
-  if (wear) q.push(`category_Exterior=WearCategory${WEAR_TAG[wear]}`);
-  const star = hash.startsWith('★'), st = /StatTrak™/.test(hash), souv = /^Souvenir /.test(hash);
-  if (wear || star) q.push(`category_Quality=${souv ? 'tournament' : star ? (st ? 'unusual_strange' : 'unusual') : st ? 'strange' : 'normal'}`);
+  const q = Object.entries(variantTags(hash)).map(([k, [v]]) => `category_${k}=${v}`);
   return q.length ? `${url}?${q.join('&')}` : url;
 }
 
@@ -583,6 +579,10 @@ export function itemCell({ icon: ic, name, hash, color, appid = 730, sub = '' })
   return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ''}
     <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
 }
+
+/** rows of a name search dropdown (.sugg): icon and name in its colour, a click hands pick(row) to data-pick as JSON */
+export const suggestRows = (results, pick) => results.map((x) => `<div data-pick="${esc(JSON.stringify(pick(x)))}">
+  <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span></div>`).join('');
 
 /**
  * Fills a table body from [{key, html}], touching only the rows whose html changed, so a long list doesn't rebuild

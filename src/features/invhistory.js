@@ -107,12 +107,7 @@ async function fetchPage(cursor, app = 730) {
   const c = steam.ctx();
   let url = `${steam.ORIGIN}/profiles/${c.steamId}/inventoryhistory/?ajax=1&l=english&sessionid=${c.sessionId}&app%5B%5D=${app}`;
   if (cursor) url += `&cursor%5Btime%5D=${cursor.time}&cursor%5Btime_frac%5D=${cursor.time_frac}&cursor%5Bs%5D=${cursor.s}`;
-  const d = await steam.schedule('inv', async () => {
-    const r = await fetch(url, { credentials: 'include' });
-    if (r.status === 429) throw new steam.HttpError(429, L('invhistory.steamTooManyRequests429'));
-    if (!r.ok) throw new steam.HttpError(r.status);
-    return r.json();
-  });
+  const d = await steam.schedule('inv', () => steam.getJSON(url));
   if (!d || d.success === false) throw new Error(d?.error || L('invhistory.steamReturnedNoInventoryHistory'));
   return d;
 }
@@ -186,7 +181,7 @@ async function steamIdOf(href) {
   if (m) return m[1];
   const v = href.match(/\/id\/([^/?#]+)/);
   if (!v) return null;
-  const xml = await steam.schedule('page', () => fetch(`${steam.ORIGIN}/id/${v[1]}/?xml=1`, { credentials: 'include' }).then((r) => r.text()));
+  const xml = await steam.schedule('page', () => steam.getText(`${steam.ORIGIN}/id/${v[1]}/?xml=1`));
   return xml.match(/<steamID64>(\d{17})<\/steamID64>/)?.[1] || null;
 }
 export const ownerState = (href, hash) => ownerCache.get(href + '|' + hash) || null;

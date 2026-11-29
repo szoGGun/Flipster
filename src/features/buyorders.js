@@ -59,12 +59,6 @@ export function mount(root) {
     <table><thead><tr>
       <th style="width:1%"><input type="checkbox" id="b-all"></th><th>${L('buyorders.item')}</th><th>${L('buyorders.yourOrder')}</th><th>${L('buyorders.market')}</th><th>${L('buyorders.suggestion')}</th><th></th>
     </tr></thead><tbody></tbody></table>`;
-  if (!document.getElementById('stt-sugg-css')) {
-    const st = document.createElement('style');
-    st.id = 'stt-sugg-css';
-    st.textContent = '#stt .sugg{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--bg2,#1b2838);border:1px solid #2a475e;border-radius:4px;max-height:320px;overflow:auto;box-shadow:0 6px 18px #0009}#stt .sugg div{display:flex;gap:8px;align-items:center;padding:5px 8px;cursor:pointer;font-size:12px;color:#c6d4df}#stt .sugg div:hover{background:#2a475e}#stt .sugg img{width:40px;height:30px;object-fit:contain}#stt .sugg .p2{margin-left:auto;color:var(--mut)}';
-    document.head.appendChild(st);
-  }
 
   root.addEventListener('click', (e) => {
     const sg = e.target.closest('[data-pick]');
@@ -163,8 +157,7 @@ async function findItems(text) {
   try {
     const d = await steam.searchNames(text, 10);
     const res = d?.results || [];
-    box.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name, name: x.hash_name, appid: 730 }))}">
-      <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span></div>`).join('') : L('buyorders.nothingFound');
+    box.innerHTML = res.length ? ui.suggestRows(res, (x) => ({ hash: x.hash_name, name: x.hash_name, appid: 730 })) : L('buyorders.nothingFound');
   } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 function pick(p) {
@@ -177,7 +170,7 @@ function pick(p) {
 function chip(r) {
   if (r.comp == null) return checking ? `<span class="chipst mut">${L('buyorders.checking')}</span>` : r.h ? `<span class="chipst ok">${L('buyorders.highest')}</span>` : '<span class="chipst mut">-</span>';
   if (r.comp > shown(r)) return `<span class="chipst bad">${L('buyorders.outbidSomeoneOffers', { comp: steam.fmt(r.comp) })}</span>`;
-  if (r.comp === shown(r)) return '<span class="chipst mid">remis</span>';
+  if (r.comp === shown(r)) return `<span class="chipst mid">${L('buyorders.tie')}</span>`;
   return `<span class="chipst ok">${L('buyorders.highest')}</span>`;
 }
 
@@ -187,7 +180,7 @@ function proposal(r) {
   if (r.comp == null || r.comp < shown(r)) return null;
   let price = priceAbove(r.comp, net);
   let note = L('buyorders.aCentMoreThanThe');
-  if (rule.max != null && price > rule.max) return { price: null, note: `przebicie (${steam.fmt(price)}) przekracza Twoje max ${steam.fmt(rule.max)}` };
+  if (rule.max != null && price > rule.max) return { price: null, note: L('buyorders.outbidOverMax', { price: steam.fmt(price), max: steam.fmt(rule.max) }) };
   if (r.h?.lowestSell && price >= r.h.lowestSell) note = L('buyorders.carefulThatsAlreadyWhatBuying', { lowestSell: steam.fmt(r.h.lowestSell) });
   return { price, note };
 }

@@ -7,6 +7,8 @@ import { startLeaderElection, isLeader } from './core/jobs.js';
 import * as listings from './features/listings.js';
 import * as buyorders from './features/buyorders.js';
 import * as inventory from './features/inventory.js';
+import { startSellPlans } from './features/sellplans.js';
+import { initBadges } from './features/invbadges.js';
 import * as history from './features/history.js';
 import * as flip from './features/flip.js';
 import * as cases from './features/cases.js';
@@ -18,7 +20,7 @@ import { L } from './core/i18n.js';
 function main() {
   if (window.top !== window.self) return;
   ui.init();
-  const c = steam.ctx();
+  steam.ctx();
 
   // one "Rynek" tab with two sub-tabs (my sell listings / my buy orders), each keeps its own toolbar
   let market = null;
@@ -57,7 +59,7 @@ function main() {
     market?.showSub('buy');
   });
 
-  steam.bus.on('ratelimit', (lane, ms) => ui.log(`Steam ogranicza zapytania (${lane}), czekam ${Math.round(ms / 1000)} s…`, 'warn'));
+  steam.bus.on('ratelimit', (lane, ms) => ui.log(L('main.rateLimited', { lane, secs: Math.round(ms / 1000) }), 'warn'));
 
   steam.ensureLogin().then((ok) => { if (!ok) ui.log(steam.loginProblem(), 'warn'); });
 
@@ -66,7 +68,7 @@ function main() {
     ui.fab(on, on ? 'auto' : '');
   };
   startLeaderElection(refreshFab);
-  inventory.startSellPlans(); // planned sales of trade-locked items, whichever tab is open
+  startSellPlans(); // planned sales of trade-locked items, whichever tab is open
   setInterval(refreshFab, 5000);
 
   // housekeeping of the price caches (each reads a big value from storage): once the page is idle, at most every 6 h
@@ -77,7 +79,7 @@ function main() {
     sellsignals.prune();
   };
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tidy, { timeout: 10000 }) : tidy()), 15000);
-  inventory.initBadges();
+  initBadges();
   trade.init();
 }
 

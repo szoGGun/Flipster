@@ -3,10 +3,12 @@ import * as store from './store.js';
 import { settings } from './store.js';
 import { buyerFromReceived as _b2r, receivedFromBuyer as _r2b, DEFAULT_WALLET, syncMinBuyer } from './fees.js';
 import * as disk from './cache.js';
-import { parseQuotes, searchRows } from './analysis.js';
+import { parseQuotes, searchRows, baseName, variantTags } from './analysis.js';
 import { L } from './i18n.js';
-// "no order data": prices.js recognises it by text (in either language)
-const NO_ORDERS = () => L('steam.noOrderData');
+// errors other modules act on carry a `code`, so nothing has to match their (translated) text
+const coded = (code, msg) => Object.assign(new Error(msg), { code });
+/** no order book for this item (it isn't on the market), prices.js remembers that instead of asking again */
+const noOrders = (msg = L('steam.noOrderData')) => coded('noOrders', msg);
 
 export const ORIGIN = 'https://steamcommunity.com';
 export const bus = emitter();
@@ -66,33 +68,47 @@ export function ctx() {
   return _ctx;
 }
 
+// ---------------------------------------------------------------- listings of one item (floats, seeds)
+// The old /market/listings/<app>/<name>/render answers with an HTML page since the new market (2026-11-29). The new
+// market lists offers per item GROUP (a skin's wears, StatTrak and souvenir together): QueryListingsForItem with the
+// group id and the variant's tags (variantTags), 20 a page, each with its float (property 2) and pattern seed (1).
+// A full market name as strItemName finds nothing. The group id comes from the search and never changes: kept.
+const groupIds = store.bucket('groupIds'); // base name -> group id "G…"
+async function groupOf(hash) {
+  const base = baseName(hash);
+  const known = groupIds.get(base);
+  if (known) return known;
+  const d = await marketSearchPage({ appid: 730, strQuery: base.replace(/[|★]/g, ' ').replace(/\s+/g, ' ').trim(), count: 10 }, 'english');
+  const row = d.results.find((r) => r.group && baseName(r.hash_name) === base);
+  if (!row) throw new Error(L('steam.steamReturnedNoListings'));
+  groupIds.set(base, row.group);
+  return row.group;
+}
+export const LISTINGS_PAGE = 20;
 /**
- * Listings of one item, cheapest first: buyer price (wallet currency) and, when Steam includes the asset properties,
- * float and pattern seed. One page (≤ 100) per call.
+ * One page (20) of a CS2 item's listings: buyer price (wallet currency), float and pattern seed, cheapest first.
+ * → { total, listings: [{ id, price, float, seed }] }
  */
-export async function marketListings(appid, hash, { start = 0, count = 100 } = {}) {
-  const w = wallet();
-  const d = await schedule('page', () => getJSON(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}/render/?query=&start=${start}&count=${count}&country=${w.country || 'PL'}&language=english&currency=${w.currency}`));
-  if (!d?.success) throw new Error(L('steam.steamReturnedNoListings'));
-  const props = new Map((Array.isArray(d.asset_properties) ? d.asset_properties : []).map((p) => [String(p.assetid), p.asset_properties || []]));
-  const out = [];
-  for (const l of Object.values(d.listinginfo || {})) {
-    const a = l.asset || {};
-    const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
-    const pr = props.get(String(a.id)) || a.asset_properties || desc.asset_properties || [];
+export async function marketListings(appid, hash, { start = 0 } = {}) {
+  if (String(appid) !== '730') throw new Error(L('steam.steamReturnedNoListings'));
+  const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
+  // now and then a page comes back without data (seen on the first page of a variant), asked once more
+  let d = await listingsForItem(qp);
+  if (!d) { await sleep(1500); d = await listingsForItem(qp); }
+  if (!d) throw new Error(L('steam.steamReturnedNoListings'));
+  const cur = wallet().currency, out = [];
+  for (const l of d.listings || []) {
+    const buyer = (l.unPrice || 0) + (l.unFee || 0);
+    if (!(buyer > 0) || (l.eCurrency && l.eCurrency !== cur)) continue;
+    if (l.description?.market_hash_name && l.description.market_hash_name !== hash) continue;
+    const pr = l.asset?.asset_properties || [];
     const fl = pr.find((p) => p.propertyid === 2)?.float_value;
     const seed = pr.find((p) => p.propertyid === 1)?.int_value;
-    const buyer = (l.converted_price ?? l.price ?? 0) + (l.converted_fee ?? l.fee ?? 0);
-    if (!(buyer > 0)) continue;
     out.push({ id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null });
   }
-  return { total: d.total_count || 0, listings: out.sort((x, y) => x.price - y.price) };
+  return { total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price) };
 }
 
-/**
- * Logged in? On pages that don't say (Steam's new item pages carry neither g_steamID nor a readable session id) the
- * classic market page is asked once, it has both, for the account whose cookies the browser sends. true / false.
- */
 /**
  * The new React market page has no g_steamID, but it prefetches the logged-in user's wallet under the query key
  * ["CurrentUserWalletDetails", <account id>]; SteamID64 = 76561197960265728 + account id. Null when it isn't there.
@@ -102,6 +118,10 @@ export function steamIdFromAccount(html) {
   return acc && +acc > 0 ? String(BigInt('76561197960265728') + BigInt(acc)) : null;
 }
 let loginCheck = null;
+/**
+ * Logged in? On pages that don't say (Steam's new item pages carry neither g_steamID nor a readable session id) the
+ * classic market page is asked once, it has both, for the account whose cookies the browser sends. true / false.
+ */
 /** 'in', 'out' (Steam's page says nobody is logged in) or 'unknown' (Steam didn't answer with a page that says) */
 export let loginState = 'unknown';
 export function ensureLogin() {
@@ -278,7 +298,7 @@ const endpointOf = (url) => {
     const p = new URL(url, ORIGIN).pathname;
     if (/^\/inventory\//.test(p)) return '/inventory';
     if (/^\/market\/listings\//.test(p)) return /\/render\/?$/.test(p) ? '/market/listings/…/render' : '/market/listings/…';
-    if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? '/…/inventoryhistory' : '/…/(profil)';
+    if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? '/…/inventoryhistory' : '/…/(profile)';
     return p.replace(/\/\d{5,}(\/|$)/g, '/…$1').replace(/\/$/, '');
   } catch { return '?'; }
 };
@@ -358,38 +378,64 @@ export function schedule(lane, fn, { retry = true } = {}) {
   return p;
 }
 
-async function getJSON(url) {
+/** GET a Steam JSON endpoint with your cookies, counted in the request stats; HttpError on a bad status or answer */
+export async function getJSON(url, headers = undefined) {
   countReq('url:' + endpointOf(url));
-  const r = await fetch(url, { credentials: 'include' });
+  const r = await fetch(url, { credentials: 'include', headers });
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L('steam.steamTooManyRequests429') : r.status === 403 ? L('steam.noAccess403PrivateInventory') : undefined);
   const t = await r.text();
   try { return JSON.parse(t) ?? {}; } catch { throw new HttpError(r.status, L('steam.invalidResponseFromSteamAre')); }
 }
 
-async function getText(url) {
+/** GET a Steam page as text, counted in the request stats */
+export async function getText(url) {
   countReq('url:' + endpointOf(url));
   const r = await fetch(url, { credentials: 'include' });
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L('steam.steamTooManyRequests429') : undefined);
   return r.text();
 }
 
+/**
+ * One query of Steam's new market (2026): GET /market/<path>?q=<name>&qp=<JSON args>, the header tells it a query.
+ * The caller schedules it on its lane. → the answer's `data` (null when there is none).
+ */
+async function queryAction(path, name, qp, lang = null) {
+  const url = `${ORIGIN}/market/${path}?q=${name}&qp=${encodeURIComponent(JSON.stringify(qp))}${lang ? `&l=${lang}` : ''}`;
+  return (await getJSON(url, { 'x-valve-action-type': 'queryAction' }))?.data ?? null;
+}
+
 async function post(url, data, referrer) {
-  countReq('url:' + endpointOf(url));
-  const r = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    referrer: referrer || `${ORIGIN}/market/`,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-    body: new URLSearchParams({ sessionid: ctx().sessionId, ...data }),
-  });
-  let json = null;
-  try { json = await r.json(); } catch { /* not json */ }
-  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  return { ok: r.ok, status: r.status, json: json || {} };
+  // counted before and after: a listings load that started during the write is not handed out afterwards
+  writes++;
+  try {
+    countReq('url:' + endpointOf(url));
+    const r = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      referrer: referrer || `${ORIGIN}/market/`,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      body: new URLSearchParams({ sessionid: ctx().sessionId, ...data }),
+    });
+    let json = null;
+    try { json = await r.json(); } catch { /* not json */ }
+    if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
+    return { ok: r.ok, status: r.status, json: json || {} };
+  } finally { writes++; }
 }
 
 // ---------------------------------------------------------------- listings & buy orders
-export async function myListings() {
+// "Moje oferty", "Zlecenia kupna" and the inventory each ask for your listings, often at the same moment (opening the
+// Rynek tab loads both lists). A call made while one is on its way gets that answer, unless something was listed,
+// removed, ordered or cancelled since it started: then it asks Steam again, so nobody acts on the state before a write.
+let writes = 0, listingsRun = null;
+export function myListings() {
+  if (listingsRun && listingsRun.writes === writes) return listingsRun.p;
+  const run = { writes, p: null };
+  run.p = loadMyListings().finally(() => { if (listingsRun === run) listingsRun = null; });
+  listingsRun = run;
+  return run.p;
+}
+async function loadMyListings() {
   const listings = [];
   let buyOrders = [];
   let toConfirm = 0;
@@ -584,7 +630,7 @@ async function fetchInventory(steamId, appid, contextid) {
       const url = `${ORIGIN}/inventory/${steamId}/${appid}/${contextid}?l=english&count=${SIZES[si]}${last ? `&start_assetid=${last}` : ''}`;
       try { d = await schedule('inv', () => getJSON(url)); break; } catch (e) {
         if (e.status !== 500 && e.status !== 400 && e.status !== 502 && e.status !== 503) throw e;
-        if (si < SIZES.length - 1) { si++; store.set('invPage', SIZES[si]); console.warn(`[Flipster] ekwipunek: Steam ${e.status}, zmniejszam stronę do ${SIZES[si]}`); continue; }
+        if (si < SIZES.length - 1) { si++; store.set('invPage', SIZES[si]); console.warn(`[Flipster] inventory: Steam ${e.status}, page size down to ${SIZES[si]}`); continue; }
         if (++tries > 2) throw new HttpError(e.status, L('steam.steamIsntReturningTheInventory', { status: e.status }));
         await sleep(3000 * tries);
       }
@@ -657,7 +703,7 @@ export function describeItem(a, ds, pr = [], steamId = '') {
     sealed: Number(ds.sealed_type) === 1 ? 'listed' : ds.sealed ? 'protected' : null,
     inspect,
     lock: /after|Tradable|Marketable|protected/i.test(lock) ? lock.replace(/<[^>]+>/g, '')
-      : ds.sealed && Number(ds.sealed_type) !== 1 ? 'Ochrona handlu (trade protection)' : '',
+      : ds.sealed && Number(ds.sealed_type) !== 1 ? L('steam.tradeProtection') : '',
   };
 }
 
@@ -681,7 +727,7 @@ export async function nameId(appid, hash) {
   if (cached) return cached;
   const html = await schedule('page', () => getText(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`));
   const m = html.match(/Market_LoadOrderSpread\(\s*(\d+)\s*\)/) || html.match(/item_?name_?id["']?\s*[:=]\s*["']?(\d+)/i);
-  if (!m) throw new Error(L('steam.couldntLoadBuyOrdersNew'));
+  if (!m) throw noOrders(L('steam.couldntLoadBuyOrdersNew'));
   nameIds.set(key, m[1]);
   return m[1];
 }
@@ -702,15 +748,9 @@ export function compactToGraph(arr) {
 
 /** New market (2026): GET /market/orderbook?q=Load&qp=[appid, market_hash_name], no item_nameid needed */
 async function orderBook(appid, hash) {
-  const url = `${ORIGIN}/market/orderbook?q=Load&qp=${encodeURIComponent(JSON.stringify([Number(appid), hash]))}`;
-  const d = await schedule('hist', async () => {
-    const r = await fetch(url, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
-    if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-    if (!r.ok) throw new HttpError(r.status);
-    return r.json();
-  });
-  const b = d?.data?.success ? d.data.data : null;
-  if (!b) throw new Error(NO_ORDERS());
+  const d = await schedule('hist', () => queryAction('orderbook', 'Load', [Number(appid), hash]));
+  const b = d?.success ? d.data : null;
+  if (!b) throw noOrders();
   return parseOrderBook(b);
 }
 
@@ -728,36 +768,18 @@ export function parseOrderBook(b) {
 }
 
 /** one request to the new market's Search action (up to 100 rows); never retried, callers have the old way to fall back on */
-const searchAction = (q, lang = null) => schedule('quote', async () => {
-  countReq('url:/market/actions');
-  const r = await fetch(`${ORIGIN}/market/actions?q=Search&qp=${encodeURIComponent(JSON.stringify([q]))}${lang ? `&l=${lang}` : ''}`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
-  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  if (!r.ok) throw new HttpError(r.status);
-  return (await r.json())?.data;
-}, { retry: false });
+const searchAction = (q, lang = null) => schedule('quote', () => queryAction('actions', 'Search', [q], lang), { retry: false });
 /**
  * Listings of one item or item group (strItemName: a market name or a group id "G…"), cheapest first, about 20 a
  * page, with `facets`: how many listings each wear, quality, collection… has, with the filters and price range applied.
  */
-export const listingsForItem = (qp) => schedule('quote', async () => {
-  countReq('url:/market/actions');
-  const r = await fetch(`${ORIGIN}/market/actions?q=QueryListingsForItem&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
-  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  if (!r.ok) throw new HttpError(r.status);
-  return (await r.json())?.data || null;
-});
+export const listingsForItem = (qp) => schedule('quote', () => queryAction('actions', 'QueryListingsForItem', [qp], 'english'));
 /**
  * One page (30, cheapest first) of the new market's listing search by sticker / charm: qp = { appid, accessoryFilters
  * { accessory_CSGO_Tool_Sticker: [names] }, filters, price, start }. English names, so l=english (in the account's
  * language Steam wants its own names). Every listing carries its asset (float, seed, stickers). → data or null.
  */
-export const searchDescriptions = (qp) => schedule('quote', async () => {
-  countReq('url:/market/actions');
-  const r = await fetch(`${ORIGIN}/market/actions?q=SearchDescriptions&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
-  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  if (!r.ok) throw new HttpError(r.status);
-  return (await r.json())?.data || null;
-});
+export const searchDescriptions = (qp) => schedule('quote', () => queryAction('actions', 'SearchDescriptions', [qp], 'english'));
 /**
  * A page of the new search as { total_count, results } in the old search's shape, prices in the wallet currency.
  * Throws when it can't be used right now. Only for items without wears: it merges a skin's variants into one row.
@@ -824,7 +846,7 @@ export async function histogram(appid, hash) {
       } catch (e) {
         if (e.status === 429) throw e;
         if (e.status === 404) { orderBookBroken = true; break; } // endpoint gone → use legacy path from now on
-        if (e.message === NO_ORDERS()) throw new Error(L('steam.noOrderDataCheckThe', { hash }));
+        if (e.code === 'noOrders') throw noOrders(L('steam.noOrderDataCheckThe', { hash }));
         // a Steam server hiccup (502 Bad Gateway & co.): once more after a moment, before the slower old endpoint
         // (it needs the item's page first)
         if (e.status >= 500 && attempt === 0) { await sleep(1500); continue; }
@@ -842,7 +864,7 @@ async function legacyHistogram(appid, hash) {
   const d = await schedule('hist', () =>
     getJSON(`${ORIGIN}/market/itemordershistogram?country=${w.country || 'PL'}&language=english&currency=${w.currency}&item_nameid=${id}&two_factor=0`),
   );
-  if (!d.success) throw new Error(NO_ORDERS());
+  if (!d.success) throw noOrders();
   return {
     highestBuy: d.highest_buy_order ? parseInt(d.highest_buy_order, 10) : null,
     lowestSell: d.lowest_sell_order ? parseInt(d.lowest_sell_order, 10) : null,
@@ -862,22 +884,37 @@ async function legacyHistogram(appid, hash) {
  */
 export const priceHistory = (appid, hash, { remember = false, force = false } = {}) =>
   disk.cached(`ph|${appid}|${hash}`, force ? 0 : disk.ttl(), () => fetchPriceHistory(appid, hash), (v) => remember && v?.length > 0);
+// The old /market/pricehistory endpoint is tried first, as before. When it fails 3 times in a row on items the new
+// query has, it's skipped for a day: one request per history instead of two.
+const LEGACY_PH = 'legacyPriceHist'; // { fails, skipUntil }
+const legacyPhOn = () => !(store.get(LEGACY_PH, null)?.skipUntil > Date.now());
+function noteLegacyPh(ok) {
+  const s = store.get(LEGACY_PH, null) || { fails: 0 };
+  if (ok) { if (s.fails || s.skipUntil) store.set(LEGACY_PH, { fails: 0 }); return; }
+  const fails = (s.fails || 0) + 1;
+  store.set(LEGACY_PH, fails >= 3 ? { fails: 0, skipUntil: Date.now() + 24 * 3600000 } : { fails });
+  if (fails >= 3) console.info('[Flipster] /market/pricehistory keeps failing, using the new price history query for a day');
+}
 async function fetchPriceHistory(appid, hash) {
-  let d;
-  try {
-    d = await schedule('market', () => getJSON(`${ORIGIN}/market/pricehistory/?appid=${appid}&market_hash_name=${encodeURIComponent(hash)}`));
-  } catch (e) {
-    if (e.status === 429) throw e;
-    d = null;
+  let d = null, legacy = false;
+  if (legacyPhOn()) {
+    legacy = true;
+    try {
+      d = await schedule('market', () => getJSON(`${ORIGIN}/market/pricehistory/?appid=${appid}&market_hash_name=${encodeURIComponent(hash)}`));
+    } catch (e) {
+      if (e.status === 429) throw e;
+      d = null;
+    }
   }
   if (!d?.success) {
     // new market (2026) query action
-    const url = `${ORIGIN}/market/actions?q=QueryPriceHistory&qp=${encodeURIComponent(JSON.stringify([Number(appid), hash]))}`;
-    const r = await schedule('market', () => fetch(url, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } }).then((x) => x.json()));
-    const inner = r?.data?.data ?? r?.data;
+    const r = await schedule('market', () => queryAction('actions', 'QueryPriceHistory', [Number(appid), hash]));
+    const inner = r?.data ?? r;
     d = { success: true, prices: Array.isArray(inner) ? inner : inner?.prices || [] };
-  }
-  if (!d.prices?.length) throw new Error(L('steam.noPriceHistory'));
+    // the old endpoint failed where the new one has the item: one strike against the old one
+    if (legacy && d.prices.length) noteLegacyPh(false);
+  } else if (legacy) noteLegacyPh(true);
+  if (!d.prices?.length) throw coded('noHistory', L('steam.noPriceHistory'));
   // legacy endpoint: ["Nov 14 2026 20: +0", 4.336, "6766"]; new endpoint: {time, price_median, purchases}
   return (d.prices || []).map((p) => (Array.isArray(p)
     ? { t: Date.parse(String(p[0]).replace(/: \+0$/, ':00 +0000')), price: Math.round(p[1] * 100), vol: parseInt(p[2], 10) || 0 }

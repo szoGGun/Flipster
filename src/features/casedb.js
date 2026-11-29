@@ -22,6 +22,11 @@ function getJSON(url) {
 }
 
 let mem = null;
+/** the saved data without downloading anything (null when there is none yet); kept in memory, every read from GM storage copies all of it */
+export function cachedDb() {
+  if (!mem) mem = store.get(KEY, null);
+  return mem;
+}
 /** { cases: { [market hash]: { items: [[name, tier]], rare: [name] } }, caps: { [market hash]: { kind, items } }, floats: { [name]: [min, max] }, at } */
 export async function load() {
   if (mem && mem.v === 3 && Date.now() - mem.at < WEEK) return mem;

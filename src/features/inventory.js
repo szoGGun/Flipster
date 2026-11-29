@@ -3,16 +3,18 @@ import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import { settings } from '../core/store.js';
-import { withLock, token, isLeader } from '../core/jobs.js';
-import { competitorSell, listAdvice, listAdviceFill, sellChance, floatRank, LIST_SHARE } from '../core/analysis.js';
-import * as casedb from './casedb.js';
-import { parsePrice, toInput, esc, icon, matchSearch, lockUntil, fmtWhen, daysTxt as fmtDays, shareTxt } from '../core/util.js';
+import { withLock, token } from '../core/jobs.js';
+import { competitorSell, listAdvice, listAdviceFill, sellChance } from '../core/analysis.js';
+import { parsePrice, toInput, esc, icon, matchSearch, lockUntil, fmtWhen, daysTxt as fmtDays } from '../core/util.js';
 import { MIN_BUYER } from '../core/fees.js';
 import { sellMany } from './relist-engine.js';
 import * as sig from './sellsignals.js';
 import { itemOrigins } from './history.js';
 import * as research from './research.js';
-import { patternFor, patternChip, patternClass } from './patternmark.js';
+import { patternFor, patternClass } from './patternmark.js';
+import { loadFloatDb, ensureFloatDb, floatScan, floatLine, floatDialog } from './floatcheck.js';
+import { planOf, planChip, planDialog, setPlanHooks } from './sellplans.js';
+import { updateBadges } from './invbadges.js';
 import * as patterndb from './patterndb.js';
 import * as markettrend from './markettrend.js';
 import { L, dec } from '../core/i18n.js';
@@ -150,7 +152,8 @@ export function mount(root) {
   });
   let estT = 0;
   steam.bus.on('estimated', () => { clearTimeout(estT); estT = setTimeout(() => el && items.length && render(), 1500); });
-  casedb.load().then((d) => { floatDb = d; if (items.length) render(); }).catch(() => {}); // float ranges for the float checker
+  loadFloatDb().then(() => { if (items.length) render(); }); // float ranges for the float checker
+  setPlanHooks({ render: () => el && render(), reload: () => el && load() });
   patterndb.load().then((fresh) => { if (fresh && items.length) render(); }); // the community catalog of rare seeds (💎)
   // the market's last half year (the yardstick for the ↘/↗ chips), weekly, after the inventory's own requests
   setTimeout(() => markettrend.ensure().then((fresh) => { if (fresh && items.length) render(); }), 90000);
@@ -159,125 +162,8 @@ export function mount(root) {
 }
 
 export const show = () => {};
+const redraw = () => { if (el) render(); };
 
-// ---------------------------------------------------------------- float checker
-let floatDb = null; // casedb (float ranges of every skin), loaded once
-/** float ranges loaded (once), for tabs that show floats without the Ekwipunek tab having been opened */
-export async function ensureFloatDb() { if (!floatDb) floatDb = await casedb.load().catch(() => null); return floatDb; }
-/** rank of an item's float inside its wear (analysis.floatRank), null without float / range */
-export const floatRankOf = (it) => rankOf(it);
-/** open the float checker for any item with { float, seed, hash, name, appid } */
-export async function floatCheck(it) { await ensureFloatDb(); return floatDialog(it); }
-
-// floats of the item's listings on the market: { at, n (with float), total, min, max }, filled by the checker and by
-// a background pass over your items that may be extreme; 12 h. 'none': Steam doesn't send listing floats (1 day).
-const mktFloats = store.bucket('mktFloats');
-const MKT_TTL = 12 * 3600000;
-const mktNone = () => Date.now() - (store.get('mktFloatsNone', 0) || 0) < 86400000;
-function saveMkt(hash, withF, total) {
-  if (withF.length) mktFloats.set(hash, { at: Date.now(), n: withF.length, total, min: withF[0].float, max: withF[withF.length - 1].float });
-  else mktFloats.set(hash, { at: Date.now(), n: 0, total });
-}
-/** 'low' = no checked listing has a lower float (best on the market), 'high' = none higher (worst), else null */
-export function marketMark(it) {
-  const m = mktFloats.get(it.hash);
-  if (it.float == null || !m?.n || Date.now() - m.at > MKT_TTL) return null;
-  return it.float <= m.min ? { k: 'low', m } : it.float >= m.max ? { k: 'high', m } : null;
-}
-/** background: market floats for your items whose float may be extreme (lowest / highest 25% of the wear) */
-let floatScanRunning = false;
-async function floatScan(tk) {
-  if (floatScanRunning || mktNone()) return;
-  const own = [...new Map([...items, ...listed].filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [it.hash, it])).values()];
-  const todo = own.filter((it) => { const r = rankOf(it); const m = mktFloats.get(it.hash); return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m && Date.now() - m.at < MKT_TTL); });
-  if (!todo.length) return;
-  floatScanRunning = true;
-  let seen = 0, withAny = 0;
-  try {
-    for (const it of todo) {
-      if (tk?.cancelled) break;
-      const p = await steam.marketListings(it.appid || 730, it.hash, { start: 0, count: 100 });
-      const withF = p.listings.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-      saveMkt(it.hash, withF, p.total);
-      seen++;
-      if (withF.length) withAny++;
-      // Steam sends no listing floats at all → stop asking (checked again tomorrow)
-      if (seen >= 3 && !withAny) { store.set('mktFloatsNone', Date.now()); break; }
-      if (el) render();
-    }
-  } catch (e) { if (e.status === 429) ui.log(L('inventory.marketFloatsSteamIsLimiting'), 'warn'); }
-  floatScanRunning = false;
-}
-const rankOf = (it) => (it.float != null ? floatRank(it.float, casedb.floatRange(floatDb, it.hash)) : null);
-/** ❗ = best / worst 0.1% of the wear (the global ranking, exact); ★ = lower / higher than every checked market listing */
-export function floatMarks(it, r = rankOf(it)) {
-  let out = '';
-  if (r?.super) out += ` <span style="color:#ff6b6b;font-weight:700" title="${r.super === 'low' ? L('inventory.rankingExceptionallyLowFloatAt') : L('inventory.rankingExceptionallyHighFloatAt')}">❗</span>`;
-  const mk = marketMark(it);
-  if (mk) out += ` <span style="color:#e5b84c" title="${mk.k === 'low' ? L('inventory.marketTheLowestFloatAmong', { n: mk.m.n, min: mk.m.min.toFixed(6) }) : L('inventory.marketTheHighestFloatAmong', { n: mk.m.n, max: mk.m.max.toFixed(6) })}">★</span>`;
-  return out;
-}
-/** "0.003035 ❗★ · seed 732": the float is clickable (checker); gold text = lowest 5% of its wear */
-function floatLine(it, key) {
-  const r = rankOf(it);
-  const pm = patternFor(it.hash, it.seed); // 💎 a known pattern seed (core/patterns.js)
-  const star = floatMarks(it, r);
-  const title = r ? L('inventory.floatOnlyOfAllCopies', { float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3) }) : L('inventory.clickToCompareTheFloat');
-  return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? 'color:#e5b84c;' : ''}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` · seed ${it.seed}` : ''}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ''}`;
-}
-
-/**
- * The checker: rank inside the wear (from Valve's model, no outside data) and the floats of the cheapest listings
- * of the same item on the Steam market (up to 300): how many are lower, the lowest one and its price, and the
- * listings closest to yours, what similar floats ask.
- */
-/** the checked market listings of this skin with a known pattern seed (💎), cheapest first; '' when none */
-function patRows(it, all, cheapest) {
-  const f = steam.fmt;
-  const hits = all.map((x) => ({ x, m: x.seed != null ? patternFor(it.hash, x.seed) : null })).filter((h) => h.m).sort((a, b) => a.x.price - b.x.price);
-  if (!hits.length) return '';
-  return `<div style="margin:10px 0 6px"><b>💎 ${L('inventory.listingsWithAKnownPattern')}</b> <span class="sub">${L('inventory.amongChecked', { hits: hits.length, all: all.length })}</span></div>
-    <table><tr><th>Seed</th><th>${L('inventory.pattern')}</th><th>Float</th><th>${L('inventory.price2')}</th></tr>${hits.slice(0, 12).map(({ x, m }) => `<tr><td>${x.seed}</td><td>${patternChip(m)}</td><td>${x.float != null ? x.float.toFixed(6) : '-'}</td><td>${f(x.price)}${cheapest && x.price <= cheapest * 1.05 ? ` <span class="ok" title="${L('inventory.nearlyAtThePriceOf')}">${L('inventory.cheap')}</span>` : ''}</td></tr>`).join('')}</table>`;
-}
-async function floatDialog(it) {
-  const f = steam.fmt;
-  const r = rankOf(it);
-  const box = (html) => ui.ask(L('inventory.floatAgainstTheMarket'), `<div id="fc-body" style="min-width:420px">${html}</div>`, { ok: L('inventory.close'), cancel: null, wide: true });
-  const head = `<b>${esc(it.name)}</b> <span class="sub">${esc(it.hash)}</span><br>
-    ${L('inventory.yourFloat')}: <b>${it.float.toFixed(8)}</b>${it.seed != null ? ` · seed ${it.seed}` : ''} ${patternChip(patternFor(it.hash, it.seed))}<br>
-    ${r?.super ? `<div style="margin:6px 0;padding:6px 8px;border:1px solid #ff6b6b;border-radius:5px;background:rgba(255,107,107,.08)">❗ ${L('inventory.atMost1In1000', { super: r.super === 'low' ? L('inventory.exceptionallyLowFloat') : L('inventory.exceptionallyHighWorstFloat'), super2: r.super === 'low' ? L('inventory.lower') : L('inventory.higher'), super3: r.super === 'low' ? L('inventory.suchAnItemCanBe') : L('inventory.theWorstFloatsHaveCollectors') })}</div>` : ''}
-    <div class="sub" style="margin:4px 0">${L('inventory.youCanCheckThePlace')} <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> · <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> · CSFloat, ${L('inventory.theyOpenInANew')}</div>
-    ${r ? L('inventory.inForThisSkinOnly', { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), lower: shareTxt(r.lower), lower2: shareTxt(1 - r.lower), best: r.best.toFixed(3) }) : `<span class="sub">${L('inventory.iDontKnowTheFloat')}</span>`}`;
-  const done = box(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L('inventory.downloadingListingsFromTheMarket')}</div>`);
-  const out = () => root().querySelector('#fc-mk');
-  const root = () => document.querySelector('#fc-body') || document.createElement('div');
-  try {
-    const all = [];
-    let total = 0;
-    for (let start = 0; start < 300; start += 100) {
-      const p = await steam.marketListings(it.appid || 730, it.hash, { start, count: 100 });
-      total = p.total;
-      all.push(...p.listings);
-      if (p.listings.length < 100 || all.length >= total) break;
-    }
-    const withF = all.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-    saveMkt(it.hash, withF, total);
-    if (el) render();
-    if (!out().isConnected) return;
-    if (!withF.length) { out().innerHTML = `<span class="sub">${L('inventory.steamGaveNoFloatsFor', { all: all.length })}</span>`; return; }
-    const lower = withF.filter((x) => x.float < it.float);
-    const near = [...withF].sort((a, b) => Math.abs(a.float - it.float) - Math.abs(b.float - it.float)).slice(0, 6).sort((a, b) => a.float - b.float);
-    const cheapest = all[0]?.price;
-    out().innerHTML = `${L('inventory.onTheMarketListingsI', { total, all: all.length, withF: withF.length })}<br>
-      ${L('inventory.aLowerFloatThanYours', { lower: lower.length })}${lower.length ? L('inventory.theLowestFor', { float: withF[0].float.toFixed(6), price: f(withF[0].price) }) : `, <b class="ok">${L('inventory.youHaveTheLowestFloat')}</b>`}. ${L('inventory.cheapestListing')}: ${f(cheapest)}.<br>
-      <table style="margin-top:8px"><tr><th>Float</th><th>${L('inventory.price2')}</th><th></th></tr>${near.map((x) => `<tr><td>${x.float.toFixed(6)}${x.seed != null ? ` <span class="sub">seed ${x.seed}</span> ${patternChip(patternFor(it.hash, x.seed))}` : ''}</td><td>${f(x.price)}</td><td class="sub">${x.float < it.float ? L('inventory.lowerThanYours') : L('inventory.higherThanYours')}${cheapest && x.price > cheapest * 1.05 ? ` · +${Math.round((x.price / cheapest - 1) * 100)}% ${L('inventory.aboveTheCheapest')}` : ''}</td></tr>`).join('')}</table>
-      ${patRows(it, all, cheapest)}
-      <span class="sub">${L('inventory.listingsWithAFloatSimilar', { all: all.length })}</span>`;
-  } catch (e) {
-    if (out().isConnected) out().innerHTML = `<span class="err">${esc(e.message)}</span>`;
-  }
-  await done;
-}
 
 /**
  * The 📌 items: a fresh order book each (10 min apart), and a log line when something you'd act on changed, the
@@ -319,7 +205,7 @@ export const ownedCount = (hash) => (items.length ? items.filter((it) => it.hash
 let lastClicked = null;
 function onClick(e) {
   const fc = e.target.closest('[data-fc]');
-  if (fc) { e.stopPropagation(); const g = groups().find((x) => x.key === fc.dataset.fc); if (g) floatDialog(g.rep); return; }
+  if (fc) { e.stopPropagation(); const g = groups().find((x) => x.key === fc.dataset.fc); if (g) floatDialog(g.rep, redraw); return; }
   const wt = e.target.closest('[data-wt]');
   if (wt) {
     e.stopPropagation();
@@ -518,7 +404,7 @@ async function autoPrice({ force = false, list = marketableList() } = {}) {
   if (!tk.cancelled) {
     const want = [...items.filter((it) => (it.marketable || it.lock) && (steamOf(it)?.lowest || 0) >= 20)].map((it) => ({ hash: it.hash, appid: it.appid || 730 }));
     let last = 0;
-    sig.ensure(want, { isCancelled: () => tk.cancelled, onEach: () => { if (Date.now() - last > 2000) { last = Date.now(); render(); } } }).then(() => { render(); return ensureFloatDb(); }).then(() => floatScan(tk));
+    sig.ensure(want, { isCancelled: () => tk.cancelled, onEach: () => { if (Date.now() - last > 2000) { last = Date.now(); render(); } } }).then(() => { render(); return ensureFloatDb(); }).then(() => floatScan([...items, ...listed], tk, redraw));
   }
 }
 
@@ -959,119 +845,6 @@ async function listDialog(g) {
   await sell([{ g, price }]);
 }
 
-// ---------------------------------------------------------------- planned sales of trade-locked items
-// hash → { appid, qty, until, mode: 'advice' | 'fixed', price, min, at }: listed once the lock is over (the leader tab
-// checks every minute while any Steam page with Flipster is open); every listing still needs the Steam app confirmation
-const sellPlans = store.bucket('sellPlans');
-const planOf = (hash) => sellPlans.get(hash) || null;
-const planChip = (it) => {
-  const p = planOf(it.hash);
-  if (!p) return '';
-  const how = (p.mode === 'fixed' ? L('inventory.for', { price: steam.fmt(p.price) }) : L('inventory.atTheSuggestedPrice', { min: p.min != null ? `, min. ${steam.fmt(p.min)}` : '' })) + (p.guard ? L('inventory.thenTheAutomationWatchesThe') : '');
-  return `<span class="sig plan" data-q="plan" title="${esc(L('inventory.plannedSaleClickToChange', { until: fmtWhen(p.until), how, qty: p.qty > 1 ? L('inventory.ofPcs', { qty: p.qty }) : '' }))}">⏰ ${L('inventory.illList')} ${esc(fmtWhen(p.until))}</span>`;
-};
-
-async function planDialog(g) {
-  const it = g.rep, f = steam.fmt;
-  const old = planOf(it.hash);
-  const until = lockUntil(it.lock);
-  const h = await prices.hist(it.appid, it.hash).catch(() => null);
-  const a = adviceOf(it, h);
-  const today = a?.price ?? unitPrice(it).v ?? null;
-  const html = `${esc(it.name)}${g.qty > 1 ? ` <b>×${g.qty}</b>` : ''}
-    <div class="sub" style="margin:4px 0 10px">${L('inventory.lockedUntilThenFlipsterLists', { until: esc(fmtWhen(until)) })}</div>
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="advice" ${old?.mode !== 'fixed' ? 'checked' : ''}> ${L('inventory.suggestedPriceOfTheUnlock')}${today ? ` <span class="sub">(${L('inventory.today')}: ${f(today)})</span>` : ''}</label>
-    <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 6px 26px">${L('inventory.notBelow')} <input class="p" id="pl-min" value="${toInput(old?.min ?? null)}" placeholder="${L('inventory.noLimit')}" style="width:90px"> zł</label>
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="pl-m" value="fixed" ${old?.mode === 'fixed' ? 'checked' : ''}> ${L('inventory.fixedPrice')} <input class="p" id="pl-price" value="${toInput(old?.price ?? today ?? null)}" style="width:80px"> zł <span class="sub">${L('inventory.theBuyerPays')}</span></label>
-    ${g.qty > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0">${L('inventory.howMany')} <input type="number" id="pl-qty" min="1" max="${g.qty}" value="${Math.min(old?.qty ?? g.qty, g.qty)}" style="width:70px"> ${L('inventory.of')} ${g.qty}</label>` : ''}
-    <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0 0"><input type="checkbox" id="pl-guard" ${old?.guard ? 'checked' : ''} style="margin-top:2px"><span>${L('inventory.afterListingLetTheAutomation')}<br><span class="sub">${L('inventory.itUndercutsCheaperOnesBut')}${settings.autoRelist ? '' : L('inventory.theAutomationIsOffNow')}</span></span></label>
-    ${old ? `<label style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" id="pl-del"> ${L('inventory.removeThisPlan')}</label>` : ''}`;
-  const r = await ui.ask(old ? L('inventory.salePlan') : L('inventory.planASale'), html, {
-    ok: old ? L('inventory.save') : L('inventory.plan'),
-    collect: (m) => ({
-      del: !!m.querySelector('#pl-del')?.checked,
-      guard: !!m.querySelector('#pl-guard')?.checked,
-      mode: m.querySelector('input[name="pl-m"]:checked')?.value || 'advice',
-      min: parsePrice(m.querySelector('#pl-min').value),
-      price: parsePrice(m.querySelector('#pl-price').value),
-      qty: Math.max(1, Math.min(g.qty, parseInt(m.querySelector('#pl-qty')?.value, 10) || g.qty)),
-    }),
-    onOpen: (m) => {
-      // typing a price picks its option
-      m.querySelector('#pl-price').addEventListener('input', () => { m.querySelector('input[value="fixed"]').checked = true; });
-      m.querySelector('#pl-min').addEventListener('input', () => { m.querySelector('input[value="advice"]').checked = true; });
-    },
-  });
-  if (!r) return;
-  if (r.del) { sellPlans.del(it.hash); ui.log(L('inventory.salePlanRemoved', { hash: it.hash })); render(); return; }
-  if (r.mode === 'fixed' && (isNaN(r.price) || r.price < MIN_BUYER)) return ui.log(L('inventory.enterAFixedPriceE'), 'warn');
-  const min = r.mode === 'advice' && !isNaN(r.min) && r.min >= MIN_BUYER ? r.min : null;
-  if (r.guard && r.mode !== 'fixed' && min == null) return ui.log(L('inventory.theAutomationNeedsALower'), 'warn');
-  sellPlans.set(it.hash, { name: it.name, icon: it.icon, color: it.color, appid: it.appid || 730, qty: r.qty, until, mode: r.mode, price: r.mode === 'fixed' ? r.price : null, min, guard: r.guard, at: Date.now() });
-  ui.log(L('inventory.plannedTheSaleOfFor', { hash: it.hash, qty: r.qty > 1 ? ` ×${r.qty}` : '', until: fmtWhen(until), mode: r.mode === 'fixed' ? L('inventory.for', { price: f(r.price) }) : L('inventory.atTheSuggestedPrice', { min: min != null ? L('inventory.notBelow2', { min: f(min) }) : '' }), guard: r.guard ? L('inventory.thenTheAutomationWatchesThe') : '' }), 'ok');
-  render();
-}
-
-let planBusy = false;
-/** every minute: plans whose lock is over → the sellable copies are listed (only the leader tab, so never twice) */
-async function planTick() {
-  if (planBusy || !isLeader()) return;
-  const due = Object.entries(sellPlans.all()).filter(([, p]) => (!p.until || p.until <= Date.now()) && !(p.nextTry > Date.now()));
-  if (!due.length) return;
-  planBusy = true;
-  let listedAny = false;
-  try {
-    if (!(await steam.ensureLogin())) return;
-    const invs = new Map();
-    for (const [hash, p] of due) {
-      const appid = +p.appid || 730;
-      if (!invs.has(appid)) invs.set(appid, await steam.inventory(undefined, appid, appid === 753 ? 6 : 2).catch(() => null));
-      const inv = invs.get(appid);
-      if (!inv) continue;
-      const copies = inv.filter((i) => i.hash === hash && i.marketable).slice(0, p.qty || 1);
-      if (!copies.length) {
-        // the lock ended but nothing to sell (not moved yet, or the item is gone): keep trying for 3 days, every minute
-        // for the first half hour, then every 10 minutes (each check reads the whole inventory, Steam's strictest limit)
-        if (p.until && Date.now() - p.until > 3 * 86400000) { sellPlans.del(hash); ui.log(L('inventory.plannedSaleOf3Days', { hash }), 'warn'); }
-        else if (p.until && Date.now() - p.until > 30 * 60000) sellPlans.set(hash, { ...p, nextTry: Date.now() + 10 * 60000 });
-        continue;
-      }
-      let price = p.mode === 'fixed' ? p.price : null, note = '';
-      if (p.mode !== 'fixed') {
-        try { await sig.ensure([{ hash, appid }]); } catch { /* the advice works without the history too */ }
-        const h = await prices.hist(appid, hash).catch(() => null);
-        const a = h ? adviceOf(copies[0], h) : null;
-        price = a?.price ?? p.min ?? null;
-        if (p.min != null && price < p.min) { price = p.min; note = L('inventory.raisedToYourMinimum'); }
-      }
-      if (price == null || price < MIN_BUYER) {
-        if (!p.warnAt || Date.now() - p.warnAt > 30 * 60000) { sellPlans.set(hash, { ...p, warnAt: Date.now() }); ui.log(L('inventory.plannedSaleOfNoMarket', { hash }), 'warn'); }
-        continue;
-      }
-      sellPlans.del(hash); // before listing: another round mustn't list the same copies again
-      const r = await sellMany(copies.map((item) => ({ item, price, amount: 1 })), { log: (m, c) => ui.log(`${L('inventory.plannedSale')}: ${m}`, c) });
-      ui.log(L('inventory.plannedSaleOfListedOf', { hash, ok: r.ok, copies: copies.length, price: steam.fmt(price), note, confirm: r.confirm ? L('inventory.confirmInTheSteamApp') : '' }), r.ok ? 'ok' : 'err');
-      if (r.ok) {
-        listedAny = true;
-        // from now on the auto-relist looks after it: the rule of this item gets "auto" and the floor of the plan
-        const floor = p.mode === 'fixed' ? p.price : p.min;
-        if (p.guard && floor != null) {
-          sellRules.patch(hash, { auto: true, min: floor });
-          ui.log(L('inventory.theAutomationWatchesThePrice', { hash, floor: steam.fmt(floor), autoRelist: settings.autoRelist ? '' : L('inventory.theAutomationIsOffTurn') }), settings.autoRelist ? 'ok' : 'warn');
-        }
-      }
-      else sellPlans.set(hash, p); // nothing listed: the plan stays for the next round
-    }
-  } catch (e) {
-    ui.log(`${L('inventory.plannedSale')}: ${e.message}`, 'warn');
-  } finally { planBusy = false; }
-  if (listedAny && el) load(); // the Ekwipunek tab shows the new state
-}
-/** started once from main: the plans run whether or not the Ekwipunek tab was opened */
-export function startSellPlans() {
-  setTimeout(planTick, 20000);
-  setInterval(planTick, 60000);
-}
 
 async function quickSell(key, mode) {
   const g = groups().find((x) => x.key === key);
@@ -1172,179 +945,4 @@ async function unlist(key) {
     }
   });
   load(); // reload both inventory (item came back) and listings
-}
-
-// ---------------------------------------------------------------- badges on Steam's native inventory page
-let badgeData = null;
-export async function initBadges() {
-  if (!settings.badges || !/\/inventory\/?/.test(location.pathname)) return;
-  const owner = [...document.scripts].map((s) => s.textContent.match(/UserYou\.SetSteamId\(\s*'(\d{17})'/)).find(Boolean)?.[1]
-    || location.pathname.match(/\/profiles\/(\d{17})/)?.[1]
-    || steam.ctx().steamId;
-  badgeData = new Map(); // filled from page data immediately, then from the API
-  // start observing right away: Steam renders the item grid asynchronously
-  const target = document.getElementById('inventories') || document.body;
-  let pending = false;
-  new MutationObserver(() => {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => { pending = false; updateBadges(); });
-  }).observe(target, { childList: true, subtree: true });
-
-  updateBadges();
-
-  if (!owner) return;
-  // CS2 has extra inventory contexts in the 2025+ system (listed / trade-protected items live outside context 2)
-  const contexts = discoverContexts();
-  // full data (float, stickers, name tag) from the inventory API, 10-min cache shared with the panel,
-  // retries because Steam's own page loads the same inventory at the same moment (429)
-  for (const ctxId of contexts) {
-    for (let attempt = 0; attempt < (ctxId === 2 ? 4 : 2); attempt++) {
-      try {
-        const inv = await steam.inventory(owner, 730, ctxId, { maxAgeMin: 10 });
-        for (const i of inv) badgeData.set(i.assetid, i);
-        break;
-      } catch (e) {
-        console.warn(`[Flipster] badges, context ${ctxId}: ${e.message}, attempt ${attempt + 1}`);
-        if (e.status === 403 || e.status === 400 || e.status === 500) break; // context not accessible
-        await new Promise((r) => setTimeout(r, 15000 * (attempt + 1)));
-      }
-    }
-  }
-  // my own inventory: also show my listing price on listed items
-  if (owner === steam.ctx().steamId) {
-    try {
-      const { listings } = await steam.myListings();
-      badgeListings = new Map(listings.map((l) => [l.assetid, l]));
-      for (const l of listings) if (!badgeData.has(l.assetid)) badgeData.set(l.assetid, steam.recallProps(l.item));
-    } catch (e) { console.warn('[Flipster] badges, market listings', e.message); }
-  }
-  for (const [id, it] of badgeData) badgeData.set(id, steam.recallProps(it));
-  updateBadges();
-  // price everything that has a market: sellable, trade-protected and listed items
-  const list = [...new Map([...badgeData.values()].filter((i) => i.hash).map((i) => [i.hash, { appid: i.appid, hash: i.hash }])).values()];
-  let last = 0;
-  prices.lowestPrices(list, { onEach: () => { if (Date.now() - last > 2000) { last = Date.now(); updateBadges(); } } }).then(updateBadges);
-}
-
-/** CS2 inventory contexts from the page (g_rgAppContextData); remembered for the panel on other pages */
-export function discoverContexts() {
-  let ids = [];
-  try {
-    const w = pageWin();
-    let data = w.g_rgAppContextData;
-    if (!data) {
-      const m = [...document.scripts].map((s) => s.textContent.match(/g_rgAppContextData\s*=\s*(\{[\s\S]*?\});\s*\n/)).find(Boolean);
-      if (m) data = JSON.parse(m[1]);
-    }
-    ids = Object.keys(data?.[730]?.rgContexts || {}).map(Number).filter((n) => n > 0);
-  } catch { /* ignore */ }
-  if (ids.length) store.set('ctx730', ids);
-  else ids = store.get('ctx730', [2]);
-  if (!ids.includes(2)) ids.unshift(2);
-  if (!ids.includes(16)) ids.push(16); // trade-protected items (see loadAllContexts)
-  return [...new Set(ids)].sort((a, b) => (a === 2 ? -1 : b === 2 ? 1 : a - b));
-}
-
-/**
- * Item data straight from Steam's page, the same objects Steam draws the tiles from
- * (incl. listed "$" and trade-protected items): g_ActiveInventory.m_rgAssets[assetid], or element.rgItem.
- */
-const pageWin = () => { try { return typeof unsafeWindow !== 'undefined' ? unsafeWindow : window; } catch { return window; } };
-function pageAsset(node, assetid) {
-  try {
-    const w = pageWin();
-    const ctxId = +node.id.replace(/^item/, '').split('_')[1] || 2;
-    const invs = [w.g_ActiveInventory, w.UserYou?.getInventory?.(730, ctxId), w.UserYou?.getInventory?.(730, 2)].filter(Boolean);
-    for (const inv of [...invs]) if (inv.m_rgChildInventories) invs.push(...Object.values(inv.m_rgChildInventories));
-    for (const inv of invs) {
-      const a = inv.m_rgAssets?.[assetid] || inv.rgInventory?.[assetid];
-      if (a) return a;
-    }
-    const el = w.document?.getElementById?.(node.id);
-    return el?.rgItem || node.rgItem || null;
-  } catch { return null; }
-}
-function fromPage(node, assetid) {
-  const r = pageAsset(node, assetid);
-  if (!r) return null;
-  const d = r.description || r;
-  if (!d.market_hash_name) return null;
-  try {
-    const it = steam.describeItem(
-      { appid: r.appid ?? d.appid ?? 730, contextid: r.contextid ?? '2', assetid, classid: d.classid ?? r.classid, instanceid: d.instanceid ?? r.instanceid, amount: r.amount },
-      d,
-      r.asset_properties || d.asset_properties || [],
-    );
-    queuePricing(it);
-    return steam.recallProps(it);
-  } catch { return null; }
-}
-
-// items discovered on the page that have no price yet → price them in the background (debounced)
-const pricingQueue = new Map();
-let pricingTimer = null;
-function queuePricing(it) {
-  if (!it.hash || prices.hasLowest(it.appid, it.hash, 360)) return;
-  pricingQueue.set(it.hash, { appid: it.appid, hash: it.hash });
-  clearTimeout(pricingTimer);
-  pricingTimer = setTimeout(() => {
-    const list = [...pricingQueue.values()];
-    pricingQueue.clear();
-    let last = 0;
-    prices.lowestPrices(list, { onEach: () => { if (Date.now() - last > 1500) { last = Date.now(); updateBadges(); } } }).then(updateBadges);
-  }, 800);
-}
-
-/** my listing for this tile: by assetid, otherwise by item name (asset ids of listed items can differ) */
-function listingFor(assetid, it) {
-  const byId = badgeListings.get(assetid);
-  if (byId) return byId;
-  if (!it?.hash || it.marketable) return null; // a sellable tile cannot be the listed one
-  const used = new Set([...badgeListingUse.values()]);
-  const prev = badgeListingUse.get(assetid);
-  if (prev) return prev;
-  const l = [...badgeListings.values()].find((x) => x.hash === it.hash && !used.has(x));
-  if (l) badgeListingUse.set(assetid, l);
-  return l || null;
-}
-const badgeListingUse = new Map();
-
-let badgeIds = null; // CSS selector variants for Steam's item elements
-let badgeListings = new Map(); // assetid -> my listing
-const pageTried = new Set();   // assetids already looked up in the page data
-function updateBadges() {
-  if (!badgeData) return;
-  // classic inventory: id="730_2_<assetid>"; be tolerant to an "item" prefix
-  document.querySelectorAll(badgeIds ||= '.item[id^="730_"], .item[id^="item730_"]').forEach((node) => {
-    const assetid = node.id.split('_')[2];
-    let it = badgeData.get(assetid);
-    // API didn't return this tile (listed / trade-protected) or returned it without float → ask the page once
-    if ((!it || !it.hash || it.float == null) && !pageTried.has(assetid)) {
-      const pg = fromPage(node, assetid); // page data may not be loaded yet → retried on the next DOM change
-      if (pg) {
-        pageTried.add(assetid);
-        it = it?.hash ? { ...pg, ...it, float: it.float ?? pg.float, seed: it.seed ?? pg.seed, nameTag: it.nameTag || pg.nameTag } : pg;
-        badgeData.set(assetid, it);
-      }
-    }
-    if (!it) return;
-    let b = node.querySelector('.stt-badge');
-    const up = unitPrice(it);
-    const lst = listingFor(assetid, it) || (it.sealed === 'listed' ? { buyer: null } : null);
-    const fl = `<span class="f">${it.nameTag ? '🏷' : ''}${it.float != null ? it.float.toFixed(3) : ''}</span>`;
-    let html;
-    if (lst) {
-      // listed: lowest market price + float, then my listing price (red when someone is cheaper)
-      const beaten = lst.buyer != null && up.v != null && up.src === 'steam' && up.v < lst.buyer;
-      html = `<span title="${L('inventory.lowestPriceOnTheMarket')}">${up.v ? steam.fmt(up.v) : ''}</span>${fl}<span class="l ${beaten ? 'bad' : ''}">🛒 ${lst.buyer != null ? steam.fmt(lst.buyer) : L('inventory.onTheMarket')}</span>`;
-    } else {
-      if (!up.v && it.float == null && !it.nameTag) return;
-      html = `<span>${up.v ? steam.fmt(up.v) : ''}</span>${fl}`;
-    }
-    if (!b) { b = document.createElement('div'); b.className = 'stt-badge'; node.appendChild(b); }
-    b.classList.toggle('two', !!lst);
-    // Steam draws its own "$" (listed) / lock (trade protected) icon bottom-left, move ours to the top there
-    if (b.innerHTML !== html) b.innerHTML = html;
-  });
 }
