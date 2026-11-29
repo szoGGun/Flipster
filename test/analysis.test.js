@@ -579,7 +579,7 @@ test('new search rows: the shape of the old search, and the rate between the two
     { cSellOrders: 1 },
   ]);
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows[0], { hash_name: 'Revolution Case', name: 'Skrzynia', sell_price: 328, sell_price_text: '3,28 zł', sell_listings: 5000, asset_description: { icon_url: 'i', name_color: 'fff', type: 'Container' } });
+  assert.deepEqual(rows[0], { hash_name: 'Revolution Case', name: 'Skrzynia', sell_price: 328, sell_price_text: '3,28 zł', sell_listings: 5000, group: null, asset_description: { icon_url: 'i', name_color: 'fff', type: 'Container' } });
   assert.equal(rows[1].sell_price, 0);
   const fresh = [['A', 360], ['B', 720], ['C', 1080], ['D', 40], ['E', 900]].map(([hash_name, sell_price]) => ({ hash_name, sell_price }));
   const old = [['A', 100], ['B', 200], ['C', 300], ['D', 11], ['F', 500]].map(([hash_name, sell_price]) => ({ hash_name, sell_price }));
@@ -745,4 +745,26 @@ test('market sample kinds: a bare case name (no type) is a container', async () 
   assert.equal(S.kindOf('Sealed Dead Hand Terminal'), 'container');
   assert.equal(S.kindOf('Budapest 2025 Champions Autograph Capsule'), 'container');
   assert.equal(S.kindOf('AK-47 | Case Hardened (Field-Tested)'), 'skin'); // "Case" inside a skin name isn't a case
+});
+
+test('a remembered reject holds while the market quote is unchanged', () => {
+  assert.ok(A.quoteUnchanged({ low: 1450, sell: 100 }, { low: 1450, sell: 108 }));
+  assert.ok(!A.quoteUnchanged({ low: 1450, sell: 100 }, { low: 1449, sell: 100 })); // the cheapest listing moved
+  assert.ok(!A.quoteUnchanged({ low: 1450, sell: 100 }, { low: 1450, sell: 120 })); // many more listings
+  assert.ok(A.quoteUnchanged({ low: 90, sell: 2 }, { low: 90, sell: 5 })); // a few listings either way
+  assert.ok(!A.quoteUnchanged(null, { low: 90, sell: 2 })); // no quote then (old search): no extension
+  assert.ok(!A.quoteUnchanged({ low: 90, sell: 2 }, null));
+});
+
+test('a skin group: the variants with listings in the price range', () => {
+  const f = (category, internal_name, listings) => ({ tag: { category, internal_name }, listings });
+  // AK-47 | Slate at 17-20 zł (2026-11-29): only normal Well-Worn, Battle-Scarred and Field-Tested
+  const d = { listings: [{ description: { market_hash_name: 'AK-47 | Slate (Well-Worn)' } }], facets: [f('Quality', 'normal', 174), f('Exterior', 'WearCategory3', 89), f('Exterior', 'WearCategory4', 70), f('Exterior', 'WearCategory2', 15), f('Type', 'CSGO_Type_Rifle', 174)] };
+  assert.deepEqual(A.groupVariants('StatTrak™ AK-47 | Slate (Field-Tested)', d).sort(), ['AK-47 | Slate (Battle-Scarred)', 'AK-47 | Slate (Field-Tested)', 'AK-47 | Slate (Well-Worn)']);
+  const knife = { facets: [f('Quality', 'unusual_strange', 3), f('Exterior', 'WearCategory0', 3)] };
+  assert.deepEqual(A.groupVariants('★ Karambit | Doppler (Minimal Wear)', knife), ['★ StatTrak™ Karambit | Doppler (Factory New)']);
+  const music = { facets: [f('Quality', 'normal', 5), f('Quality', 'strange', 2)] }; // no wears
+  assert.deepEqual(A.groupVariants('Music Kit | Noisestorm, Crab Rave', music), ['Music Kit | Noisestorm, Crab Rave', 'StatTrak™ Music Kit | Noisestorm, Crab Rave']);
+  assert.deepEqual(A.groupVariants('AK-47 | Slate (Field-Tested)', null), []);
+  assert.equal(A.baseName('Souvenir AWP | Dragon Lore (Factory New)'), 'AWP | Dragon Lore');
 });

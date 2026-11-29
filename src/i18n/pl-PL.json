@@ -62,7 +62,8 @@
     "gmXmlhttprequestUnavailable": "GM_xmlhttpRequest niedostępne",
     "externalServiceRequestLimitTry": "Serwis zewnętrzny: limit zapytań, spróbuj za kilka minut",
     "invalidResponse": "Nieprawidłowa odpowiedź",
-    "networkError": "Błąd sieci"
+    "networkError": "Błąd sieci",
+    "oldSearchGone": "Steam wyłączył starą wyszukiwarkę rynku, z której korzysta ta funkcja. Czeka na przeniesienie na nową."
   },
   "ui": {
     "dragUpToMakeThe": "Przeciągnij w górę, żeby powiększyć log (kosztem okna powyżej) · dwuklik: duży / mały",
@@ -518,7 +519,8 @@
     "scannerSteamIsLimitingRequests": "Skaner: Steam ogranicza zapytania, {sum}. Kliknij „Skanuj” za kilka minut, sprawdzone przedmioty nie będą pobierane drugi raz.",
     "scannerStoppedScanResumesWhere": "Skaner zatrzymany: {sum}. „Skanuj” wznowi od miejsca przerwania.",
     "shownOnTheListRight": "widocznych teraz na liście",
-    "fromTheFixedSampleOf": "ze stałej próbki popularnych (na liście nic nie ma)"
+    "fromTheFixedSampleOf": "ze stałej próbki popularnych (na liście nic nie ma)",
+    "stickerSearch": "Naklejki"
   },
   "history": {
     "trade": "wymiana",
@@ -582,6 +584,7 @@
     "downloadedEvents": "pobrano {start}/{total} zdarzeń",
     "historyStoppedISavedWhat": "Historia: przerwano, zapisałem to, co zdążyłem pobrać.",
     "steamGaveNoFullHistory": "Historia: Steam nie zwrócił całej historii, zostawiam zapisane transakcje. Spróbuj ponownie później.",
+    "historyNoWalletChange": "Historia: od ostatniego pobrania portfel się nie zmienił, więc nie było nowych transakcji na rynku. Pomijam pobieranie.",
     "historyNewTradesInTotal": "Historia: +{added} nowych transakcji (razem {trades}).",
     "knownPattern": ", 💎 znany wzór: {knownList}",
     "noneIsAKnownRare": ", żaden nie jest znanym rzadkim wzorem",
@@ -1540,5 +1543,46 @@
     "deals": "Okazje",
     "worthOpening": "Czy warto otwierać?",
     "settings": "Ustawienia"
+  },
+  "stickerhunt": {
+    "kind": "Rodzaj",
+    "sticker": "Naklejka",
+    "charm": "Przywieszka",
+    "nameOrCollection": "Nazwa albo kolekcja",
+    "placeholder": "np. Katowice 2014 albo Sticker | Vitality (Gold) | Budapest 2025",
+    "skinPriceFrom": "Cena skina od",
+    "noSouvenirs": "Bez pamiątek",
+    "noSouvenirsTip": "Pamiątki dostają naklejki swojego turnieju z automatu i zwykle zasypują wyniki.",
+    "search": "Szukaj",
+    "howDoesItWork": "Jak to działa?",
+    "howItWorks": "Wpisz nazwę naklejki albo przywieszki (po polsku lub angielsku) albo jej część, na przykład nazwę turnieju. Przy dokładnej nazwie Flipster szuka tylko jej, w innym razie wszystkich pasujących, na przykład każdej naklejki z Katowice 2014. Steam zwraca oferty skinów z tymi naklejkami od najtańszej, po 30 na zapytanie. Dla każdej oferty Flipster sprawdza najtańszą ofertę tego samego skina i ceny naklejek na nim. Zdrapane naklejki są oznaczone i nie wliczam ich do wartości, bo są warte ułamek nowych. Na górze są oferty, w których dopłata do najtańszego takiego samego skina to najmniejsza część wartości naklejek. To tylko wyszukiwarka. Kupujący zwykle płacą za naklejki niewielką część ich ceny, więc czy da się na tym zarobić, nie wiadomo bez prawdziwych prób.",
+    "findingNames": "Szukam na rynku nazw pasujących do „{q}”…",
+    "noNames": "Na rynku nie ma naklejki ani przywieszki pasującej do „{q}”.",
+    "shown": "oferty {shown} z {total}",
+    "pricing": "wyceniam, zostało {left}",
+    "none": "Steam nie ma ofert z tymi naklejkami przy tych filtrach.",
+    "item": "Przedmiot",
+    "price": "Cena",
+    "plain": "Najtańszy taki sam",
+    "extra": "Dopłata",
+    "accessories": "Naklejki i przywieszki",
+    "value": "Ich wartość",
+    "share": "Dopłata do wartości",
+    "plainTip": "Najtańsza oferta tego samego skina na rynku, z naklejkami czy bez.",
+    "extraTip": "O ile ta oferta jest droższa od najtańszego takiego samego skina.",
+    "valueTip": "Suma najtańszych ofert naklejek i przywieszek, które nie są zdrapane. Zdrapanych nie wliczam.",
+    "shareTip": "Jaką część wartości naklejek płacisz w dopłacie. Im mniej, tym lepiej.",
+    "error": "Wyszukiwarka naklejek: {e}",
+    "rateLimited": "Wyszukiwarka naklejek: Steam ogranicza zapytania, wyceniłem tylko część ofert.",
+    "skinPriceTo": "Cena skina do",
+    "maxExtra": "Maks. dopłata",
+    "maxExtraTip": "Ukrywa oferty droższe od najtańszego takiego samego skina o więcej niż tyle. Nie wysyła nowych zapytań.",
+    "hiddenByLimit": "ukryte przez limit dopłaty {n}",
+    "resume": "Wznów",
+    "resumeTip": "Pobiera dalej oferty i ceny od miejsca, w którym przerwał Stop.",
+    "namesCount": "pasujące naklejki {n} (lista po najechaniu)",
+    "range": "{from}-{to} z {total}",
+    "scraped": "zdrapana {p}",
+    "scrapedTip": "Zdrapana naklejka jest warta ułamek nowej, a ile, tego Steam nie mówi. Nie wliczam jej do wartości."
   }
 }

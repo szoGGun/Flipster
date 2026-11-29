@@ -419,8 +419,28 @@ export const bookMaxAge = (hash) => { let n = 0; for (const c of String(hash)) n
  */
 export const searchRows = (rows) => (rows || []).filter((x) => x?.strHash).map((x) => {
   const a = x.asset_description || {}, low = parsePriceCents(x.strMinSellSubtotal);
-  return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || '', sell_listings: x.cSellOrders || 0, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
+  // group: the row stands for a whole group of variants (a skin's wears, StatTrak, souvenir), its numbers the group's
+  return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || '', sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
 });
+const WEAR_OF_TAG = { WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred' };
+const PREFIX_OF_QUALITY = { normal: '', strange: 'StatTrak™ ', tournament: 'Souvenir ', unusual: '★ ', unusual_strange: '★ StatTrak™ ' };
+/** a market name without its StatTrak™ / Souvenir / ★ prefix and its wear: "StatTrak™ AK-47 | Slate (Field-Tested)" → "AK-47 | Slate" */
+export const baseName = (h) => String(h || '').replace(/^★ /, '').replace(/^StatTrak™ /, '').replace(/^Souvenir /, '').replace(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/, '');
+/**
+ * The variants of an item group worth an order book, from one QueryListingsForItem answer (the price range applied):
+ * its facets say how many listings each wear and each quality has (AK-47 | Slate at 17-20 zł: Normal 174, Well-Worn
+ * 89, Battle-Scarred 70, Field-Tested 15), its listings (the cheapest ~20) carry real names. Wears × qualities with
+ * listings, plus the names seen. A pair that doesn't exist (no StatTrak in Factory New, say) is told by its order book.
+ */
+export function groupVariants(rep, d) {
+  const names = new Set((d?.listings || []).map((x) => x?.description?.market_hash_name).filter(Boolean));
+  const fac = (d?.facets || []).filter((f) => f?.listings > 0 && f.tag);
+  const wears = fac.filter((f) => f.tag.category === 'Exterior').map((f) => WEAR_OF_TAG[f.tag.internal_name]).filter(Boolean);
+  const pres = fac.filter((f) => f.tag.category === 'Quality').map((f) => PREFIX_OF_QUALITY[f.tag.internal_name]).filter((x) => x != null);
+  const base = baseName(rep);
+  if (base) for (const pre of pres) { if (wears.length) for (const w of wears) names.add(`${pre}${base} (${w})`); else names.add(pre + base); }
+  return [...names];
+}
 /**
  * Wallet cents per price unit of the old search: the median over the 5 dearest items in both lists (the cheap ones are
  * rounded too coarsely, under 20 units they don't count); null with fewer than 3 such items
@@ -432,6 +452,12 @@ export function searchRate(fresh, old) {
 }
 /** a valuation's saved listings (prices cache) still hold: same cheapest price and number of listings, not too old */
 export const savedAskGood = (c, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!c?.ask && !!q && c.lowest === q.low && c.sell === q.sell && now - (c.bookAt || 0) < maxAge;
+
+/**
+ * The market search shows an item as it was: the same cheapest listing and about the same number of listings
+ * (± 10 %, at least 3: listings come and go all day without moving the price). { low, sell } both.
+ */
+export const quoteUnchanged = (a, b) => !!a && !!b && a.low > 0 && a.low === b.low && Math.abs((a.sell || 0) - (b.sell || 0)) <= Math.max(3, Math.round((a.sell || 0) * 0.1));
 
 function parsePriceCents(s) {
   const m = String(s).replace(/\(.*?\)/g, '').match(/[\d][\d\s.,]*/);

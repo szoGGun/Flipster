@@ -93,6 +93,7 @@ export async function exportMarketSample({ onBusy = () => {} } = {}) {
       const d = await patient(() => steam.schedule('search', async () => {
         const r = await fetch(`${steam.ORIGIN}/market/search/render/?norender=1&appid=730&l=english&start=${start}&count=100&search_descriptions=0&sort_column=popular&sort_dir=desc`, { credentials: 'include' });
         if (r.status === 429) throw new steam.HttpError(429, L('research.steamTooManyRequests429'));
+        if (r.status === 404) throw new Error(L('steam.oldSearchGone')); // switched off with the new market
         return r.ok ? r.json() : null;
       }), tk, 'lista');
       const res = d?.results || [];

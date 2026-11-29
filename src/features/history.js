@@ -569,7 +569,7 @@ export function mount(root) {
     return;
   }
   const last = store.get('tradesSyncedAt', 0);
-  if (Date.now() - last > 3600000) sync(false);
+  if (Date.now() - last > 3600000) sync(false, true);
 }
 
 export const show = () => { render(); renderInv(); };
@@ -600,8 +600,17 @@ async function syncAll(full) {
     syncUi();
   }
 }
-async function syncMarket(full) {
+async function syncMarket(full, auto = false) {
   if (!(await steam.ensureLogin())) return ui.log(L('history.logIn'), 'err');
+  // the wallet's latest transaction, when the login check or a balance read just saw it: every market purchase and
+  // sale moves the wallet, so the same id as at the last sync = nothing new to fetch. Only the automatic sync on
+  // opening the tab skips, at most for a day, and never with trades still pending
+  const tx = steam.walletTxn();
+  const txKey = tx && Date.now() - tx.at < 5 * 60000 ? `${tx.id}|${tx.delayed}` : null;
+  if (auto && !full && txKey && store.get('tradesTxn', null) === txKey && Date.now() - store.get('tradesSyncedAt', 0) < 24 * 3600000 && !Object.values(loadTrades()).some((t) => t.pending)) {
+    ui.log(L('history.historyNoWalletChange'));
+    return;
+  }
   task = token();
   el.querySelector('[data-a="stop"]').hidden = false;
   const saved = loadTrades();
@@ -659,6 +668,7 @@ async function syncMarket(full) {
     } else {
       saveTrades(trades);
       store.set('tradesSyncedAt', Date.now());
+      if (txKey) store.set('tradesTxn', txKey); else store.del('tradesTxn');
       if (full || wasEmpty) store.set('tradesFmt', TRADES_FMT);
       ui.log(L('history.historyNewTradesInTotal', { added, trades: Object.keys(trades).length }), 'ok');
       // past items with a pattern seed: how many Steam still told, and which of them are a known pattern (💎)

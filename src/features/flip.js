@@ -5,12 +5,13 @@ import * as store from '../core/store.js';
 import * as disk from '../core/cache.js';
 import { settings } from '../core/store.js';
 import { token } from '../core/jobs.js';
-import { flipReal, flipCeiling, flipDepth, buyPlan, holdStats, dealCheck, historyStats, isWeaponCase } from '../core/analysis.js';
+import { flipReal, flipCeiling, flipDepth, buyPlan, holdStats, dealCheck, historyStats, isWeaponCase, quoteUnchanged, groupVariants } from '../core/analysis.js';
 import { parsePrice, toInput, esc, pct, sleep, keepTime } from '../core/util.js';
 import { priceChart } from '../core/pricechart.js';
 import { MIN_BUYER } from '../core/fees.js';
 import { RESEARCH_ITEMS } from './research-items.js';
 import * as research from './research.js';
+import * as stickerhunt from './stickerhunt.js';
 import { L, dec, locale } from '../core/i18n.js';
 
 const watch = store.bucket('watchlist'); // hash -> {appid, added}
@@ -46,7 +47,6 @@ function catFilters(picked) {
   return {
     cats: [...new Set(picked.map((v) => (CONTAINER_KINDS.includes(v) ? CONTAINER_TAG : v)))],
     nameOk: kinds.length && kinds.length < CONTAINER_KINDS.length ? (h) => !isContainer(h) || kinds.includes(containerKind(h)) : null,
-    casesOnly: picked.length === 1 && picked[0] === 'case',
   };
 }
 let catPick = []; // the picked categories, empty = everything
@@ -77,6 +77,7 @@ export function mount(root) {
       <button class="b" data-v="analyze">🔎 ${L('flip.itemAnalysis')}</button>
       <button class="b" data-v="watch">★ ${L('flip.watchlist')}</button>
       <button class="b" data-v="scan">📡 ${L('flip.marketScanner')}</button>
+      <button class="b" data-v="stickers">🏷 ${L('flip.stickerSearch')}</button>
       <span class="sp"></span>
       <button class="b dbg" data-a="research" title="${L('flip.downloadsFromTheSteamMarket')}">⬇ ${L('flip.dataForAnalysis')}</button>
       <button class="b dbg" data-a="sample" title="${L('flip.picksAFewHundredRandom')}">⬇ ${L('flip.marketSample')}</button>
@@ -130,7 +131,9 @@ export function mount(root) {
       <details><summary>${L('flip.howDoesItWork')}</summary><div class="note" style="font-size:13px">${L('flip.theScannerTakesTheMost')}
       </div></details>
       <div class="tw" id="s-table"></div>
-    </section>`;
+    </section>
+    <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
+  stickerhunt.mount(root.querySelector('#sh-root'), { busy: (on) => (el.querySelector('[data-a="stop"]').hidden = !on) });
   root.addEventListener('click', onClick);
   root.querySelector('#f-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { el.querySelector('#f-sugg').hidden = true; analyze(); } });
   // suggestions while typing, in your Steam language: picking one analyses it
@@ -201,7 +204,7 @@ function onClick(e) {
   if (b.dataset.unhide) { hidden.del(b.dataset.unhide); renderScan(); return; }
   ({
     analyze,
-    stop: () => { task?.cancel(); research.cancelResearch(); },
+    stop: () => { task?.cancel(); research.cancelResearch(); stickerhunt.cancel(); },
     wadd: async () => { const h = el.querySelector('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', { h }), 'warn'); toggleWatch(r.hash, 730, true); el.querySelector('#w-add').value = ''; },
     wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({ hash, appid: w.appid || 730 })), '#w-table', true),
     scan,
@@ -221,7 +224,7 @@ function toggleWatch(hash, appid, forceAdd = false) {
 }
 
 /** market search in your Steam language (Polish names work; the answer carries the English market_hash_name) */
-const searchNames = (text, count = 10, lang = steam.uiLanguage()) => steam.schedule('search', () => fetch(`${steam.ORIGIN}/market/search/render/?norender=1&appid=730&l=${lang}&query=${encodeURIComponent(text)}&search_descriptions=0&count=${count}`, { credentials: 'include' }).then((r) => (r.ok ? r.json() : null))).catch(() => null);
+const searchNames = (text, count = 10, lang = steam.uiLanguage()) => steam.searchNames(text, count, lang).catch(() => null);
 
 /**
  * A typed name, Polish, English or the market_hash_name, → { hash, name } (guess: true = no exact match, the
@@ -237,6 +240,10 @@ async function resolveHash(text) {
   const en = steam.uiLanguage() === 'english' ? [] : (await searchNames(text, 20, 'english'))?.results || [];
   hit = exactIn(en);
   if (hit) return { hash: hit.hash_name, name: hit.name };
+  // the search knows item groups, not every wear: a full English market name typed in is taken as it is (the order
+  // book asked for it next says whether it exists)
+  const t = text.trim();
+  if (/ \| /.test(t) && /^[ -~™★]+$/.test(t)) return { hash: t, name: t };
   const first = local[0] || en[0];
   return first ? { hash: first.hash_name, name: first.name, guess: true } : null;
 }
@@ -248,7 +255,7 @@ async function suggest(text) {
   box.innerHTML = `<div class="sub">${L('flip.searching')}</div>`;
   const res = (await searchNames(text.trim()))?.results || [];
   if (el.querySelector('#f-q').value !== text) return; // typed on meanwhile
-  box.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name }))}"><img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span><span class="p2">${esc(x.sell_price_text || '')}</span></div>`).join('') : `<div class="sub">${L('flip.nothingFound')}</div>`;
+  box.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name }))}"><img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span></div>`).join('') : `<div class="sub">${L('flip.nothingFound')}</div>`;
 }
 
 const parseQuery = (q) => {
@@ -610,49 +617,46 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
 }
 
 /**
- * Popular items of the chosen category inside the price range, straight from Steam's market search, page by page.
+ * The items of the chosen category inside the price range, from Steam's new market search, page by page.
+ * The search lists item groups: an item without variants (a case, a capsule) is its own row with its real cheapest
+ * listing and number of listings (`quote`); a skin's row stands for all its wears, StatTrak and souvenir, so one
+ * QueryListingsForItem per group (kept for 3 h) tells which of them have listings in the price range, and those come
+ * as candidates with `verify`: their own order book says the real price and count (inRange).
  * fn(candidate, { pos, total }) is awaited for every match; returning false stops the walk.
  * Returns 'end' (whole list walked), 'stop' (fn said so), 'cancel', or 'stall': Steam stopped answering in the
  * middle of the list. Steam does that under load, an empty page with total_count 0 that looks exactly like the end
  * of the list, so an empty page before the known total is asked for again (after 5, 15, 30, 60 s) instead of trusted.
  */
-async function eachCandidate({ cats, nameOk, casesOnly, q, min, max, minListings, fresh }, fn, info = {}) {
-  let rate = null; // search/render answers in USD → one priceoverview call gives the conversion rate
+async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, fn, info = {}) {
   const meta = store.bucket('itemMeta');
-  // own lane (the one the cases tab uses for the same endpoint), so paging doesn't slow the price-history requests
-  // a page of the list is reused for a few minutes (Ustawienia → pamięć danych rynku), but never an empty one
-  const page = (start) => {
-    const path = `/market/search/render/?norender=1&appid=730&l=${steam.uiLanguage()}&start=${start}&count=100&search_descriptions=0&sort_column=popular&sort_dir=desc&query=${encodeURIComponent(q)}${cats.map((c) => `&category_730_Type[]=${c}`).join('')}`;
-    return disk.cached('q|' + path, fresh ? 0 : disk.ttl(), () => steam.schedule('search', async () => {
-      const r = await fetch(steam.ORIGIN + path, { credentials: 'include' });
-      if (r.status === 429) throw new steam.HttpError(429, L('flip.steamTooManyRequests429'));
-      if (!r.ok) return null;
-      try { return disk.slimSearch(await r.json()); } catch { return null; }
-    }), (d) => d?.results?.length > 0);
-  };
-  // weapon cases have no variants for the new search to merge: 100 rows a request, in the wallet currency (only cases:
-  // it can merge a souvenir package with its highlight package). Any problem with it and the walk carries on from the
-  // same place with the old search; `walked` drops what the two lists share
-  let quickList = !q && casesOnly;
-  const quickPage = (at) => disk.cached(`qs|730|containers|${at}`, fresh ? 0 : disk.ttl(), () => steam.marketSearchPage({ appid: 730, start: at, filters: { Type: ['CSGO_Type_WeaponCase'] } }), (x) => x?.results?.length > 0);
-  const fetchPage = async (at) => {
-    if (quickList) {
-      const x = await quickPage(at).catch((e) => { console.warn('[Flipster] quick container list failed, using the old search', e); return null; });
-      if (x?.results?.length) return { d: x, inWallet: true };
-      quickList = false;
-    }
-    return { d: await page(at), inWallet: false };
-  };
-  let ahead = null; // the next page, already on its way on its own lane while this page's items are being checked
+  const types = cats.map((c) => c.replace(/^tag_/, ''));
+  const query = String(q || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(); // a "|" makes the search find nothing
+  // Steam's price filter is a little loose (asked from 60 zł, it gave a 59,38 zł listing): asked a bit wider, the
+  // exact range is checked on every item
+  const price = { eCurrency: steam.wallet().currency, ...(min > 0 ? { unMin: Math.floor(min * 0.95) } : {}), ...(Number.isFinite(max) ? { unMax: Math.ceil(max * 1.05) } : {}) };
+  const range = `${price.unMin ?? ''}-${price.unMax ?? ''}`;
+  // a page of the list is reused for a few minutes (Ustawienia → pamięć danych rynku), never an empty one
+  const fetchPage = (at) => disk.cached(`qs|730|${types.join(',')}|${query}|${range}|${at}`, fresh ? 0 : disk.ttl(),
+    () => steam.marketSearchPage({ appid: 730, start: at, strQuery: query, ...(types.length ? { filters: { Type: types } } : {}), price }, steam.uiLanguage()), (x) => x?.results?.length > 0);
+  const variantsOf = (r) => disk.cached(`qv|${r.group}|${range}`, fresh ? 0 : 3 * 3600000,
+    async () => groupVariants(r.hash_name, await steam.listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price })), (x) => Array.isArray(x));
   const walked = new Set();
+  let ahead = null; // the next page, already on its way on its own lane while this page's items are being checked
   const WAIT = [5, 15, 30, 60];
   let total = Infinity, start = 0, empties = 0;
+  const give = async (c, pos) => {
+    if (walked.has(c.hash) || (nameOk && !nameOk(c.hash))) return null;
+    walked.add(c.hash);
+    if (task.cancelled) return 'cancel';
+    info.pos = pos;
+    return (await fn(c, { pos, total })) === false ? 'stop' : null;
+  };
   while (start < total) {
     if (task.cancelled) return 'cancel';
     if (info.stop?.()) return 'stop';
     const got = ahead?.at === start ? ahead.p : fetchPage(start);
     ahead = null;
-    const { d, inWallet } = await got;
+    const d = await got;
     const res = d?.results || [];
     if (d?.total_count > 0) total = d.total_count; // an empty answer says 0, keep the last real total
     info.pos = start; info.total = total === Infinity ? null : total;
@@ -669,30 +673,33 @@ async function eachCandidate({ cats, nameOk, casesOnly, q, min, max, minListings
       ahead = { at: start + res.length, p: fetchPage(start + res.length) };
       ahead.p.catch(() => {}); // a failure is handled when the walk gets to that page
     }
-    if (!inWallet && rate == null) {
-      const top = res.find((r) => r.sell_price > 0);
-      if (top) {
-        const local = /\$/.test(top.sell_price_text) ? (await prices.steamPrice(730, top.hash_name)).lowest : top.sell_price;
-        rate = local / top.sell_price;
+    for (let i = 0; i < res.length; i++) {
+      const r = res[i], pos = start + i + 1;
+      const look = { name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, appid: 730 };
+      let end = null;
+      if (!r.group) {
+        // one item: the row is its real cheapest listing and number of listings
+        if (!(r.sell_price >= min && r.sell_price <= max && r.sell_listings >= minListings)) continue;
+        if (!meta.get(r.hash_name)) meta.set(r.hash_name, look);
+        end = await give({ hash: r.hash_name, appid: 730, quote: { low: r.sell_price, sell: r.sell_listings } }, pos);
+      } else {
+        if (task.cancelled) return 'cancel';
+        const vs = await variantsOf(r).catch((e) => { if (e.status === 429) throw e; return []; });
+        for (const h of vs) {
+          if (!meta.get(h)) meta.set(h, { ...look, name: h });
+          end = await give({ hash: h, appid: 730, quote: null, verify: true }, pos);
+          if (end) break;
+        }
       }
-    }
-    const pageRate = inWallet ? 1 : rate;
-    for (let i = 0; pageRate != null && i < res.length; i++) {
-      const r = res[i];
-      if (walked.has(r.hash_name)) continue;
-      walked.add(r.hash_name);
-      const p = Math.round(r.sell_price * pageRate);
-      if (!(p >= min && p <= max && r.sell_listings >= minListings && (!nameOk || nameOk(r.hash_name)))) continue;
-      if (!meta.get(r.hash_name)) meta.set(r.hash_name, { name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, appid: 730 });
-      if (task.cancelled) return 'cancel';
-      info.pos = start + i + 1;
-      if ((await fn({ hash: r.hash_name, appid: 730 }, { pos: start + i + 1, total })) === false) return 'stop';
+      if (end) return end;
     }
     start += res.length; // Steam may hand out smaller pages than asked for
     info.pos = start;
   }
   return task.cancelled ? 'cancel' : 'end';
 }
+/** a skin variant's own order book against the scan's price range and minimum number of listings */
+const inRange = (h, { min, max, minListings }) => !!h && h.lowestSell >= min && h.lowestSell <= max && (h.sellCount || 0) >= minListings;
 
 const quick = new Map(); // hash -> { at, max }: best-case flip ROI from the order book alone (see flipCeiling)
 const FRESH = 30 * 60000; // a full check from this session is reused for half an hour
@@ -700,13 +707,22 @@ const FRESH = 30 * 60000; // a full check from this session is reused for half a
 //  k 'q' , the order book left no room for a flip (best case `max`): 12 h, while max is still under your Min. ROI
 //  k 'no', fully checked and rejected with Min. ROI `r` / Min. sprzedaży `v`: 3 h, while your settings aren't looser
 // Hits and "risky" items are never remembered, they are always checked again.
+// Past those times a reject still holds while the market search shows the item as it was when it was rejected
+// (`quote`: same cheapest listing, about as many listings, see quoteUnchanged): up to 3 days for an order-book
+// reject, a day for a full check. Its best buy order can move unseen, hence the limit.
 const SEEN_KEY = 'flipSeen';
-const seenValid = (e) => !!e && (e.k === 'q'
-  ? Date.now() - e.at < 12 * 3600000 && !(e.max > 0 && e.max >= settings.minRoi)
-  : Date.now() - e.at < 3 * 3600000 && settings.minRoi >= e.r && settings.minVolume >= e.v);
+const HOUR = 3600000, SEEN_KEEP = 72 * HOUR;
+const seenValid = (e, quote = null) => {
+  if (!e) return false;
+  if (e.k === 'x') return Date.now() - e.at < 24 * HOUR; // no order book: a variant that isn't on the market
+  const q = e.k === 'q';
+  if (q ? e.max > 0 && e.max >= settings.minRoi : !(settings.minRoi >= e.r && settings.minVolume >= e.v)) return false;
+  const age = Date.now() - e.at;
+  return age < (q ? 12 : 3) * HOUR || (age < (q ? SEEN_KEEP : 24 * HOUR) && quoteUnchanged(e.quote, quote));
+};
 function loadSeen() {
   const all = store.get(SEEN_KEY, {});
-  for (const k of Object.keys(all)) if (Date.now() - all[k].at > 12 * 3600000) delete all[k];
+  for (const k of Object.keys(all)) if (Date.now() - all[k].at > SEEN_KEEP) delete all[k];
   return all;
 }
 const saveSeen = (all) => store.set(SEEN_KEY, all);
@@ -777,7 +793,12 @@ async function scan() {
       scanSet = new Set();
       renderScan();
       const list = [];
-      const end = await eachCandidate(filters, (c) => { if (!hidden.get(c.hash)) list.push(c); return list.length < n; });
+      const end = await eachCandidate(filters, async (c) => {
+        if (hidden.get(c.hash)) return true;
+        if (c.verify && !inRange(await prices.hist(c.appid, c.hash, 5 * 60000).catch(() => null), filters)) return true; // a skin variant outside the range
+        list.push(c);
+        return list.length < n;
+      });
       if (end === 'stall') ui.log(L('flip.scannerSteamStoppedReturningThe'), 'warn');
       if (end === 'cancel') ui.log(L('flip.scannerStopped'), 'warn');
       else {
@@ -824,14 +845,14 @@ async function scanFind(filters) {
   let lastRender = 0, dirty = 0, limit = null;
   const draw = (force) => { if (force || Date.now() - lastRender > 1000) { lastRender = Date.now(); renderScan(); } };
   const remember = (hash, e) => { seen[hash] = { at: Date.now(), ...e }; if (++dirty >= 100) { dirty = 0; saveSeen(seen); } };
-  const judge = (hash, row) => {
+  const judge = (hash, row, quote = null) => {
     if (findState !== st) return; // the list was cleared while this item was still being checked
     st.checked++;
     const k = flipVerdict(row).k;
     if (k === 'ok') { st.found++; scanSet.add(hash); ui.log(L('flip.scannerFound', { hash, found: st.found, want: want === Infinity ? '' : '/' + want }), 'ok'); }
     else if (k === 'risk') { st.risky++; scanSet.add(hash); }
     if (k === 'ok' || k === 'risk') saveRows();
-    else remember(hash, { k: 'no', r: settings.minRoi, v: settings.minVolume });
+    else remember(hash, { k: 'no', r: settings.minRoi, v: settings.minVolume, quote });
     draw(k === 'ok');
   };
   // The order books (fast lane) are walked one after another; the price histories of the items that still have a
@@ -839,25 +860,34 @@ async function scanFind(filters) {
   const pending = new Set();
   let end = 'end';
   try {
-    end = await eachCandidate(filters, async ({ hash, appid }, { pos, total }) => {
+    end = await eachCandidate(filters, async ({ hash, appid, quote, verify }, { pos, total }) => {
       if (limit) throw limit;
       if (st.found >= want) return false;
       ui.progress(pos, total);
       if (hidden.get(hash)) return true; // hidden with ✕: not shown, not checked
       try {
         const row = results.get(hash);
-        if (useSeen && row && row.fr && Date.now() - row.at < FRESH) { judge(hash, row); return st.found < want; }
-        if (useSeen && seenValid(seen[hash])) { st.checked++; st.skipped++; draw(); return true; }
+        if (useSeen && row && row.fr && Date.now() - row.at < FRESH) { judge(hash, row, quote); return st.found < want; }
+        if (useSeen && seenValid(seen[hash], quote)) { st.checked++; st.skipped++; draw(); return true; }
+        // a skin variant: its own order book first. Outside the price range it isn't a candidate at all; without a
+        // book it may not exist (a wear × quality pair the facets suggested), remembered for a day
+        let hv = null;
+        if (verify) {
+          hv = await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0).catch((e) => { if (e.status === 429) throw e; return null; });
+          if (!hv) { remember(hash, { k: 'x' }); return true; }
+          if (!inRange(hv, filters)) return true;
+          quote = { low: hv.lowestSell, sell: hv.sellCount };
+        }
         // the order book alone already tells when no flip can pass → no price-history request at all
         let q = useSeen ? quick.get(hash) : null;
         if (!q || Date.now() - q.at > FRESH) {
-          const h0 = await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0);
+          const h0 = hv || await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0);
           q = { at: Date.now(), max: flipCeiling({ buyGraph: h0.buyGraph, sellGraph: h0.sellGraph, net, depth: flipDepth(h0.sellCount) }) };
           quick.set(hash, q);
         }
         if (!(q.max != null && q.max > 0 && q.max >= settings.minRoi)) {
           st.checked++; st.quick++;
-          remember(hash, { k: 'q', max: q.max ?? -1 });
+          remember(hash, { k: 'q', max: q.max ?? -1, quote });
           draw();
           return true;
         }
@@ -869,7 +899,7 @@ async function scanFind(filters) {
           ]);
           const r = metricsRow(hash, appid, h, null, hist ? historyStats(hist) : null, hist);
           results.set(hash, r);
-          judge(hash, r);
+          judge(hash, r, quote);
         })().catch((e) => { if (e.status === 429) limit = e; else { st.checked++; st.failed++; } }).finally(() => pending.delete(p));
         pending.add(p);
       } catch (e) {

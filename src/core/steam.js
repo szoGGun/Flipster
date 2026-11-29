@@ -121,6 +121,7 @@ export function ensureLogin() {
           store.set('steamId', sid);
           const b = balanceIn(html);
           if (b >= 0) { c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet); }
+          noteTxn(c, html);
           return true;
         }
         if (/g_steamID\s*=\s*false/.test(html)) { loginState = 'out'; break; }
@@ -144,6 +145,23 @@ export function balanceIn(html) {
   const r = html.match(/\\?"has_wallet\\?":true,[^{}]*?\\?"balance\\?":\\?"(\d+)\\?"/);
   return r ? parseInt(r[1], 10) : NaN;
 }
+/**
+ * The wallet's latest transaction from the new React market page (CurrentUserWalletDetails): its id and the funds
+ * still on hold. Every market purchase and sale moves the wallet, so an unchanged id means no new trades since.
+ * Null on pages that don't carry it (the classic g_rgWalletInfo has no such field).
+ */
+export function walletTxnIn(html) {
+  const id = html.match(/\\?"most_recent_txnid\\?":\\?"(\d+)\\?"/)?.[1];
+  if (!id) return null;
+  const delayed = html.match(/\\?"delayed_balance\\?":\\?"(\d+)\\?"/)?.[1] ?? '0';
+  return { id, delayed };
+}
+function noteTxn(c, html) {
+  const x = walletTxnIn(html);
+  if (x) c.walletTxn = { ...x, at: Date.now() };
+}
+/** { id, delayed, at } of the last wallet read that carried it, or null; `at` = when it was read */
+export const walletTxn = () => ctx().walletTxn || null;
 export const wallet = () => ctx().wallet;
 /**
  * The balance read in ctx() is from the moment the page loaded, and pages without the market scripts carry none (then
@@ -158,6 +176,7 @@ export async function refreshWallet(maxAgeMs = 60000) {
   if (!(b >= 0)) throw new Error(L('steam.steamGaveNoWalletBalance'));
   c.wallet.balance = b;
   c.walletAt = Date.now();
+  noteTxn(c, html);
   store.set('wallet', c.wallet);
   return c.wallet;
 }
@@ -710,24 +729,55 @@ export function parseOrderBook(b) {
 }
 
 /** one request to the new market's Search action (up to 100 rows); never retried, callers have the old way to fall back on */
-const searchAction = (q) => schedule('quote', async () => {
+const searchAction = (q, lang = null) => schedule('quote', async () => {
   countReq('url:/market/actions');
-  const r = await fetch(`${ORIGIN}/market/actions?q=Search&qp=${encodeURIComponent(JSON.stringify([q]))}`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
+  const r = await fetch(`${ORIGIN}/market/actions?q=Search&qp=${encodeURIComponent(JSON.stringify([q]))}${lang ? `&l=${lang}` : ''}`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
   if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
   if (!r.ok) throw new HttpError(r.status);
   return (await r.json())?.data;
 }, { retry: false });
 /**
+ * Listings of one item or item group (strItemName: a market name or a group id "G…"), cheapest first, about 20 a
+ * page, with `facets`: how many listings each wear, quality, collection… has, with the filters and price range applied.
+ */
+export const listingsForItem = (qp) => schedule('quote', async () => {
+  countReq('url:/market/actions');
+  const r = await fetch(`${ORIGIN}/market/actions?q=QueryListingsForItem&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
+  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
+  if (!r.ok) throw new HttpError(r.status);
+  return (await r.json())?.data || null;
+});
+/**
+ * One page (30, cheapest first) of the new market's listing search by sticker / charm: qp = { appid, accessoryFilters
+ * { accessory_CSGO_Tool_Sticker: [names] }, filters, price, start }. English names, so l=english (in the account's
+ * language Steam wants its own names). Every listing carries its asset (float, seed, stickers). → data or null.
+ */
+export const searchDescriptions = (qp) => schedule('quote', async () => {
+  countReq('url:/market/actions');
+  const r = await fetch(`${ORIGIN}/market/actions?q=SearchDescriptions&qp=${encodeURIComponent(JSON.stringify([qp]))}&l=english`, { credentials: 'include', headers: { 'x-valve-action-type': 'queryAction' } });
+  if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
+  if (!r.ok) throw new HttpError(r.status);
+  return (await r.json())?.data || null;
+});
+/**
  * A page of the new search as { total_count, results } in the old search's shape, prices in the wallet currency.
  * Throws when it can't be used right now. Only for items without wears: it merges a skin's variants into one row.
  */
-export async function marketSearchPage(q) {
+export async function marketSearchPage(q, lang = null) {
   if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  const d = await searchAction({ strQuery: '', count: 100, ...q });
+  const d = await searchAction({ strQuery: '', count: 100, ...q }, lang);
   const rows = d?.results || [];
   if (rows.length && rows[0].eCurrency !== wallet().currency) throw new Error('search currency');
   return { total_count: d?.total_count || 0, results: searchRows(rows) };
 }
+
+/**
+ * Market names for a typed text (Polish or English), from the new search, in the old search's shape. One row per item
+ * group: a skin's wears, StatTrak and souvenir are one row under one of their names, with the group's numbers, so
+ * this finds names, not prices. A "|" gives no results at all ("AK-47 | Slate": 0, "AK-47 Slate": 1), so it's left out.
+ */
+export const searchNames = (text, count = 10, lang = uiLanguage()) =>
+  marketSearchPage({ appid: 730, strQuery: String(text).replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(), count }, lang);
 
 /**
  * Cheapest price and number of listings of many Steam items (cards, backgrounds…) from the new market's Search action:

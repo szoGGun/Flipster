@@ -243,11 +243,19 @@ function respond(url, method, body) {
   }
   if (p.startsWith('/market/search/render')) return search(u.searchParams);
   if (p === '/market/actions' && u.searchParams.get('q') === 'Search') {
-    if (!state.newSearch) return { status: 500 }; // the new search is down: the old way must work
+    // the old search is gone (2026-11-29), this is the only one: the old search's catalogue (its text match, types and
+    // pages, the empty page under load) in the new search's rows. state.newSearch: a fixed container list instead
+    const qp = JSON.parse(u.searchParams.get('qp') || '[{}]')[0] || {};
     state.newSearchHits = (state.newSearchHits || 0) + 1;
-    const row = (strHash, strMinSellSubtotal) => ({ strHash, strMinSellSubtotal, cSellOrders: 5000, eCurrency: 6, asset_description: { name: strHash, icon_url: 'x', name_color: 'D2D2D2', type: 'Base Grade Container' } });
-    const results = [row('Austin 2025 Legends Sticker Capsule', '5,00 zł'), row('Revolution Case', '40,00 zł'), row('Fracture Case', '20,00 zł')];
-    return { data: { total_count: results.length, results } };
+    const row = (strHash, strMinSellSubtotal, cSellOrders = 5000, a = {}) => ({ strHash, strMinSellSubtotal, cSellOrders, eCurrency: 6, asset_description: { name: a.name || strHash, icon_url: a.icon_url || 'x', name_color: a.name_color || 'D2D2D2', type: a.type || 'Base Grade Container' } });
+    if (state.newSearch && !qp.strQuery) {
+      const results = [row('Austin 2025 Legends Sticker Capsule', '5,00 zł'), row('Revolution Case', '40,00 zł'), row('Fracture Case', '20,00 zł')];
+      return { data: { total_count: results.length, results } };
+    }
+    const type = qp.filters?.Type?.[0];
+    const old = search(new URLSearchParams({ ...(qp.strQuery ? { query: qp.strQuery } : {}), ...(type ? { 'category_730_Type[]': 'tag_' + type } : {}), start: String(qp.start || 0) }));
+    const results = (old.results || []).map((r) => row(r.hash_name, `${(r.sell_price / 100).toFixed(2).replace('.', ',')} zł`, r.sell_listings, { ...r.asset_description, name: r.name }));
+    return { data: { total_count: old.total_count, results } };
   }
   if (p.startsWith('/market/appfilters')) return { success: true, facets: { '730_ItemSet': { tags: { set_community_32: { localized_name: 'The Revolution Collection' }, set_community_26: { localized_name: 'The Fracture Collection' } } } } };
   // Steam filters the history by game: the Steam items' one (app 753, cards and backgrounds) is empty here
@@ -655,6 +663,8 @@ await run('Okazje', async () => {
   await scanAgain();
   check(caseHist() === histBefore, 'drugi skan w ciągu 30 min nie pobiera historii cen od nowa');
   state.newSearch = true;
+  state.newSearchHits = 0;
+  await setInput('#s-min', '0,11'); // another price range: a fresh list, not the one kept from the scans before
   await scanAgain();
   const quickScan = (await text('#s-table tbody')).replace(/\s+/g, ' ');
   check(state.newSearchHits === 1, 'lista skrzynek idzie jednym zapytaniem nowej wyszukiwarki');

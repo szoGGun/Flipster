@@ -62,7 +62,8 @@
     "gmXmlhttprequestUnavailable": "GM_xmlhttpRequest unavailable",
     "externalServiceRequestLimitTry": "External service: request limit, try again in a few minutes",
     "invalidResponse": "Invalid response",
-    "networkError": "Network error"
+    "networkError": "Network error",
+    "oldSearchGone": "Steam has switched off the old market search this feature uses. It is waiting to be moved to the new one."
   },
   "ui": {
     "dragUpToMakeThe": "Drag up to make the log bigger (the window above gets smaller) · double-click to switch between big and small",
@@ -518,7 +519,8 @@
     "scannerSteamIsLimitingRequests": "Scanner: Steam is limiting requests, {sum}. Click “Scan” in a few minutes, items already checked won't be downloaded again.",
     "scannerStoppedScanResumesWhere": "Scanner stopped, {sum}. “Scan” resumes where it left off.",
     "shownOnTheListRight": "shown on the list right now",
-    "fromTheFixedSampleOf": "from the fixed sample of popular ones (the list is empty)"
+    "fromTheFixedSampleOf": "from the fixed sample of popular ones (the list is empty)",
+    "stickerSearch": "Stickers"
   },
   "history": {
     "trade": "trade",
@@ -582,6 +584,7 @@
     "downloadedEvents": "downloaded {start}/{total} events",
     "historyStoppedISavedWhat": "History: stopped, I saved what I managed to download.",
     "steamGaveNoFullHistory": "History: Steam didn't return the whole history, keeping the saved trades. Try again later.",
+    "historyNoWalletChange": "History: the wallet hasn't changed since the last download, so there are no new market trades. Skipping the download.",
     "historyNewTradesInTotal": "History: +{added} new trades ({trades} in total).",
     "knownPattern": ", 💎 known pattern {knownList}",
     "noneIsAKnownRare": ", none is a known rare pattern",
@@ -1536,5 +1539,46 @@
     "deals": "Deals",
     "worthOpening": "Worth opening?",
     "settings": "Settings"
+  },
+  "stickerhunt": {
+    "kind": "Kind",
+    "sticker": "Sticker",
+    "charm": "Charm",
+    "nameOrCollection": "Name or collection",
+    "placeholder": "e.g. Katowice 2014 or Sticker | Vitality (Gold) | Budapest 2025",
+    "skinPriceFrom": "Skin price from",
+    "noSouvenirs": "No souvenirs",
+    "noSouvenirsTip": "Souvenirs come with their tournament’s stickers and usually flood the results.",
+    "search": "Search",
+    "howDoesItWork": "How does it work?",
+    "howItWorks": "Type the name of a sticker or charm (in English or Polish) or part of it, for example a tournament. With an exact name Flipster looks for that one only, otherwise for every match, for example each sticker from Katowice 2014. Steam returns the listings of skins with those stickers, cheapest first, 30 per request. For each listing Flipster checks the cheapest listing of the same skin and the prices of the stickers on it. Scraped stickers are marked and not counted, since they are worth a fraction of new ones. At the top are the listings where the extra over the cheapest identical skin is the smallest share of the stickers’ value. It is only a finder. Buyers usually pay a small part of a sticker’s price, so whether this makes money is unknown without real tries.",
+    "findingNames": "Looking for market names matching “{q}”…",
+    "noNames": "No sticker or charm on the market matches “{q}”.",
+    "shown": "{shown} of {total} listings",
+    "pricing": "pricing, {left} left",
+    "none": "Steam has no listings with these stickers under these filters.",
+    "item": "Item",
+    "price": "Price",
+    "plain": "Cheapest identical",
+    "extra": "Extra",
+    "accessories": "Stickers and charms",
+    "value": "Their value",
+    "share": "Extra to value",
+    "plainTip": "The cheapest listing of the same skin on the market, with or without stickers.",
+    "extraTip": "How much more this listing costs than the cheapest identical skin.",
+    "valueTip": "The cheapest listings of the stickers and charms that aren’t scraped, added up. Scraped ones aren’t counted.",
+    "shareTip": "The share of the stickers’ value you pay as the extra. The less, the better.",
+    "error": "Sticker search: {e}",
+    "rateLimited": "Sticker search: Steam is limiting requests, only part of the listings got prices.",
+    "skinPriceTo": "Skin price to",
+    "maxExtra": "Max. extra",
+    "maxExtraTip": "Hides listings that cost more than this over the cheapest identical skin. Sends no new requests.",
+    "hiddenByLimit": "{n} hidden by the extra limit",
+    "resume": "Resume",
+    "resumeTip": "Goes on fetching listings and prices from where Stop ended it.",
+    "namesCount": "{n} matching stickers (hover for the list)",
+    "range": "{from}-{to} of {total}",
+    "scraped": "scraped {p}",
+    "scrapedTip": "A scraped sticker is worth a fraction of a new one, and Steam doesn’t say how much. Not counted in the value."
   }
 }

@@ -161,11 +161,10 @@ async function findItems(text) {
   box.hidden = false;
   box.innerHTML = L('buyorders.searching');
   try {
-    const lang = steam.uiLanguage();
-    const d = await steam.schedule('search', () => fetch(`${steam.ORIGIN}/market/search/render/?norender=1&appid=730&l=${lang}&query=${encodeURIComponent(text)}&search_descriptions=0&count=10`, { credentials: 'include' }).then((r) => r.json()));
+    const d = await steam.searchNames(text, 10);
     const res = d?.results || [];
     box.innerHTML = res.length ? res.map((x) => `<div data-pick="${esc(JSON.stringify({ hash: x.hash_name, name: x.hash_name, appid: 730 }))}">
-      <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span><span class="p2">${esc(x.sell_price_text || '')}</span></div>`).join('') : L('buyorders.nothingFound');
+      <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || '')}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || 'c6d4df')}">${esc(x.hash_name || x.name)}</span></div>`).join('') : L('buyorders.nothingFound');
   } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 function pick(p) {

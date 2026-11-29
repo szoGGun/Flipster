@@ -42,6 +42,7 @@ let open = null; // hash of the expanded case
 const search = (params) => disk.cached(`q|/market/search/render/?norender=1&appid=730&l=english&${params}`, disk.ttl(), () => steam.schedule('search', async () => {
   const r = await fetch(`${steam.ORIGIN}/market/search/render/?norender=1&appid=730&l=english&${params}`, { credentials: 'include' });
   if (r.status === 429) throw new steam.HttpError(429, L('cases.steamTooManyRequests429'));
+  if (r.status === 404) throw new steam.HttpError(404, L('steam.oldSearchGone')); // switched off with the new market
   if (!r.ok) throw new steam.HttpError(r.status);
   return disk.slimSearch(await r.json());
 }), (d) => d?.results?.length > 0);
