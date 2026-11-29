@@ -254,9 +254,18 @@ function respond(url, method, body) {
     state.groupListings = (state.groupListings || 0) + 1;
     const name = String(qp.strItemName || '').replace(/^G:/, '');
     const wear = {WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred'}[qp.filters?.Exterior?.[0]];
-    const hash = wear ? `${qp.filters?.Quality?.[0] === 'strange' ? 'StatTrak™ ' : ''}${name} (${wear})` : name;
-    const l = (id, price, float, seed) => ({listingid: id, unPrice: price, unFee: Math.round(price * 0.15), eCurrency: 6, description: {market_hash_name: hash}, asset: {asset_properties: [{propertyid: 1, int_value: seed}, {propertyid: 2, float_value: float}]}});
-    return {data: {start: qp.start || 0, total_count: 2, more: false, listings: qp.start ? [] : [l('901', 200, 0.3, 77), l('902', 210, 0.16, 5)], facets: []}};
+    const hash = wear ? `${qp.filters?.Quality?.[0] === 'strange' ? 'StatTrak™ ' : ''}${name} (${wear || 'Field-Tested'})` : `${name} (Field-Tested)`;
+    const l = (id, price, float, seed) => ({listingid: id, unPrice: price, unFee: Math.round(price * 0.15), eCurrency: 6, bMine: false,
+      enhanced_appearances: [{mime_type: 'image/avif', url: `https://shared.akamai.steamstatic.com/market_listings/ea/730/${id}/0_1.avif`}],
+      description: {market_hash_name: hash, market_actions: [{link: 'steam://run/730//+csgo_econ_action_preview%20%propid:6%', name: 'Inspect in Game...'}]},
+      asset: {assetid: '7' + id, asset_properties: [{propertyid: 1, int_value: String(seed)}, {propertyid: 2, float_value: float}, {propertyid: 6, string_value: 'AB' + id}]}});
+    // like Steam: the float and seed filters keep a range (both ends included), the property sort orders by float
+    let all = [l('901', 200, 0.3, 77), l('902', 210, 0.16, 5), l('903', 260, 0.37, 661)];
+    const fp = qp.propertyFilters?.['2'], sp = qp.propertyFilters?.['1'];
+    if (fp) all = all.filter((x) => x.asset.asset_properties[1].float_value >= fp.float_min && x.asset.asset_properties[1].float_value <= fp.float_max);
+    if (sp) all = all.filter((x) => +x.asset.asset_properties[0].int_value >= +sp.int_min && +x.asset.asset_properties[0].int_value <= +sp.int_max);
+    if (qp.sort?.field === 1) all.sort((a, b) => (a.asset.asset_properties[1].float_value - b.asset.asset_properties[1].float_value) * (qp.sort.direction ? -1 : 1));
+    return {data: {start: qp.start || 0, total_count: all.length, more: false, listings: qp.start ? [] : all, facets: []}};
   }
   if (p === '/market/actions' && u.searchParams.get('q') === 'Search') {
     // the old search is gone (2026-11-29), this is the only one: the old search's catalogue (its text match, types and
@@ -273,7 +282,7 @@ function respond(url, method, body) {
     const results = (old.results || []).map((r) => row(r.hash_name, `${(r.sell_price / 100).toFixed(2).replace('.', ',')} zł`, r.sell_listings, {...r.asset_description, name: r.name}));
     // a short name lookup (the float checker's group id, count 10) gets the group ids a skin row carries on Steam;
     // the scanner's pages (count 100) stay plain rows, as its steps expect
-    if (qp.count === 10) {
+    if (qp.count === 10 || qp.count === 20) {
       // the skins of the test inventory are on the market too: a name lookup finds them (one row a skin group)
       const norm = (x) => x.toLowerCase().replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
       for (const d of inv.descriptions || []) {
@@ -311,7 +320,8 @@ page.on('request', (req) => {
   const u = new URL(url);
   if (u.pathname === '/favicon.ico') return req.respond({status: 200, body: ''});
   if (u.pathname === '/__flipster.js') return req.respond({status: 200, contentType: 'text/javascript; charset=utf-8', body: bundle});
-  if (req.resourceType() === 'document') return req.respond({status: 200, contentType: 'text/html; charset=utf-8', body: page0(u.pathname)});
+  // the market front page also when fetched: the wallet balance is read again from it (refreshWallet)
+  if (req.resourceType() === 'document' || (u.pathname === '/market/' && req.method() === 'GET')) return req.respond({status: 200, contentType: 'text/html; charset=utf-8', body: page0(u.pathname)});
   if (req.method() === 'POST') posts.push(u.pathname + ' ' + (req.postData() || '').replace(/sessionid=abc123&?/, ''));
   const r = respond(url, req.method(), req.postData());
   if (r == null) {misses.push(req.method() + ' ' + url); return req.respond({status: 404, body: ''});}
@@ -497,8 +507,10 @@ await run('Ekwipunek', async () => {
   check(!!withFloat, 'karta z floatem i seedem: ' + (withFloat || '').slice(0, 90));
   // the float checker reads the market's listings through the item's group (the old /render answers HTML now)
   await page.evaluate((T) => [...document.querySelectorAll(`${T} .gi [data-fc]`)].find((x) => /Tec-9/.test(x.closest('.gi').title))?.click(), T);
-  const fc = await page.waitForFunction(() => {const t = document.querySelector('#fc-mk')?.innerText || ''; return /sprawdziłem|Steam nie podał|Steam|rror/.test(t) && !/pobieram/.test(t) ? t : false;}, {timeout: 30000}).then((h) => h.jsonValue()).catch(() => '');
-  check(/sprawdziłem 2 najtańszych \(2 z floatem\)/.test(fc), 'sprawdzacz floatów: oferty z rynku przez grupę przedmiotu: ' + fc.replace(/\s+/g, ' ').slice(0, 120));
+  const fc = await page.waitForFunction(() => {const t = document.querySelector('#fc-mk')?.innerText || ''; return /Na rynku jest|Nikt teraz|rror|Steam/.test(t) && !/pobieram/.test(t) ? t : false;}, {timeout: 30000}).then((h) => h.jsonValue()).catch(() => '');
+  check(/Na rynku jest 3 ofert/.test(fc) && /(Niższy float niż Twój ma \d+ z nich|Twój float jest niższy)/.test(fc), 'sprawdzacz floatów: liczby z całego rynku (filtr i sortowanie floatu): ' + fc.replace(/\s+/g, ' ').slice(0, 140));
+  const fcTools = await page.evaluate(() => ({ph: document.querySelectorAll('#fc-body .stt-ph').length, insp: [...document.querySelectorAll('#fc-body .stt-insp')].map((a) => a.getAttribute('href'))}));
+  check(fcTools.ph > 0 && fcTools.insp.some((h) => /^steam:\/\/run\/730\/\/\+csgo_econ_action_preview%20AB90\d$/.test(h)), `sprawdzacz floatów: zdjęcia egzemplarza i „Zbadaj w grze” z właściwości 6 (${fcTools.insp[0] || 'brak linku'})`);
   await page.evaluate(() => document.querySelector('#stt .modal [data-r="1"]')?.click());
   const pat = await page.evaluate((T) => {const g = [...document.querySelectorAll(`${T} .gi`)].find((x) => x.title.startsWith('SG 553 | Bleached')); return g ? {cls: g.className, chip: g.querySelector('.pchip')?.innerText || ''} : null;}, T);
   check(!!pat && /pat-user/.test(pat.cls) && /💎 test smoke/.test(pat.chip), `znany wzór z Twojej listy: ramka i znaczek (${pat ? pat.chip : 'brak karty'})`);
@@ -714,6 +726,37 @@ await run('Przedmiot i Okazje', async () => {
   await clickEl(`${T} #s-table .stt-an[data-analyze="Fracture Case"]`);
   await page.waitForFunction(() => document.querySelector('#stt nav button.on')?.textContent === 'Przedmiot' && document.querySelector('#f-q')?.value === 'Fracture Case', {timeout: 5000});
   check(true, '🔎 przy nazwie otwiera analizę przedmiotu w zakładce Przedmiot');
+});
+
+await run('Okazje → Float i wzory', async () => {
+  await navTab('Okazje');
+  await clickEl(`${T} [data-v="finder"]`);
+  // the highest floats of a skin, sorted by Steam among all its listings
+  await setInput('#ff-q', 'Tec-9 Groundwater', 'input');
+  await setInput('#ff-how', 'high');
+  await clickEl(`${T} [data-ff-a="go"]`);
+  await page.waitForFunction(() => document.querySelectorAll('#ff-table tbody tr').length >= 3, {timeout: 20000});
+  const floats = await page.$$eval('#ff-table tbody tr', (trs) => trs.map((tr) => parseFloat(tr.children[1].innerText)));
+  check(floats.join(',') === '0.37,0.3,0.16', 'float: od najwyższego floatu na całym rynku (' + floats.join(', ') + ')');
+  // what each copy costs over the cheapest one of its variant (2,30 zł in the order book): 2,99 zł is +0,69 zł, +30%
+  const top = await page.waitForFunction(() => {const t = document.querySelector('#ff-table tbody tr')?.innerText || ''; return /\+\d+%/.test(t) ? t : false;}, {timeout: 20000}).then((h) => h.jsonValue()).catch(() => '');
+  check(/2,30 zł/.test(top) && /0,69 zł/.test(top) && /\+30%/.test(top), 'float: najtańsza taka sama, dopłata i dopłata w % (' + top.replace(/\s+/g, ' ').slice(0, 110) + ')');
+  // a float range keeps only the listings inside it
+  await setInput('#ff-how', 'range');
+  await setInput('#ff-min', '0,15'); await setInput('#ff-max', '0,31');
+  await clickEl(`${T} [data-ff-a="go"]`);
+  await page.waitForFunction(() => /z floatem od/.test(document.querySelector('#ff-info')?.innerText || '') && document.querySelectorAll('#ff-table tbody tr').length === 2, {timeout: 20000});
+  check(true, 'float w zakresie 0,15-0,31: dwie oferty');
+  // patterns: your own line in the settings is one of the lists
+  await page.evaluate(() => localStorage.setItem('gm_patternsUser', JSON.stringify('Tec-9 | Groundwater: 661 = test smoke')));
+  await page.evaluate(() => {const r = document.querySelector('input[name="ff-mode"][value="pattern"]'); r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true}));});
+  await setInput('#ff-skin', 'tec-9 | groundwater');
+  await setInput('#ff-level', 'all');
+  await clickEl(`${T} [data-ff-a="go"]`);
+  await page.waitForFunction(() => /sprawdzone przedziały 1 z 1/.test(document.querySelector('#ff-info')?.innerText || ''), {timeout: 20000});
+  const pat = (await text('#ff-table tbody')).replace(/\s+/g, ' ');
+  check(/661/.test(pat) && /test smoke/.test(pat) && !/\b77\b/.test(pat), 'wzory: tylko oferta ze znanym seedem 661 (' + pat.slice(0, 120) + ')');
+  await page.evaluate(() => localStorage.removeItem('gm_patternsUser'));
 });
 
 await run('Okazje → szybki flip, szukanie do skutku', async () => {

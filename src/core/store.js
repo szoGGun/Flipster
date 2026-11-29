@@ -41,7 +41,7 @@ const SHARED = new Set(['settings', 'sellPlans', 'sellRules', 'buyRules', 'invSe
 const SHARED_MS = 2000;
 // Caches that change all the time and only this tab needs right away (prices, price histories, estimates): written
 // at most every few seconds, and when the page is left
-const LAZY = {prices: 5000, sellHist: 5000, estPrices: 5000, mktFloats: 5000, caseQ: 5000};
+const LAZY = {prices: 5000, sellHist: 5000, estPrices: 5000, mktFloats: 5000, caseQ: 5000, seenListings: 5000};
 const lazyFlush = new Set();
 if (typeof window !== 'undefined') {
   const flushAll = () => {for (const f of [...lazyFlush]) f();};

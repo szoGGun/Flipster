@@ -73,38 +73,65 @@ export function ctx() {
 // market lists offers per item GROUP (a skin's wears, StatTrak and souvenir together): QueryListingsForItem with the
 // group id and the variant's tags (variantTags), 20 a page, each with its float (property 2) and pattern seed (1).
 // A full market name as strItemName finds nothing. The group id comes from the search and never changes: kept.
-const groupIds = store.bucket('groupIds'); // base name -> group id "G…"
+// Checked on real Steam 2026-11-29: sort {field: 1, assetpropertyid: 2, direction: 0 | 1} orders a variant's listings
+// by float, lowest / highest first; propertyFilters {"2": {property_id: 2, float_min, float_max}} and
+// {"1": {property_id: 1, int_min, int_max}} (ints as text) keep a float or seed range, both ends included.
+const groupIds = store.bucket('groupIds'); // base name (lower case) -> group id "G…"
 async function groupOf(hash) {
-  const base = baseName(hash);
-  const known = groupIds.get(base);
+  const base = baseName(hash), key = base.toLowerCase();
+  const known = groupIds.get(key) || groupIds.get(base);
   if (known) return known;
   const d = await marketSearchPage({appid: 730, strQuery: base.replace(/[|★]/g, ' ').replace(/\s+/g, ' ').trim(), count: 10}, 'english');
-  const row = d.results.find((r) => r.group && baseName(r.hash_name) === base);
+  const row = d.results.find((r) => r.group && baseName(r.hash_name).toLowerCase() === key);
   if (!row) throw new Error(L('steam.steamReturnedNoListings'));
-  groupIds.set(base, row.group);
+  groupIds.set(key, row.group);
   return row.group;
 }
+/** a group id the search gave elsewhere (it never changes), so the next lookup needs no request */
+export const noteGroup = (hash, group) => {if (hash && group) groupIds.set(baseName(hash).toLowerCase(), group);};
 export const LISTINGS_PAGE = 20;
+export const FLOAT = 2, SEED = 1; // asset property ids
+/** a float range for marketListings' propertyFilters (both ends included) */
+export const floatFilter = (min = 0, max = 1) => ({[FLOAT]: {property_id: FLOAT, float_min: min, float_max: max}});
+/** a seed range for marketListings' propertyFilters (both ends included) */
+export const seedFilter = (min, max = min) => ({[SEED]: {property_id: SEED, int_min: String(min), int_max: String(max)}});
+/** sort by an asset property, lowest first (desc: highest first) */
+export const propertySort = (id, desc = false) => ({field: 1, direction: desc ? 1 : 0, assetpropertyid: id});
+
+/** one listing of the new market in Flipster's shape: buyer price, float, seed, the item, its photos, yours or not */
+export function parseMarketListing(l) {
+  const pr = l.asset?.asset_properties || [];
+  const fl = pr.find((p) => p.propertyid === FLOAT)?.float_value;
+  const seed = pr.find((p) => p.propertyid === SEED)?.int_value;
+  const d = l.description || {};
+  return {
+    id: String(l.listingid), price: (l.unPrice || 0) + (l.unFee || 0), currency: l.eCurrency,
+    float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null,
+    hash: d.market_hash_name || null, name: d.market_name || d.name || d.market_hash_name || '', icon: d.icon_url || null, color: d.name_color || null,
+    mine: !!l.bMine,
+    // renders of this very copy (pattern, stickers), served by Steam's CDN: no market request
+    images: (l.enhanced_appearances || []).map((x) => x?.url).filter((u) => /^https:\/\/[^/]*steamstatic\.com\//.test(u || '')),
+    inspect: inspectUrl([...(d.market_actions || []), ...(d.actions || [])], {listingid: String(l.listingid), assetid: String(l.asset?.assetid ?? l.asset?.id ?? ''), props: pr}),
+  };
+}
+
 /**
- * One page (20) of a CS2 item's listings: buyer price (wallet currency), float and pattern seed, cheapest first.
- * → { total, listings: [{ id, price, float, seed }] }
+ * One page (20) of a CS2 item's listings, in the wallet currency. hash: a full market name (that variant only), or
+ * with exact: false any name of the group, `tags` picking the variants (quality, wear; {} = all of them).
+ * sort: propertySort(...) or null (cheapest first); propertyFilters: floatFilter / seedFilter; price: { eCurrency, unMin,
+ * unMax } in the wallet currency's cents (Steam's own price filter, the page sends it so). → { total, more, listings }
  */
-export async function marketListings(appid, hash, {start = 0} = {}) {
+export async function marketListings(appid, hash, {start = 0, sort = null, propertyFilters = {}, tags = null, exact = true, price = null} = {}) {
   if (String(appid) !== '730') throw new Error(L('steam.steamReturnedNoListings'));
-  const qp = {appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start};
+  const qp = {appid: 730, strItemName: await groupOf(hash), filters: tags ?? variantTags(hash), accessoryFilters: {}, propertyFilters, ...(sort ? {sort} : {}), ...(price ? {price} : {}), start};
   const d = await listingsForItem(qp);
   if (!d) throw new Error(L('steam.steamReturnedNoListings'));
-  const cur = wallet().currency, out = [];
-  for (const l of d.listings || []) {
-    const buyer = (l.unPrice || 0) + (l.unFee || 0);
-    if (!(buyer > 0) || (l.eCurrency && l.eCurrency !== cur)) continue;
-    if (l.description?.market_hash_name && l.description.market_hash_name !== hash) continue;
-    const pr = l.asset?.asset_properties || [];
-    const fl = pr.find((p) => p.propertyid === 2)?.float_value;
-    const seed = pr.find((p) => p.propertyid === 1)?.int_value;
-    out.push({id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null});
-  }
-  return {total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price)};
+  const cur = wallet().currency;
+  const out = (d.listings || []).map(parseMarketListing)
+    .filter((x) => x.price > 0 && (!x.currency || x.currency === cur) && (!exact || !x.hash || x.hash === hash));
+  // Steam's own order when sorted by a property; cheapest first otherwise (its price order isn't strict)
+  if (!sort) out.sort((x, y) => x.price - y.price);
+  return {total: d.total_count || 0, more: !!d.more, listings: out};
 }
 
 /**
@@ -648,6 +675,21 @@ export function parseInventory(d, steamId) {
 }
 
 /**
+ * "Inspect in game": Steam's own steam:// link from an item's actions (an owned item: `actions`, a market listing:
+ * `market_actions`), its placeholders filled: the owner, the asset, the listing, the asset's properties (CS2's newer
+ * links carry property 6). null when there is no such action or something it needs is missing.
+ */
+export function inspectUrl(actions, {steamId = '', assetid = '', listingid = '', props = []} = {}) {
+  const link = (actions || []).find((x) => /preview/.test(x?.link || ''))?.link;
+  if (!link) return null;
+  const fill = {owner_steamid: steamId, assetid, listingid};
+  let missing = false;
+  const url = link.replace(/%(owner_steamid|assetid|listingid)%/g, (_, k) => fill[k] || ((missing = true), ''))
+    .replace(/%propid:(\d+)%/g, (_, id) => props.find((p) => p.propertyid === +id)?.string_value || ((missing = true), ''));
+  return missing || /%[a-z_:0-9]+%/i.test(url) ? null : url;
+}
+
+/**
  * Normalized item from an asset + its description (+ optional asset_properties).
  * Shared by the inventory and by market listings (which carry the same description fields).
  */
@@ -659,13 +701,7 @@ export function describeItem(a, ds, pr = [], steamId = '') {
   const stickers = [...html.matchAll(/<img[^>]*src="([^"]+)"[^>]*title="(Sticker|Patch|Charm): ([^"]+)"/g)].map((m) => ({img: m[1], kind: m[2], name: m[3]}));
   const wear = (ds.descriptions || []).find((x) => x.name === 'exterior_wear')?.value?.replace('Exterior: ', '');
   const tag = (cat) => (ds.tags || []).find((t) => t.category === cat);
-  let inspect = (ds.actions || []).find((x) => /preview/.test(x.link))?.link;
-  if (inspect) {
-    inspect = inspect
-      .replace('%owner_steamid%', steamId)
-      .replace('%assetid%', a.assetid)
-      .replace(/%propid:(\d+)%/g, (_, id) => pr.find((p) => p.propertyid === +id)?.string_value || '');
-  }
+  const inspect = inspectUrl(ds.actions, {steamId, assetid: a.assetid, props: pr});
   const lock = (ds.owner_descriptions || []).map((x) => x.value).join(' ');
   // CS2 name tag. Classic place: fraudwarnings ["Name Tag: ''my name''"]; since the 2025 asset_properties
   // change it may also come as a string property (e.g. "Custom Name" / "Name Tag"), accept both.

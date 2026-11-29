@@ -29,9 +29,9 @@ export function cachedDb() {
 }
 /** { cases: { [market hash]: { items: [[name, tier]], rare: [name] } }, caps: { [market hash]: { kind, items } }, floats: { [name]: [min, max] }, at } */
 export async function load() {
-  if (mem && mem.v === 3 && Date.now() - mem.at < WEEK) return mem;
+  if (mem && mem.v === 5 && Date.now() - mem.at < WEEK) return mem;
   const saved = store.get(KEY, null);
-  if (saved && saved.v === 3 && Date.now() - saved.at < WEEK) return (mem = saved);
+  if (saved && saved.v === 5 && Date.now() - saved.at < WEEK) return (mem = saved);
   try {
     const [crates, skins] = await Promise.all([getJSON(BASE + 'crates.json'), getJSON(BASE + 'skins.json')]);
     const cases = {};
@@ -55,7 +55,13 @@ export async function load() {
     const floats = {};
     // every skin's float range (cases use theirs; the float checker needs the rest too)
     for (const s of skins) if (s.name && s.min_float != null) floats[s.name] = [s.min_float, s.max_float];
-    mem = {v: 3, at: Date.now(), cases, caps, floats};
+    // one picture per weapon (a skin of it, on Steam's CDN): the weapon list shows its shape as a silhouette
+    const weaponIcons = {};
+    for (const s of skins) {const w = s.weapon?.name; if (w && !weaponIcons[w] && /^https:\/\/[^/]*steamstatic\.com\//.test(s.image || '')) weaponIcons[w] = s.image;}
+    // each skin's weapon and finish ids (the game's def index and paint index), for links to CSFloat's FloatDB
+    const skinIds = {};
+    for (const s of skins) if (s.name && s.weapon?.weapon_id && s.paint_index != null) skinIds[s.name.replace(/^★\s*/, '').toLowerCase()] = [+s.weapon.weapon_id, +s.paint_index];
+    mem = {v: 5, at: Date.now(), cases, caps, floats, weaponIcons, skinIds};
     store.set(KEY, mem);
     return mem;
   } catch (e) {

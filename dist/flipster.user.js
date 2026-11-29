@@ -50,7 +50,7 @@
   }
   var SHARED = /* @__PURE__ */ new Set(["settings", "sellPlans", "sellRules", "buyRules", "invSellWatch", "watchlist", "flipHidden"]);
   var SHARED_MS = 2e3;
-  var LAZY = { prices: 5e3, sellHist: 5e3, estPrices: 5e3, mktFloats: 5e3, caseQ: 5e3 };
+  var LAZY = { prices: 5e3, sellHist: 5e3, estPrices: 5e3, mktFloats: 5e3, caseQ: 5e3, seenListings: 5e3 };
   var lazyFlush = /* @__PURE__ */ new Set();
   if (typeof window !== "undefined") {
     const flushAll = () => {
@@ -243,6 +243,9 @@
       networkError: "Network error"
     },
     ui: {
+      photos: "Photos of this copy",
+      photosTip: "Steam rendered these photos for this very listing, they show its pattern and stickers. A click opens a photo in full size.",
+      inspectInGame: "Inspect in game",
       analyzeItem: "Item analysis: prices, flip and hold verdicts, up to what price to buy",
       automations: "Automations",
       dragUpToMakeThe: "Drag up to make the log bigger (the window above gets smaller) \xB7 double-click to switch between big and small",
@@ -381,10 +384,9 @@
       atBidsTip: "The average drop value when sold right away to the best buy order instead of listed. A variant nobody bids on counts as 0 here, it can't be sold right away.",
       atBids: "right away {v}",
       rateLimitedStop: "Steam is limiting requests, the next cases are not computed. The computed ones stay, do the rest later.",
-      allFresh: "Every case on screen has a fresh result.",
       computeAllOk: "Compute",
-      computeAllAsk: "{n} cases to compute. Each takes from dozens to a few hundred requests to Steam, so all of them can take up to an hour. Meanwhile refreshing your listings and valuing the inventory wait in the same queue. Stop ends it, the computed cases stay.",
-      computeAllTip: "Computes every case on screen without a fresh result, one after another. One case takes from dozens to a few hundred prices, all of them can take up to an hour. Stop ends it, the computed ones stay.",
+      computeAllAsk: "I'll compute {n} cases again, each from prices fetched now, none remembered from before. Each takes from dozens to a few hundred requests to Steam, so all of them can take up to an hour. Meanwhile refreshing your listings and valuing the inventory wait in the same queue. Stop ends it, the computed cases stay.",
+      computeAllTip: "Computes every case on screen again from prices fetched now. One case takes from dozens to a few hundred prices, all of them can take up to an hour. Stop ends it, the computed ones stay.",
       computeAll: "Compute all",
       milSpecBlue: "Mil-Spec (blue)",
       restrictedPurple: "Restricted (purple)",
@@ -471,6 +473,7 @@
       computingCase: "Cases: computing {name} (key {price}, {src})\u2026"
     },
     flip: {
+      floatFinder: "Float and patterns",
       everything: "Everything",
       cases: "Cases",
       capsulesAndPackages: "Capsules and packages",
@@ -1063,13 +1066,10 @@
       marketFloatsSteamIsLimiting: "Market floats: Steam is limiting requests, I'll finish later.",
       rankingExceptionallyLowFloatAt: "Ranking: exceptionally low float, at most 1 in 1000 copies in this wear have a lower one",
       rankingExceptionallyHighFloatAt: "Ranking: exceptionally high float, at most 1 in 1000 copies in this wear have a higher one (the worst possible, sometimes valued, e.g. \u201Cmax float\u201D)",
-      marketTheLowestFloatAmong: "Market: the lowest float among {n} checked listings of this item (their lowest is {min})",
-      marketTheHighestFloatAmong: "Market: the highest float among {n} checked listings of this item (their highest is {max})",
       floatOnlyOfAllCopies: "Float {float}: only {lower} of all copies in {wear} have a lower one (this skin's range in this wear is {lo}-{hi}). Click to compare with the listings on the market.",
       clickToCompareTheFloat: "Click to compare the float with the listings on the market.",
       listingsWithAKnownPattern: "Listings with a known pattern",
       amongChecked: "({hits} among {all} checked)",
-      pattern: "Pattern",
       price2: "Price",
       nearlyAtThePriceOf: "Nearly at the price of the cheapest listing, the seller may not know what they have",
       cheap: "cheap",
@@ -1088,16 +1088,8 @@
       inForThisSkinOnly: 'In {wear} (for this skin {lo}-{hi}) only <b>{lower}</b> of all copies have a lower float, so yours beats <b>{lower2}</b>.<br><span class="sub">Valve rolls the wear first, then the float evenly within its range, so this is an exact share, no outside databases needed. The lowest possible in this wear: {best}.</span>',
       iDontKnowTheFloat: "I don't know the float range of this skin, I only show the comparison with the market.",
       downloadingListingsFromTheMarket: "downloading listings from the market\u2026",
-      steamGaveNoFloatsFor: "Steam gave no floats for the listings of this item ({all} listings checked), so comparing with the market isn't possible without outside services.",
-      onTheMarketListingsI: "On the market: {total} listings, I checked the {all} cheapest ({withF} with a float).",
-      aLowerFloatThanYours: "<b>{lower}</b> of them have a lower float than yours",
-      theLowestFor: ", the lowest {float} for <b>{price}</b>",
-      youHaveTheLowestFloat: "you have the lowest float among the checked listings",
-      cheapestListing: "Cheapest listing",
       lowerThanYours: "lower than yours",
       higherThanYours: "higher than yours",
-      aboveTheCheapest: "above the cheapest",
-      listingsWithAFloatSimilar: "Listings with a float similar to yours. If they're clearly pricier than the cheapest, that's how much buyers are willing to pay extra for such a float (as long as someone buys them). Only the listings I checked count (the {all} cheapest).",
       cheapestListingTo: "\u{1F4CC} {name}: cheapest listing {low} to {low2} ({low3}{low4}%)",
       buyersNowPaySellingRight: "\u{1F4CC} {name}: buyers already pay {price}, selling right away pays off",
       steamIsLimitingRequestsIll: "\u{1F4CC} Steam is limiting requests, I'll check the marked ones in the next round.",
@@ -1777,6 +1769,122 @@
       range: "{from}-{to} of {total}",
       scraped: "scraped {p}",
       scrapedTip: "A scraped sticker is worth a fraction of a new one, and Steam doesn\u2019t say how much. Not counted in the value."
+    },
+    floatcheck: {
+      lowestOnMarket: "Market: the lowest float among all listings of this item, nobody has a lower one",
+      highestOnMarket: "Market: the highest float among all listings of this item, nobody has a higher one",
+      noListings: "Nobody lists this item on the market right now.",
+      onMarket: "{total} listings of this item on the market, the cheapest for {cheapest}.",
+      lowerCount: "{lower} of them have a lower float than yours ({share}), counted among all listings.",
+      youHaveTheLowest: "Your float is lower than in every one of the {total} listings.",
+      lowestFloats: "The lowest floats on the market",
+      highestFloats: "The highest floats on the market",
+      ofAll: "among all {total} listings",
+      closest: "The floats closest to yours",
+      closestSub: "listings with a float from {lo} to {hi}",
+      howRead: "The floats and counts come from the Steam market search, which sorts and filters all listings of this item, not only the cheapest ones. The price of a listing shows how much more than the cheapest the seller asks, what such a float costs (if anyone buys it)."
+    },
+    listingbits: {
+      floatDbTip: "Opens CSFloat's FloatDB: every copy of this skin in this wear and quality CSFloat ever saw (inventories too), sorted by float. It shows how many known copies have a better or worse float.",
+      seenFor: "seen for {span}",
+      seenTip: "Flipster first saw this listing on {when}. Steam doesn't tell when a listing was made, so this is a lower bound: it has been up at least this long.",
+      yours: "yours",
+      yoursTip: "This is your listing."
+    },
+    floatfinder: {
+      fWeapon: "Show weapon",
+      fAll: "All",
+      fName: "Name has",
+      fNamePlaceholder: "e.g. Printstream",
+      fGold: "Gold and \u{1F48E} (under 1%)",
+      fDiamond: "Diamond only",
+      fExtra: "Max extra",
+      fPct: "Max extra %",
+      fExtraTip: "Hides listings dearer than the cheapest copy of the variant by more than this. The extra is known once Flipster fetched the cheapest price (it does for the page shown), until then the row stays.",
+      fShown: "After the filters: {kept} of {all}.",
+      fNone: "No listing found matches the filters.",
+      of: "of",
+      allGuns: "All guns, no knives or gloves",
+      perSkinWear: "For each skin",
+      oneWear: "One wear",
+      worstWear: "The worst it has",
+      bestWear: "The best it has",
+      allWeapons: "All weapons",
+      allOfGroup: "All: {group}",
+      bigScan: "A big scan",
+      bigScanAsk: "{n} skins match the filters. That is about {reqs} requests to Steam, roughly {mins} min of asking from your IP. Meanwhile the Market refresh waits in the queue. Stop ends it any time, the listings found stay. Scan?",
+      rarity: "Float rarity",
+      rarityTip: "What share of all existing copies of this skin in this wear has a better (searching low) or a worse (searching high) float. From the skin's float range in the game files: Valve draws the float evenly inside it. Gold under 1%, \u{1F48E} diamond under 0.01% (one copy in 10 000).",
+      worseHave: "worse: {share}",
+      betterHave: "better: {share}",
+      rarityCellTip: "{wear}: this skin's float lies in {lo}-{hi}, the most extreme possible is {edge}. Only {share} of all copies have a more extreme float.",
+      weaponEmpty: { one: "{count} skin has no listing matching the filters (wear, quality, price).", other: "{count} skins have no listing matching the filters (wear, quality, price)." },
+      weaponFailed: { one: "Steam didn't answer for {count} skin in {tries} tries: {names}.", other: "Steam didn't answer for {count} skins in {tries} tries: {names}." },
+      floatRange: "Float",
+      from: "from",
+      to: "to",
+      priceTip: "Only listings in this price range (what the buyer pays). An empty field means no limit.",
+      perSkinTip: "How many of the lowest or highest floats to take from each skin of this weapon. Up to 20 is one request a skin, every 20 more is one request more.",
+      perSkin: "From each skin",
+      weapon: "Weapon",
+      anyWeapon: "Any (by the skin's name)",
+      group_pistols: "Pistols",
+      group_smgs: "SMGs",
+      group_rifles: "Rifles",
+      group_snipers: "Sniper rifles",
+      group_shotguns: "Shotguns",
+      group_mgs: "Machine guns",
+      group_knives: "Knives",
+      group_gloves: "Gloves",
+      allOfWeapon: "All skins: {weapon}",
+      findingSkins: "Looking for the skins of {weapon}\u2026",
+      weaponInfo: "{weapon}, all skins: checked {done} of {n}, {per} from each, {shown} listings together {what}.",
+      plain: "Cheapest same",
+      plainTip: "The cheapest listing of the same variant (same wear and quality), whatever its float. What an ordinary copy costs.",
+      extra: "Extra",
+      extraPct: "Extra %",
+      extraTip: "How much more this listing costs than the cheapest copy of the same variant, what the seller asks for this float. Green up to 5%, red from 50%.",
+      cheapestItself: "cheapest",
+      whichOne: "\u201C{q}\u201D matches {n} skins. Which one?",
+      modeFloat: "Float",
+      modePattern: "Patterns",
+      skin: "Skin",
+      skinPlaceholder: "e.g. AK-47 Redline, or with a weapon picked just Redline",
+      wear: "Wear",
+      anyWear: "Any",
+      quality: "Quality",
+      anyQuality: "Any",
+      normal: "Normal",
+      how: "Find",
+      lowest: "The lowest float",
+      highest: "The highest float",
+      range: "A float range",
+      level: "Patterns",
+      levelTip: "Which patterns of the list to check. The best ones are the gold ones and your own. The more patterns, the more requests to Steam.",
+      levelTop: "The best and mine",
+      levelHigh: "The best, rare and mine",
+      levelAll: "All of the list",
+      search: "Search",
+      more: "Show more",
+      howDoesItWork: "How does it work?",
+      howItWorks: "Steam itself sorts and filters all listings of a skin by float and by seed, so the results cover the whole market, not only the cheapest listings. In Float mode you get the listings from the lowest or the highest float, or only those with a float in a range, 20 a request. In Patterns mode Flipster takes the seeds of the known patterns of the chosen skin (the built-in list, the community catalog and your own lines from the settings) and asks Steam for each range of seeds. Only listings with a known pattern are shown, the best on top. \u{1F4F7} shows photos of that very copy, \u{1F441} opens it in the game.",
+      typeASkin: "Type a skin's name.",
+      finding: "Looking for \u201C{q}\u201D on the market\u2026",
+      notFound: "No skin \u201C{q}\u201D found on the market.",
+      badRange: "The float range is reversed, \u201Cfrom\u201D must be smaller than \u201Cto\u201D.",
+      noPatternSkins: "No pattern list. The community list downloads in the background, try again in a moment.",
+      noSeedsAtLevel: "This skin has no patterns at the chosen level, pick a wider one.",
+      manyRanges: "The chosen patterns are {seeds} seeds in {n} ranges, at least {n} requests to Steam. Search?",
+      lowestFirst: "from the lowest float",
+      highestFirst: "from the highest float",
+      inRange: "with a float from {min} to {max}",
+      floatInfo: "{hash}: {total} listings on the market {what}, showing {shown}.",
+      patternInfo: "{skin}: {seeds} known seeds, ranges checked {done} of {ranges}, listings with a known pattern {found}.",
+      none: "Nothing found.",
+      item: "Item",
+      price: "Price",
+      rateLimited: "Float and patterns: Steam is limiting requests, try again in a few minutes.",
+      error: "Float and patterns: {e}"
     }
   };
 
@@ -1849,6 +1957,9 @@
       networkError: "B\u0142\u0105d sieci"
     },
     ui: {
+      photos: "Zdj\u0119cia tego egzemplarza",
+      photosTip: "Zdj\u0119cia zrobi\u0142 Steam dla tej konkretnej oferty, wida\u0107 na nich wz\xF3r i naklejki. Klikni\u0119cie otwiera zdj\u0119cie w pe\u0142nym rozmiarze.",
+      inspectInGame: "Zbadaj w grze",
       analyzeItem: "Analiza przedmiotu: ceny, werdykt flip i trzymanie, do jakiej ceny kupowa\u0107",
       automations: "Automaty",
       dragUpToMakeThe: "Przeci\u0105gnij w g\xF3r\u0119, \u017Ceby powi\u0119kszy\u0107 log (kosztem okna powy\u017Cej) \xB7 dwuklik: du\u017Cy / ma\u0142y",
@@ -1986,10 +2097,9 @@
       atBidsTip: "\u015Arednia warto\u015B\u0107 dropu przy sprzeda\u017Cy od razu do najwy\u017Cszego zlecenia kupna, zamiast wystawiania. Wariant, na kt\xF3ry nikt nie sk\u0142ada zlecenia, liczy si\u0119 tu jako 0, bo od r\u0119ki go nie sprzedasz.",
       atBids: "od r\u0119ki {v}",
       rateLimitedStop: "Steam ogranicza zapytania, przerywam liczenie kolejnych skrzy\u0144. Policzone zostaj\u0105, reszt\u0119 policz p\xF3\u017Aniej.",
-      allFresh: "Wszystkie widoczne skrzynie maj\u0105 \u015Bwie\u017Cy wynik.",
       computeAllOk: "Policz",
-      computeAllAsk: "Do policzenia jest {n} skrzy\u0144. Ka\u017Cda to od kilkudziesi\u0119ciu do kilkuset zapyta\u0144 do Steama, wi\u0119c ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. W tym czasie od\u015Bwie\u017Canie ofert i wycena ekwipunku czekaj\u0105 w tej samej kolejce. Mo\u017Cesz przerwa\u0107 przyciskiem Stop, policzone skrzynie zostan\u0105.",
-      computeAllTip: "Liczy po kolei ka\u017Cd\u0105 widoczn\u0105 skrzyni\u0119, kt\xF3ra nie ma \u015Bwie\u017Cego wyniku. Jedna skrzynia to od kilkudziesi\u0119ciu do kilkuset cen, ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. Stop przerywa, policzone zostaj\u0105.",
+      computeAllAsk: "Przelicz\u0119 od nowa {n} skrzy\u0144, ka\u017Cd\u0105 po \u015Bwie\u017Cych cenach, bez cen zapami\u0119tanych wcze\u015Bniej. Ka\u017Cda to od kilkudziesi\u0119ciu do kilkuset zapyta\u0144 do Steama, wi\u0119c ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. W tym czasie od\u015Bwie\u017Canie ofert i wycena ekwipunku czekaj\u0105 w tej samej kolejce. Mo\u017Cesz przerwa\u0107 przyciskiem Stop, policzone skrzynie zostan\u0105.",
+      computeAllTip: "Przelicza od nowa ka\u017Cd\u0105 widoczn\u0105 skrzyni\u0119 po \u015Bwie\u017Cych cenach. Jedna skrzynia to od kilkudziesi\u0119ciu do kilkuset cen, ca\u0142o\u015B\u0107 mo\u017Ce potrwa\u0107 nawet godzin\u0119. Stop przerywa, policzone zostaj\u0105.",
       computeAll: "Policz wszystkie",
       milSpecBlue: "Mil-Spec (niebieskie)",
       restrictedPurple: "Restricted (fioletowe)",
@@ -2070,6 +2180,7 @@
       computingCase: "Skrzynie: licz\u0119 {name} (klucz {price}, {src})\u2026"
     },
     flip: {
+      floatFinder: "Float i wzory",
       everything: "Wszystko",
       cases: "Skrzynie",
       capsulesAndPackages: "Kapsu\u0142y i paczki",
@@ -2662,13 +2773,10 @@
       marketFloatsSteamIsLimiting: "Floaty z rynku: Steam ogranicza zapytania, doko\u0144cz\u0119 p\xF3\u017Aniej.",
       rankingExceptionallyLowFloatAt: "Ranking: wyj\u0105tkowo niski float, ni\u017Cszy ma najwy\u017Cej 1 na 1000 egzemplarzy w tym stanie",
       rankingExceptionallyHighFloatAt: "Ranking: wyj\u0105tkowo wysoki float, wy\u017Cszy ma najwy\u017Cej 1 na 1000 egzemplarzy w tym stanie (najgorszy mo\u017Cliwy; bywa ceniony, np. \u201Emax float\u201D)",
-      marketTheLowestFloatAmong: "Rynek: najni\u017Cszy float w\u015Br\xF3d {n} sprawdzonych ofert tego przedmiotu (najni\u017Cszy z nich: {min})",
-      marketTheHighestFloatAmong: "Rynek: najwy\u017Cszy float w\u015Br\xF3d {n} sprawdzonych ofert tego przedmiotu (najwy\u017Cszy z nich: {max})",
       floatOnlyOfAllCopies: "Float {float}: ni\u017Cszy ma tylko {lower} wszystkich egzemplarzy w stanie {wear} (zakres tego skina w tym stanie: {lo}-{hi}). Kliknij, \u017Ceby por\xF3wna\u0107 z ofertami na rynku.",
       clickToCompareTheFloat: "Kliknij, \u017Ceby por\xF3wna\u0107 float z ofertami na rynku.",
       listingsWithAKnownPattern: "Oferty ze znanym wzorem",
       amongChecked: "({hits} w\u015Br\xF3d {all} sprawdzonych)",
-      pattern: "Wz\xF3r",
       price2: "Cena",
       nearlyAtThePriceOf: "Prawie w cenie najta\u0144szej oferty: sprzedaj\u0105cy mo\u017Ce nie wiedzie\u0107, co ma",
       cheap: "tanio",
@@ -2687,16 +2795,8 @@
       inForThisSkinOnly: 'W stanie {wear} (dla tego skina {lo}-{hi}) ni\u017Cszy float ma tylko <b>{lower}</b> wszystkich egzemplarzy, lepszy jest od <b>{lower2}</b>.<br><span class="sub">Valve losuje najpierw stan, potem float r\xF3wnomiernie w jego zakresie, wi\u0119c to dok\u0142adny odsetek, bez zewn\u0119trznych baz. Najni\u017Cszy mo\u017Cliwy w tym stanie: {best}.</span>',
       iDontKnowTheFloat: "Nie znam zakresu floatu tego skina, pokazuj\u0119 tylko por\xF3wnanie z rynkiem.",
       downloadingListingsFromTheMarket: "pobieram oferty z rynku\u2026",
-      steamGaveNoFloatsFor: "Steam nie poda\u0142 float\xF3w ofert tego przedmiotu ({all} ofert sprawdzonych), por\xF3wnanie z rynkiem niemo\u017Cliwe bez zewn\u0119trznych serwis\xF3w.",
-      onTheMarketListingsI: "Na rynku: {total} ofert, sprawdzi\u0142em {all} najta\u0144szych ({withF} z floatem).",
-      aLowerFloatThanYours: "Ni\u017Cszy float od Twojego ma <b>{lower}</b> z nich",
-      theLowestFor: ", najni\u017Cszy {float} za <b>{price}</b>",
-      youHaveTheLowestFloat: "masz najni\u017Cszy float w\u015Br\xF3d sprawdzonych ofert",
-      cheapestListing: "Najta\u0144sza oferta",
       lowerThanYours: "ni\u017Cszy od Twojego",
       higherThanYours: "wy\u017Cszy od Twojego",
-      aboveTheCheapest: "ponad najta\u0144sz\u0105",
-      listingsWithAFloatSimilar: "Oferty z floatem podobnym do Twojego, je\u015Bli wyra\u017Anie dro\u017Cej ni\u017C najta\u0144sza, to tyle kupuj\u0105cy chc\u0105 dop\u0142aca\u0107 za taki float (o ile kto\u015B je kupuje). Licz\u0105 si\u0119 tylko oferty, kt\xF3re sprawdzi\u0142em (najta\u0144sze {all}).",
       cheapestListingTo: "\u{1F4CC} {name}: najta\u0144sza oferta {low} \u2192 {low2} ({low3}{low4}%)",
       buyersNowPaySellingRight: "\u{1F4CC} {name}: kupuj\u0105cy p\u0142ac\u0105 ju\u017C {price}, sprzeda\u017C od razu si\u0119 op\u0142aca",
       steamIsLimitingRequestsIll: "\u{1F4CC} Steam ogranicza zapytania, oznaczone sprawdz\u0119 przy nast\u0119pnej rundzie.",
@@ -3378,6 +3478,122 @@
       range: "{from}-{to} z {total}",
       scraped: "zdrapana {p}",
       scrapedTip: "Zdrapana naklejka jest warta u\u0142amek nowej, a ile, tego Steam nie m\xF3wi. Nie wliczam jej do warto\u015Bci."
+    },
+    floatcheck: {
+      lowestOnMarket: "Rynek: najni\u017Cszy float w\u015Br\xF3d wszystkich wystawionych ofert tego przedmiotu, nikt nie ma ni\u017Cszego",
+      highestOnMarket: "Rynek: najwy\u017Cszy float w\u015Br\xF3d wszystkich wystawionych ofert tego przedmiotu, nikt nie ma wy\u017Cszego",
+      noListings: "Nikt teraz nie wystawia tego przedmiotu na rynku.",
+      onMarket: "Na rynku jest {total} ofert tego przedmiotu, najta\u0144sza za {cheapest}.",
+      lowerCount: "Ni\u017Cszy float ni\u017C Tw\xF3j ma {lower} z nich ({share}), policzone w\u015Br\xF3d wszystkich ofert.",
+      youHaveTheLowest: "Tw\xF3j float jest ni\u017Cszy ni\u017C w ka\u017Cdej z {total} wystawionych ofert.",
+      lowestFloats: "Najni\u017Csze floaty na rynku",
+      highestFloats: "Najwy\u017Csze floaty na rynku",
+      ofAll: "spo\u015Br\xF3d wszystkich {total} ofert",
+      closest: "Floaty najbli\u017Csze Twojemu",
+      closestSub: "oferty z floatem od {lo} do {hi}",
+      howRead: "Floaty i liczby pochodz\u0105 z wyszukiwarki rynku Steama, kt\xF3ra sortuje i filtruje wszystkie oferty tego przedmiotu, nie tylko najta\u0144sze. Cena przy ofercie pokazuje, ile sprzedaj\u0105cy chce wi\u0119cej ni\u017C najta\u0144sza oferta, czyli ile kosztuje taki float (o ile kto\u015B to kupuje)."
+    },
+    listingbits: {
+      floatDbTip: "Otwiera FloatDB od CSFloat: wszystkie sztuki tego skina w tym zu\u017Cyciu i jako\u015Bci, jakie CSFloat kiedykolwiek widzia\u0142 (tak\u017Ce te w ekwipunkach), posortowane po floacie. Wida\u0107 tam, ile znanych sztuk ma lepszy albo gorszy float.",
+      seenFor: "widz\u0119 od {span}",
+      seenTip: "Flipster pierwszy raz zobaczy\u0142 t\u0119 ofert\u0119 {when}. Steam nie podaje, kiedy oferta zosta\u0142a wystawiona, wi\u0119c to dolna granica: wisi co najmniej tyle.",
+      yours: "Twoja",
+      yoursTip: "To Twoja oferta."
+    },
+    floatfinder: {
+      fWeapon: "Poka\u017C bro\u0144",
+      fAll: "Wszystkie",
+      fName: "Nazwa zawiera",
+      fNamePlaceholder: "np. Printstream",
+      fGold: "Z\u0142ote i \u{1F48E} (poni\u017Cej 1%)",
+      fDiamond: "Tylko diamentowe",
+      fExtra: "Maks. dop\u0142ata",
+      fPct: "Maks. dop\u0142ata %",
+      fExtraTip: "Ukrywa oferty dro\u017Csze od najta\u0144szej sztuki tego wariantu o wi\u0119cej ni\u017C tyle. Dop\u0142ata jest znana, gdy Flipster doci\u0105gnie najta\u0144sz\u0105 cen\u0119 (robi to dla ogl\u0105danej strony), do tego czasu wiersz zostaje.",
+      fShown: "Po filtrach: {kept} z {all}.",
+      fNone: "\u017Badna znaleziona oferta nie spe\u0142nia filtr\xF3w.",
+      of: "z",
+      allGuns: "Wszystkie bronie bez no\u017Cy i r\u0119kawic",
+      perSkinWear: "Dla ka\u017Cdego skina",
+      oneWear: "Konkretne zu\u017Cycie",
+      worstWear: "Najgorsze mo\u017Cliwe",
+      bestWear: "Najlepsze mo\u017Cliwe",
+      allWeapons: "Wszystkie bronie",
+      allOfGroup: "Wszystkie: {group}",
+      bigScan: "Du\u017Cy skan",
+      bigScanAsk: "Znalaz\u0142em {n} skin\xF3w spe\u0142niaj\u0105cych filtry. To oko\u0142o {reqs} zapyta\u0144 do Steama, czyli mniej wi\u0119cej {mins} min ci\u0105g\u0142ego odpytywania z Twojego IP. W tym czasie od\u015Bwie\u017Canie Rynku czeka w kolejce. Stop przerywa w ka\u017Cdej chwili, a znalezione oferty zostaj\u0105. Skanowa\u0107?",
+      rarity: "Rzadko\u015B\u0107 floatu",
+      rarityTip: "Jaki odsetek wszystkich istniej\u0105cych sztuk tego skina w tym zu\u017Cyciu ma lepszy (przy najni\u017Cszym) albo gorszy (przy najwy\u017Cszym) float. Liczone z zakresu floatu skina z plik\xF3w gry: Valve losuje float r\xF3wnomiernie w tym zakresie. Na z\u0142oto poni\u017Cej 1%, \u{1F48E} diamentowo poni\u017Cej 0,01% (1 sztuka na 10 000).",
+      worseHave: "gorszy ma {share}",
+      betterHave: "lepszy ma {share}",
+      rarityCellTip: "{wear}: float tego skina mie\u015Bci si\u0119 w zakresie {lo}-{hi}, a skrajny mo\u017Cliwy to {edge}. Bardziej skrajny float ma tylko {share} wszystkich sztuk.",
+      weaponEmpty: { one: "{count} skin nie ma \u017Cadnej oferty spe\u0142niaj\u0105cej filtry (zu\u017Cycie, jako\u015B\u0107, cena).", few: "{count} skiny nie maj\u0105 \u017Cadnej oferty spe\u0142niaj\u0105cej filtry (zu\u017Cycie, jako\u015B\u0107, cena).", many: "{count} skin\xF3w nie ma \u017Cadnej oferty spe\u0142niaj\u0105cej filtry (zu\u017Cycie, jako\u015B\u0107, cena).", other: "{count} skinu nie ma \u017Cadnej oferty spe\u0142niaj\u0105cej filtry (zu\u017Cycie, jako\u015B\u0107, cena)." },
+      weaponFailed: { one: "Steam nie odpowiedzia\u0142 dla {count} skina mimo {tries} pr\xF3b: {names}.", few: "Steam nie odpowiedzia\u0142 dla {count} skin\xF3w mimo {tries} pr\xF3b: {names}.", many: "Steam nie odpowiedzia\u0142 dla {count} skin\xF3w mimo {tries} pr\xF3b: {names}.", other: "Steam nie odpowiedzia\u0142 dla {count} skin\xF3w mimo {tries} pr\xF3b: {names}." },
+      floatRange: "Float",
+      from: "od",
+      to: "do",
+      priceTip: "Tylko oferty w tym przedziale ceny (tyle p\u0142aci kupuj\u0105cy). Puste pole oznacza brak ograniczenia.",
+      perSkinTip: "Ile najni\u017Cszych albo najwy\u017Cszych float\xF3w wzi\u0105\u0107 z ka\u017Cdego skina tej broni. Do 20 to jedno zapytanie na skin, ka\u017Cde kolejne 20 to jedno zapytanie wi\u0119cej.",
+      perSkin: "Z ka\u017Cdego skina",
+      weapon: "Bro\u0144",
+      anyWeapon: "Dowolna (po nazwie skina)",
+      group_pistols: "Pistolety",
+      group_smgs: "PM",
+      group_rifles: "Karabiny",
+      group_snipers: "Karabiny snajperskie",
+      group_shotguns: "Strzelby",
+      group_mgs: "Karabiny maszynowe",
+      group_knives: "No\u017Ce",
+      group_gloves: "R\u0119kawice",
+      allOfWeapon: "Wszystkie skiny: {weapon}",
+      findingSkins: "Szukam skin\xF3w broni {weapon}\u2026",
+      weaponInfo: "{weapon}, wszystkie skiny: sprawdzone {done} z {n}, po {per} z ka\u017Cdego, razem {shown} ofert {what}.",
+      plain: "Najta\u0144szy taki sam",
+      plainTip: "Najta\u0144sza oferta tego samego wariantu (to samo zu\u017Cycie i jako\u015B\u0107), bez wzgl\u0119du na float. Tyle kosztuje zwyk\u0142a sztuka.",
+      extra: "Dop\u0142ata",
+      extraPct: "Dop\u0142ata %",
+      extraTip: "Ile ta oferta kosztuje wi\u0119cej ni\u017C najta\u0144sza sztuka tego samego wariantu, czyli ile sprzedaj\u0105cy chce za ten float. Na zielono do 5%, na czerwono od 50%.",
+      cheapestItself: "najta\u0144sza",
+      whichOne: "\u201E{q}\u201D pasuje do {n} skin\xF3w. Kt\xF3ry z nich?",
+      modeFloat: "Float",
+      modePattern: "Wzory",
+      skin: "Skin",
+      skinPlaceholder: "np. AK-47 Redline, albo przy wybranej broni samo Redline",
+      wear: "Zu\u017Cycie",
+      anyWear: "Dowolne",
+      quality: "Jako\u015B\u0107",
+      anyQuality: "Dowolna",
+      normal: "Zwyk\u0142y",
+      how: "Szukaj",
+      lowest: "Najni\u017Cszy float",
+      highest: "Najwy\u017Cszy float",
+      range: "Float w zakresie",
+      level: "Wzory",
+      levelTip: "Kt\xF3re wzory z listy sprawdzi\u0107. Najlepsze to te oznaczone na z\u0142oto i Twoje w\u0142asne. Im wi\u0119cej wzor\xF3w, tym wi\u0119cej zapyta\u0144 do Steama.",
+      levelTop: "Najlepsze i moje",
+      levelHigh: "Najlepsze, rzadkie i moje",
+      levelAll: "Wszystkie z listy",
+      search: "Szukaj",
+      more: "Poka\u017C kolejne",
+      howDoesItWork: "Jak to dzia\u0142a?",
+      howItWorks: "Steam sam sortuje i filtruje wszystkie oferty skina po floacie i po seedzie, wi\u0119c wyniki obejmuj\u0105 ca\u0142y rynek, a nie tylko najta\u0144sze oferty. W trybie Float dostajesz oferty od najni\u017Cszego albo najwy\u017Cszego floatu, albo tylko te z floatem w podanym zakresie, po 20 na zapytanie. W trybie Wzory Flipster bierze seedy znanych wzor\xF3w wybranego skina (lista wbudowana, baza spo\u0142eczno\u015Bci i Twoje wpisy z ustawie\u0144) i pyta Steama o ka\u017Cdy przedzia\u0142 seed\xF3w osobno. Pokazuje tylko oferty ze znanym wzorem, najlepsze na g\xF3rze. \u{1F4F7} pokazuje zdj\u0119cia tego konkretnego egzemplarza, \u{1F441} otwiera go w grze.",
+      typeASkin: "Wpisz nazw\u0119 skina.",
+      finding: "Szukam \u201E{q}\u201D na rynku\u2026",
+      notFound: "Nie znalaz\u0142em na rynku skina \u201E{q}\u201D.",
+      badRange: "Zakres floatu jest odwr\xF3cony, \u201Eod\u201D musi by\u0107 mniejsze ni\u017C \u201Edo\u201D.",
+      noPatternSkins: "Brak listy wzor\xF3w. Lista spo\u0142eczno\u015Bci pobiera si\u0119 w tle, spr\xF3buj za chwil\u0119.",
+      noSeedsAtLevel: "Ten skin nie ma wzor\xF3w na wybranym poziomie, wybierz szerszy.",
+      manyRanges: "Wybrane wzory to {seeds} seed\xF3w w {n} przedzia\u0142ach, czyli co najmniej {n} zapyta\u0144 do Steama. Szuka\u0107?",
+      lowestFirst: "od najni\u017Cszego floatu",
+      highestFirst: "od najwy\u017Cszego floatu",
+      inRange: "z floatem od {min} do {max}",
+      floatInfo: "{hash}: {total} ofert na rynku {what}, pokazuj\u0119 {shown}.",
+      patternInfo: "{skin}: {seeds} znanych seed\xF3w, sprawdzone przedzia\u0142y {done} z {ranges}, ofert ze znanym wzorem {found}.",
+      none: "Nic nie znalaz\u0142em.",
+      item: "Przedmiot",
+      price: "Cena",
+      rateLimited: "Float i wzory: Steam ogranicza zapytania, spr\xF3buj za kilka minut.",
+      error: "Float i wzory: {e}"
     }
   };
 
@@ -3474,6 +3690,7 @@
   }
   var toInput = (c) => c == null || isNaN(c) ? "" : (c / 100).toFixed(2).replace(".", ",");
   var pct = (x, digits = 1) => x == null || !isFinite(x) ? "-" : (x * 100).toFixed(digits).replace(".", ",") + "%";
+  var fullFloat = (f) => f == null ? "-" : f.toFixed(14);
   var fmtWhen = (t, none = L("util.onceUnlocked")) => t ? new Date(t).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : none;
   var shareTxt = (x) => x < 1e-3 ? "<0,1%" : x < 0.01 ? `${(x * 100).toFixed(1).replace(".", ",")}%` : `${Math.round(x * 100)}%`;
   var daysTxt = (n) => n === 1 ? L("util.1Day") : L("util.days", { n });
@@ -3740,7 +3957,7 @@
     };
   }
   function inventoryMoves(events) {
-    const out = [], seen = /* @__PURE__ */ new Map();
+    const out = [], seen2 = /* @__PURE__ */ new Map();
     const count = (list2) => {
       const m = /* @__PURE__ */ new Map();
       for (const i of list2 || []) if (i.hash) m.set(i.hash, (m.get(i.hash) || 0) + (i.amount || 1));
@@ -3761,8 +3978,8 @@
           let qty = n;
           if (e.kind === "wymiana") {
             const k = `${op}|${Math.round(e.t / 12e4)}|${hash}`;
-            qty = Math.max(0, n - (seen.get(k) || 0));
-            seen.set(k, Math.max(n, seen.get(k) || 0));
+            qty = Math.max(0, n - (seen2.get(k) || 0));
+            seen2.set(k, Math.max(n, seen2.get(k) || 0));
           }
           if (qty) out.push({ t: e.t, op, hash, qty });
         }
@@ -3770,7 +3987,7 @@
     }
     return out;
   }
-  function tradeYearFixes(rows4, purchases) {
+  function tradeYearFixes(rows5, purchases) {
     const parts = (t) => {
       const d = new Date(t);
       return { md: `${d.getMonth()}-${d.getDate()}`, y: d.getFullYear() };
@@ -3783,7 +4000,7 @@
     }
     const list2 = (r) => byDate.get(`${r.hash}|${parts(r.t).md}`) || [];
     const wrong = [];
-    for (const r of rows4) {
+    for (const r of rows5) {
       const here = list2(r).filter((e) => e.y === parts(r.t).y);
       if (!here.length) {
         wrong.push(r);
@@ -3907,13 +4124,13 @@
     const out = [];
     let year = now.getFullYear();
     let prevMonth = null;
-    for (const row of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
-      const sign = row.querySelector(".market_listing_gainorloss")?.textContent.trim();
+    for (const row2 of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
+      const sign = row2.querySelector(".market_listing_gainorloss")?.textContent.trim();
       if (sign !== "+" && sign !== "-") continue;
-      const dates = [...row.querySelectorAll(".market_listing_listed_date")].map((x) => x.textContent.trim()).filter(Boolean);
+      const dates = [...row2.querySelectorAll(".market_listing_listed_date")].map((x) => x.textContent.trim()).filter(Boolean);
       const acted = dates[0] || "";
       const dm = acted.match(/(\d{1,2})\s+([A-Za-z]{3})/) || acted.match(/([A-Za-z]{3})\s+(\d{1,2})/);
-      const [, listingid, purchaseid] = row.id.match(/^history_row_(\d+)_(\d+)/) || [];
+      const [, listingid, purchaseid] = row2.id.match(/^history_row_(\d+)_(\d+)/) || [];
       let t = 0;
       if (dm) {
         const [dd, mon] = /^\d/.test(dm[1]) ? [+dm[1], dm[2]] : [+dm[2], dm[1]];
@@ -3924,11 +4141,11 @@
         t = new Date(year, month, dd, 12, 0).getTime();
         if (dateOf) t = dateOf({ listingid, purchaseid, month, day: dd, guess: t }) ?? t;
       }
-      const priceEl = row.querySelector(".market_listing_price");
+      const priceEl = row2.querySelector(".market_listing_price");
       const priceTxt = priceEl?.textContent.replace(/\s+/g, " ").trim() || "";
       const pending = /pending|oczekuje/i.test(priceTxt);
       const price = parsePriceCents(priceTxt);
-      const a = assetOf[row.id] || {};
+      const a = assetOf[row2.id] || {};
       const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
       const hash = desc.market_hash_name;
       if (!hash || !(price > 0)) continue;
@@ -3936,7 +4153,7 @@
       const fl = (desc.asset_properties || []).find((p) => p.propertyid === 2)?.float_value;
       const sd = (desc.asset_properties || []).find((p) => p.propertyid === 1)?.int_value;
       out.push({
-        key: row.id.replace("history_row_", ""),
+        key: row2.id.replace("history_row_", ""),
         t,
         type: sign === "+" ? "buy" : "sell",
         hash,
@@ -3956,9 +4173,9 @@
     }
     return out;
   }
-  function parseQuotes(rows4, currency) {
+  function parseQuotes(rows5, currency) {
     const out = /* @__PURE__ */ new Map();
-    for (const x of rows4 || []) {
+    for (const x of rows5 || []) {
       if (!x?.strHash || x.eCurrency !== currency) continue;
       const low = parsePriceCents(x.strMinSellSubtotal);
       if (low > 0 && Number.isInteger(x.cSellOrders)) out.set(x.strHash, { low, sell: x.cSellOrders });
@@ -3972,7 +4189,7 @@
     for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1e3;
     return BOOK_MAX_AGE * (0.5 + n / 2e3);
   };
-  var searchRows = (rows4) => (rows4 || []).filter((x) => x?.strHash).map((x) => {
+  var searchRows = (rows5) => (rows5 || []).filter((x) => x?.strHash).map((x) => {
     const a = x.asset_description || {}, low = parsePriceCents(x.strMinSellSubtotal);
     return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || "", sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
   });
@@ -4152,9 +4369,9 @@
     }
     return Object.keys(P).length ? { ref, P, D, n, run } : null;
   }
-  function anchorTable(table, sellGraph) {
+  function anchorTable(table2, sellGraph) {
     const lv = levels(sellGraph);
-    if (!table || !lv.length) return table;
+    if (!table2 || !lv.length) return table2;
     let cum = 0, third = lv[lv.length - 1].price;
     for (const l of lv) {
       cum += l.qty;
@@ -4163,13 +4380,13 @@
         break;
       }
     }
-    const ref = Math.min(third, table.ref);
-    return ref === table.ref ? table : { ...table, ref };
+    const ref = Math.min(third, table2.ref);
+    return ref === table2.ref ? table2 : { ...table2, ref };
   }
-  function fillChance(table, N, p) {
-    const P = table?.P?.[N];
+  function fillChance(table2, N, p) {
+    const P = table2?.P?.[N];
     if (!P) return null;
-    const k = p / table.ref;
+    const k = p / table2.ref;
     if (k <= FILL_K[0]) return P[0];
     if (k > FILL_K[FILL_K.length - 1]) return 0;
     for (let i = 1; i < FILL_K.length; i++) {
@@ -4184,9 +4401,9 @@
   var CHANCE_FIT = 0.92;
   var DUMP_K = 0.95;
   var MARKET_QUEUE_DAYS = 2 / 24;
-  function queueChoice({ table, perDay, levels: lv, net: net4, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K }) {
+  function queueChoice({ table: table2, perDay, levels: lv, net: net4, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K }) {
     const N = horizonOf(maxWaitDays);
-    if (!table?.P?.[N] || !(perDay > 0) || !lv?.length) return null;
+    if (!table2?.P?.[N] || !(perDay > 0) || !lv?.length) return null;
     const x = perDay * N;
     const atLeast = (m) => {
       let term = Math.exp(-x), cdf2 = 0;
@@ -4197,38 +4414,38 @@
       return 1 - cdf2;
     };
     const one = atLeast(1);
-    const later = net4(Math.round(table.ref * table.D[N]));
+    const later = net4(Math.round(table2.ref * table2.D[N]));
     let best = null, prev = null, atMarket = 0;
     for (const l of lv) {
-      if (prev && prev.price >= table.ref * dumpK) atMarket += l.ahead - prev.ahead;
+      if (prev && prev.price >= table2.ref * dumpK) atMarket += l.ahead - prev.ahead;
       if (atMarket > perDay * MARKET_QUEUE_DAYS) break;
       prev = l;
       const behind = l.ahead ? one > 0 ? atLeast(l.ahead + 1) / one : 0 : 1;
       if (l.ahead && behind < MIN_CHANCE) break;
       const p = realPrice(Math.max(MIN_BUYER, l.price - undercut), net4);
-      const c = Math.min(1, (fillChance(table, N, p) ?? 0) * CHANCE_FIT * behind);
+      const c = Math.min(1, (fillChance(table2, N, p) ?? 0) * CHANCE_FIT * behind);
       if (l.ahead && c < MIN_CHANCE) continue;
       const ev = c * net4(p) + (1 - c) * later;
       if (!best || ev > best.ev) best = { price: l.price, ev };
     }
     return best ? best.price : null;
   }
-  var sellChance = (table, N, p, sellGraph = null) => {
-    const c = fillChance(anchorTable(table, sellGraph), N, p);
+  var sellChance = (table2, N, p, sellGraph = null) => {
+    const c = fillChance(anchorTable(table2, sellGraph), N, p);
     return c == null ? null : c * CHANCE_FIT;
   };
   function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net: net4, maxWaitDays = 2, undercut = 1 }) {
     const asks = levels(sellGraph);
     const N = horizonOf(maxWaitDays);
     if (!raw?.P?.[N] || !asks.length) return null;
-    const table = anchorTable(raw, sellGraph);
-    const ref = table.ref;
+    const table2 = anchorTable(raw, sellGraph);
+    const ref = table2.ref;
     const quick2 = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net4);
-    const later = net4(Math.round(ref * table.D[N]));
+    const later = net4(Math.round(ref * table2.D[N]));
     const floor = highestBuy ? priceAbove(highestBuy, net4) : MIN_BUYER;
     const cands = [.../* @__PURE__ */ new Set([...FILL_K.map((k) => realPrice(Math.round(ref * k), net4)), quick2])].filter((p) => p >= Math.max(MIN_BUYER, floor));
     const opts = cands.map((p) => {
-      const c = fillChance(table, N, p) * CHANCE_FIT;
+      const c = fillChance(table2, N, p) * CHANCE_FIT;
       return { price: p, chance: c, ev: c * net4(p) + (1 - c) * later };
     }).sort((a, b) => a.price - b.price);
     const ok = opts.filter((o) => o.chance >= MIN_CHANCE);
@@ -4253,8 +4470,8 @@
       cheapest: asks[0].price,
       instant,
       typical: raw.ref,
-      starts: table.n,
-      falling: table.D[N] < 0.97,
+      starts: table2.n,
+      falling: table2.D[N] < 0.97,
       wait: null,
       rate: null,
       ahead: 0,
@@ -4770,8 +4987,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 #stt .it{display:flex;align-items:center;gap:8px;min-width:220px}
 #stt .it img{width:46px;height:34px;object-fit:contain;background:var(--bg3);border-radius:3px;flex:none}
 #stt .it a{color:inherit;text-decoration:none}#stt .it a:hover{text-decoration:underline}
-#stt .stt-an{margin-left:5px;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;cursor:pointer;opacity:.4;filter:grayscale(1);vertical-align:1px;transition:opacity .12s,filter .12s}
-#stt tr:hover .stt-an,#stt .stt-an:focus-visible{opacity:.8}#stt .stt-an:hover{opacity:1;filter:none}
+#stt .it .tools{margin-left:auto;padding-left:6px;display:flex;gap:2px;align-items:center;flex:none}
+#stt .stt-ph{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;font-size:12px;line-height:1;cursor:pointer;opacity:.6;transition:opacity .12s,background .12s;vertical-align:middle}
+#stt .stt-ph:hover{opacity:1;background:rgba(102,192,244,.12)}
+#stt .stt-an,#stt .stt-insp{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;font-size:12px;line-height:1;text-decoration:none!important;cursor:pointer;opacity:.35;filter:grayscale(1);transition:opacity .12s,filter .12s,background .12s}
+#stt tr:hover .stt-an,#stt tr:hover .stt-insp,#stt .stt-an:focus-visible,#stt .stt-insp:focus-visible{opacity:.8}
+#stt .stt-an:hover,#stt .stt-insp:hover{opacity:1;filter:none;background:rgba(102,192,244,.12)}
+#stt .gi .qs a.insp{flex:none;width:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:#2a475e;font-size:13px;text-decoration:none;transition:background .12s}
+#stt .gi .qs a.insp:hover{background:#3a6a8c}
 #stt .gi .an{position:absolute;top:4px;left:60px;z-index:1;width:24px;height:24px;padding:0;border-radius:6px;background:rgba(23,29,37,.88);border:1px solid rgba(102,192,244,.28);font-size:12px;line-height:1;cursor:pointer;opacity:.45;filter:grayscale(1);transition:opacity .12s,filter .12s}
 #stt .gi:hover .an{opacity:.85}#stt .gi .an:hover{opacity:1;filter:none}
 #stt .sub{font-size:11px;color:var(--mut)}
@@ -4876,6 +5099,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 #stt .msel-pop[hidden]{display:none}
 #stt .msel-pop div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:3px;color:#c6d4df;font-size:12px;white-space:nowrap;cursor:pointer}
 #stt .msel-pop div:hover{background:#2a475e}
+#stt .msel-pop.single div::before{display:none}
+#stt .msel-pop.single .grp-h{padding:6px 8px 2px;color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;cursor:default}
+#stt .msel-pop.single .grp-h:hover{background:none}
+#stt .msel-pop.single div.on{background:#2a475e;color:#fff}
+#stt .msel-pop.single img,#stt button.msel img{width:38px;height:16px;object-fit:contain;filter:brightness(0) invert(.78);flex:none}
+#stt button.msel img{vertical-align:-3px;margin-right:6px}
 #stt .msel-pop div::before{content:'';flex:none;width:13px;height:13px;border:1px solid #4a6a82;border-radius:2px;font-size:10px;line-height:13px;text-align:center;color:#fff}
 #stt .msel-pop div.on::before{content:'\u2713';background:#2a6f9c;border-color:#66c0f4}
 #stt table.flipt th{white-space:normal;line-height:1.25;vertical-align:bottom}
@@ -5043,7 +5272,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 12:19:45" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "30.11.2026, 00:48:21" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5068,6 +5297,16 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     });
     initTips();
     root.addEventListener("click", (e) => {
+      const ph = e.target.closest("[data-photos]");
+      if (ph) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          showPhotos(JSON.parse(ph.dataset.photos), ph.dataset.ptitle);
+        } catch {
+        }
+        return;
+      }
       const b = e.target.closest("[data-analyze]");
       if (!b || !analyzeFn) return;
       e.preventDefault();
@@ -5178,10 +5417,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       b.textContent = def.title;
       nav.appendChild(b);
     }
-    const el8 = document.createElement("div");
-    el8.className = "tab";
-    body.appendChild(el8);
-    tabs.push({ ...def, btn: b, el: el8, mounted: false });
+    const el9 = document.createElement("div");
+    el9.className = "tab";
+    body.appendChild(el9);
+    tabs.push({ ...def, btn: b, el: el9, mounted: false });
   }
   function show(id, arg) {
     const t = tabs.find((x) => x.id === id) || tabs[0];
@@ -5277,12 +5516,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     fabDot.classList.toggle("on", on);
     document.getElementById("stt-fab-t").textContent = text;
   }
-  function ask(title, html, { ok = "OK", cancel: cancel2 = L("ui.cancel"), danger = false, collect = null, wide = false, onOpen = null } = {}) {
+  function ask(title, html, { ok = "OK", cancel: cancel3 = L("ui.cancel"), danger = false, collect = null, wide = false, onOpen = null } = {}) {
     return new Promise((resolve) => {
       const m = document.createElement("div");
       m.className = "modal";
       m.innerHTML = `<div style="${wide ? "max-width:760px" : ""}"><h3>${esc(title)}</h3><div>${html}</div><div class="acts">
-      ${cancel2 ? `<button class="b" data-r="0">${esc(cancel2)}</button>` : ""}<button class="b ${danger ? "red" : "go"}" data-r="1">${esc(ok)}</button></div></div>`;
+      ${cancel3 ? `<button class="b" data-r="0">${esc(cancel3)}</button>` : ""}<button class="b ${danger ? "red" : "go"}" data-r="1">${esc(ok)}</button></div></div>`;
       m.addEventListener("click", (e) => {
         const r = e.target.dataset.r;
         if (r == null && e.target !== m) return;
@@ -5306,10 +5545,17 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     analyzeFn = fn;
   };
   var analyzeBtn = (hash, appid = 730, cls2 = "stt-an") => hash ? `<button type="button" class="${cls2}" data-analyze="${esc(hash)}" data-app="${esc(String(appid))}" title="${esc(L("ui.analyzeItem"))}">\u{1F50E}</button>` : "";
-  function itemCell({ icon: ic, name, hash, color, appid = 730, sub = "" }) {
+  var photosBtn = (urls, title = "") => urls?.length ? `<button type="button" class="stt-ph" data-photos="${esc(JSON.stringify(urls))}" data-ptitle="${esc(title)}" title="${esc(L("ui.photos"))}">\u{1F4F7}</button>` : "";
+  function showPhotos(urls, title) {
+    const imgs = urls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" style="width:100%;border-radius:4px;background:#0e1621"></a>`).join("");
+    ask(title || L("ui.photos"), `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px">${imgs}</div><div class="sub" style="margin-top:6px">${L("ui.photosTip")}</div>`, { ok: "OK", cancel: null, wide: true });
+  }
+  var inspectBtn = (url, cls2 = "stt-insp") => url ? `<a class="${cls2}" href="${esc(url)}" title="${esc(L("ui.inspectInGame"))}" aria-label="${esc(L("ui.inspectInGame"))}">\u{1F441}</a>` : "";
+  function itemCell({ icon: ic, name, hash, color, appid = 730, sub = "", inspect = null }) {
     const url = marketUrl(appid, hash || "");
     return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ""}
-    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || "c6d4df")}">${esc(displayName(hash, name))}</a>${analyzeBtn(hash, appid)}${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>`;
+    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || "c6d4df")}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
+    <span class="tools">${inspectBtn(inspect)}${analyzeBtn(hash, appid)}</span></div>`;
   }
   var suggestRows = (results2, pick2) => results2.map((x) => `<div data-pick="${esc(JSON.stringify(pick2(x)))}">
   <img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(x.asset_description?.icon_url || "")}/62fx62f"><span style="color:#${esc(x.asset_description?.name_color || "c6d4df")}">${esc(x.hash_name || x.name)}</span></div>`).join("");
@@ -5366,10 +5612,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           dir = -1;
         }
       },
-      apply(rows4, getters) {
+      apply(rows5, getters) {
         const g = getters[key];
-        if (!g) return rows4;
-        return [...rows4].sort((a, b) => {
+        if (!g) return rows5;
+        return [...rows5].sort((a, b) => {
           const x = g(a), y = g(b);
           if (x == null && y == null) return 0;
           if (x == null) return 1;
@@ -5432,11 +5678,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   async function get2(key, maxAgeMs) {
     if (!(maxAgeMs > 0)) return void 0;
-    const fresh4 = (e2) => e2 && Date.now() - e2.at < maxAgeMs ? e2 : null;
-    let e = fresh4(mem.get(key));
+    const fresh3 = (e2) => e2 && Date.now() - e2.at < maxAgeMs ? e2 : null;
+    let e = fresh3(mem.get(key));
     if (!e) {
       const d = await open2();
-      e = fresh4(d ? await tx(d, "readonly", (s) => s.get(key)) : null);
+      e = fresh3(d ? await tx(d, "readonly", (s) => s.get(key)) : null);
       if (e) mem.set(key, e);
     }
     return e ? e.v : void 0;
@@ -5488,14 +5734,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   function ctx() {
     if (_ctx) return _ctx;
     const sid = (v) => /^\d{17}$/.test(String(v ?? "")) ? String(v) : null;
-    const page2 = (k) => {
+    const page3 = (k) => {
       try {
         return typeof unsafeWindow !== "undefined" ? unsafeWindow[k] : void 0;
       } catch {
         return void 0;
       }
     };
-    let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page2("g_steamID"));
+    let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page3("g_steamID"));
     if (!steamId) {
       try {
         steamId = sid(JSON.parse(document.querySelector("#application_config")?.dataset.userinfo || "{}").steamid);
@@ -5507,7 +5753,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (/^\d{1,10}$/.test(mp || "")) steamId = (76561197960265728n + BigInt(mp)).toString();
     }
     if (!steamId && document.querySelector("#global_actions .user_avatar, #account_pulldown, #header_wallet_balance")) steamId = sid(get("steamId", null));
-    const sessionId = (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1] || scanScripts(/g_sessionID\s*=\s*"([^"]+)"/) || page2("g_sessionID") || null;
+    const sessionId = (document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/) || [])[1] || scanScripts(/g_sessionID\s*=\s*"([^"]+)"/) || page3("g_sessionID") || null;
     let wallet2 = null;
     let pw = null;
     try {
@@ -5539,32 +5785,54 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   var groupIds = bucket("groupIds");
   async function groupOf(hash) {
-    const base = baseName(hash);
-    const known = groupIds.get(base);
+    const base = baseName(hash), key = base.toLowerCase();
+    const known = groupIds.get(key) || groupIds.get(base);
     if (known) return known;
     const d = await marketSearchPage({ appid: 730, strQuery: base.replace(/[|★]/g, " ").replace(/\s+/g, " ").trim(), count: 10 }, "english");
-    const row = d.results.find((r) => r.group && baseName(r.hash_name) === base);
-    if (!row) throw new Error(L("steam.steamReturnedNoListings"));
-    groupIds.set(base, row.group);
-    return row.group;
+    const row2 = d.results.find((r) => r.group && baseName(r.hash_name).toLowerCase() === key);
+    if (!row2) throw new Error(L("steam.steamReturnedNoListings"));
+    groupIds.set(key, row2.group);
+    return row2.group;
   }
+  var noteGroup = (hash, group) => {
+    if (hash && group) groupIds.set(baseName(hash).toLowerCase(), group);
+  };
   var LISTINGS_PAGE = 20;
-  async function marketListings(appid, hash, { start = 0 } = {}) {
+  var FLOAT = 2;
+  var SEED = 1;
+  var floatFilter = (min = 0, max = 1) => ({ [FLOAT]: { property_id: FLOAT, float_min: min, float_max: max } });
+  var seedFilter = (min, max = min) => ({ [SEED]: { property_id: SEED, int_min: String(min), int_max: String(max) } });
+  var propertySort = (id, desc = false) => ({ field: 1, direction: desc ? 1 : 0, assetpropertyid: id });
+  function parseMarketListing(l) {
+    const pr = l.asset?.asset_properties || [];
+    const fl = pr.find((p) => p.propertyid === FLOAT)?.float_value;
+    const seed = pr.find((p) => p.propertyid === SEED)?.int_value;
+    const d = l.description || {};
+    return {
+      id: String(l.listingid),
+      price: (l.unPrice || 0) + (l.unFee || 0),
+      currency: l.eCurrency,
+      float: fl != null ? parseFloat(fl) : null,
+      seed: seed != null ? +seed : null,
+      hash: d.market_hash_name || null,
+      name: d.market_name || d.name || d.market_hash_name || "",
+      icon: d.icon_url || null,
+      color: d.name_color || null,
+      mine: !!l.bMine,
+      // renders of this very copy (pattern, stickers), served by Steam's CDN: no market request
+      images: (l.enhanced_appearances || []).map((x) => x?.url).filter((u) => /^https:\/\/[^/]*steamstatic\.com\//.test(u || "")),
+      inspect: inspectUrl([...d.market_actions || [], ...d.actions || []], { listingid: String(l.listingid), assetid: String(l.asset?.assetid ?? l.asset?.id ?? ""), props: pr })
+    };
+  }
+  async function marketListings(appid, hash, { start = 0, sort: sort7 = null, propertyFilters = {}, tags = null, exact = true, price = null } = {}) {
     if (String(appid) !== "730") throw new Error(L("steam.steamReturnedNoListings"));
-    const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
+    const qp = { appid: 730, strItemName: await groupOf(hash), filters: tags ?? variantTags(hash), accessoryFilters: {}, propertyFilters, ...sort7 ? { sort: sort7 } : {}, ...price ? { price } : {}, start };
     const d = await listingsForItem(qp);
     if (!d) throw new Error(L("steam.steamReturnedNoListings"));
-    const cur = wallet().currency, out = [];
-    for (const l of d.listings || []) {
-      const buyer = (l.unPrice || 0) + (l.unFee || 0);
-      if (!(buyer > 0) || l.eCurrency && l.eCurrency !== cur) continue;
-      if (l.description?.market_hash_name && l.description.market_hash_name !== hash) continue;
-      const pr = l.asset?.asset_properties || [];
-      const fl = pr.find((p) => p.propertyid === 2)?.float_value;
-      const seed = pr.find((p) => p.propertyid === 1)?.int_value;
-      out.push({ id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null });
-    }
-    return { total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price) };
+    const cur = wallet().currency;
+    const out = (d.listings || []).map(parseMarketListing).filter((x) => x.price > 0 && (!x.currency || x.currency === cur) && (!exact || !x.hash || x.hash === hash));
+    if (!sort7) out.sort((x, y) => x.price - y.price);
+    return { total: d.total_count || 0, more: !!d.more, listings: out };
   }
   function steamIdFromAccount(html) {
     const acc = html.match(/CurrentUserWalletDetails\\*",(\d{1,10})\]/)?.[1];
@@ -5979,9 +6247,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const all3 = get(INV_CACHE_KEY, {});
     const main2 = all3[`${steamId}|${appid}|${contexts[0]}`];
     if (!main2?.items) return null;
-    const seen = /* @__PURE__ */ new Set(), items2 = [];
-    for (const c of contexts) for (const it of all3[`${steamId}|${appid}|${c}`]?.items || []) if (!seen.has(it.assetid)) {
-      seen.add(it.assetid);
+    const seen2 = /* @__PURE__ */ new Set(), items2 = [];
+    for (const c of contexts) for (const it of all3[`${steamId}|${appid}|${c}`]?.items || []) if (!seen2.has(it.assetid)) {
+      seen2.add(it.assetid);
       items2.push(it);
     }
     return { at: main2.at, items: items2 };
@@ -6050,11 +6318,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function fetchInventory(steamId, appid, contextid) {
     const items2 = [];
     let last = null;
-    let more2 = true;
+    let more3 = true;
     let guard = 0;
     const SIZES = [2e3, 1e3, 500, 200, 75];
     let si = Math.max(0, SIZES.indexOf(get("invPage", 2e3)));
-    while (more2 && guard++ < 200) {
+    while (more3 && guard++ < 200) {
       let d, tries = 0;
       for (; ; ) {
         const url = `${ORIGIN}/inventory/${steamId}/${appid}/${contextid}?l=english&count=${SIZES[si]}${last ? `&start_assetid=${last}` : ""}`;
@@ -6074,7 +6342,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         }
       }
       items2.push(...parseInventory(d, steamId));
-      more2 = !!d.more_items;
+      more3 = !!d.more_items;
       last = d.last_assetid;
     }
     return items2;
@@ -6084,6 +6352,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const props = new Map((d.asset_properties || []).map((p) => [String(p.assetid), p.asset_properties || []]));
     return (d.assets || []).map((a) => describeItem(a, descs.get(a.classid + "_" + a.instanceid) || {}, props.get(String(a.assetid)) || [], steamId));
   }
+  function inspectUrl(actions, { steamId = "", assetid = "", listingid = "", props = [] } = {}) {
+    const link = (actions || []).find((x) => /preview/.test(x?.link || ""))?.link;
+    if (!link) return null;
+    const fill2 = { owner_steamid: steamId, assetid, listingid };
+    let missing = false;
+    const url = link.replace(/%(owner_steamid|assetid|listingid)%/g, (_, k) => fill2[k] || (missing = true, "")).replace(/%propid:(\d+)%/g, (_, id) => props.find((p) => p.propertyid === +id)?.string_value || (missing = true, ""));
+    return missing || /%[a-z_:0-9]+%/i.test(url) ? null : url;
+  }
   function describeItem(a, ds, pr = [], steamId = "") {
     const prop = (id) => pr.find((p) => p.propertyid === id);
     const fl = prop(2)?.float_value;
@@ -6092,10 +6368,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const stickers = [...html.matchAll(/<img[^>]*src="([^"]+)"[^>]*title="(Sticker|Patch|Charm): ([^"]+)"/g)].map((m) => ({ img: m[1], kind: m[2], name: m[3] }));
     const wear = (ds.descriptions || []).find((x) => x.name === "exterior_wear")?.value?.replace("Exterior: ", "");
     const tag = (cat) => (ds.tags || []).find((t) => t.category === cat);
-    let inspect = (ds.actions || []).find((x) => /preview/.test(x.link))?.link;
-    if (inspect) {
-      inspect = inspect.replace("%owner_steamid%", steamId).replace("%assetid%", a.assetid).replace(/%propid:(\d+)%/g, (_, id) => pr.find((p) => p.propertyid === +id)?.string_value || "");
-    }
+    const inspect = inspectUrl(ds.actions, { steamId, assetid: a.assetid, props: pr });
     const lock = (ds.owner_descriptions || []).map((x) => x.value).join(" ");
     const ntRaw = (ds.fraudwarnings || []).find((x) => /Name ?Tag|Nazwa/i.test(x));
     const ntProp = pr.find((p) => p.string_value && p.propertyid !== 6 && /name|tag|nazw/i.test(p.name || ""));
@@ -6196,9 +6469,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function marketSearchPage(q, lang2 = null) {
     if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L("steam.steamTooManyRequests429"));
     const d = await searchAction({ strQuery: "", count: 100, ...q }, lang2);
-    const rows4 = d?.results || [];
-    if (rows4.length && rows4[0].eCurrency !== wallet().currency) throw new Error("search currency");
-    return { total_count: d?.total_count || 0, results: searchRows(rows4) };
+    const rows5 = d?.results || [];
+    if (rows5.length && rows5[0].eCurrency !== wallet().currency) throw new Error("search currency");
+    return { total_count: d?.total_count || 0, results: searchRows(rows5) };
   }
   var searchNames = (text, count = 10, lang2 = uiLanguage()) => marketSearchPage({ appid: 730, strQuery: String(text).replace(/\|/g, " ").replace(/\s+/g, " ").trim(), count }, lang2);
   var QUOTE_GAMES = 40;
@@ -6217,12 +6490,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           for (let start = 0, total = Infinity, pages2 = 0; start < total && pages2 < QUOTE_PAGES; pages2++) {
             if (isCancelled() || ![...left2].some((h) => part.has(gameOf(h)))) break;
             const d = await searchAction({ appid: 753, strQuery: "", start, count: 100, filters });
-            const rows4 = d?.results || [];
-            if (!rows4.length) break;
-            if (rows4[0].eCurrency !== currency) return out;
-            for (const [h, q] of parseQuotes(rows4, currency)) if (left2.delete(h)) out.set(h, q);
+            const rows5 = d?.results || [];
+            if (!rows5.length) break;
+            if (rows5[0].eCurrency !== currency) return out;
+            for (const [h, q] of parseQuotes(rows5, currency)) if (left2.delete(h)) out.set(h, q);
             total = d.total_count || 0;
-            start += rows4.length;
+            start += rows5.length;
           }
         }
         if (!left2.size) break;
@@ -6360,11 +6633,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return !!c && c.lowAt != null && Date.now() - c.lowAt < maxAgeMin * 6e4;
   }
   async function lowestPrices(list2, { onEach, isCancelled, force = false, maxAgeMin = 360, priceOnly = false } = {}) {
-    const seen = /* @__PURE__ */ new Set();
+    const seen2 = /* @__PURE__ */ new Set();
     const todo = list2.filter(({ appid, hash }) => {
       const k = appid + "|" + hash;
-      if (!hash || seen.has(k)) return false;
-      seen.add(k);
+      if (!hash || seen2.has(k)) return false;
+      seen2.add(k);
       return force || !hasLowest(appid, hash, maxAgeMin) || !priceOnly && !cached2(appid, hash)?.ask;
     });
     let done2 = 0, queue = todo;
@@ -6656,10 +6929,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const s = [...ps].sort((a, b) => a.price - b.price);
       const weight = (p) => Math.max(1, p.vol || 0);
       const total = s.reduce((n, p) => n + weight(p), 0);
-      let seen = 0, price = s[0].price;
+      let seen2 = 0, price = s[0].price;
       for (const p of s) {
-        seen += weight(p);
-        if (seen * 2 >= total) {
+        seen2 += weight(p);
+        if (seen2 * 2 >= total) {
           price = p.price;
           break;
         }
@@ -7038,11 +7311,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 
   // src/features/monthstable.js
   var KEYS = ["flip", "nf", "wins", "cases", "nc", "open", "spent", "recv"];
-  var sumOf = (rows4) => rows4.reduce((s, x) => {
+  var sumOf = (rows5) => rows5.reduce((s, x) => {
     for (const k of KEYS) s[k] += x[k];
     return s;
   }, Object.fromEntries(KEYS.map((k) => [k, 0])));
-  function monthsHtml(rows4, open4, fmt2) {
+  function monthsHtml(rows5, open4, fmt2) {
     const nil = '<span class="nil">-</span>';
     const money = (v) => Math.round(v) ? `<span class="${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : ""}${fmt2(v)}</span>` : nil;
     const flipTip = (x) => x.nf ? `${x.nf} \xB7 ${Math.round(x.wins / x.nf * 100)}% ${L("history.inProfit2")}` : "";
@@ -7061,7 +7334,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
     };
     const years = /* @__PURE__ */ new Map();
-    for (const x of rows4) {
+    for (const x of rows5) {
       const y = x.k.slice(0, 4);
       if (!years.has(y)) years.set(y, []);
       years.get(y).push(x);
@@ -7072,7 +7345,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       body2 += `<tr class="y" data-year="${y}"><td><button type="button" aria-expanded="${isOpen2}"><span class="car">${isOpen2 ? "\u25BE" : "\u25B8"}</span>${y}</button></td>${cells(sumOf(months))}</tr>`;
       if (isOpen2) for (const x of months) body2 += `<tr class="m${Math.round(x.flip + x.cases) ? "" : " idle"}"><td>${esc(monthName(x))}</td>${cells(x)}</tr>`;
     }
-    if (years.size > 1) body2 += `<tr class="sum"><td>${L("history.total2")}</td>${cells(sumOf(rows4))}</tr>`;
+    if (years.size > 1) body2 += `<tr class="sum"><td>${L("history.total2")}</td>${cells(sumOf(rows5))}</tr>`;
     return `<table class="mt"><thead><tr><th>${L("history.month")}</th><th class="num">${L("history.total2")}</th><th class="num">${L("history.flipProfit")}</th><th class="num">${L("history.cases2")}</th><th class="num">${L("history.spent")}</th><th class="num">${L("history.received2")}</th><th class="num">${L("history.balance")}</th></tr></thead><tbody>${body2}</tbody></table>`;
   }
 
@@ -7139,18 +7412,18 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const doc = new DOMParser().parseFromString(d.html || "", "text/html");
     const descs = d.descriptions || {};
     const out = [];
-    for (const row of doc.querySelectorAll(".tradehistoryrow")) {
-      const dateEl = row.querySelector(".tradehistory_date");
+    for (const row2 of doc.querySelectorAll(".tradehistoryrow")) {
+      const dateEl = row2.querySelector(".tradehistory_date");
       const timeTxt = dateEl?.querySelector(".tradehistory_timestamp")?.textContent.trim() || "";
       const dateTxt = (dateEl?.textContent || "").replace(timeTxt, "").trim();
       const t = parseDate(dateTxt, timeTxt);
-      const descEl = row.querySelector(".tradehistory_event_description");
+      const descEl = row2.querySelector(".tradehistory_event_description");
       const desc = descEl?.textContent.replace(/\s+/g, " ").trim() || "";
       const pa = descEl?.querySelector('a[href*="steamcommunity.com/id/"], a[href*="steamcommunity.com/profiles/"]');
       const partner = pa ? { name: pa.textContent.trim(), href: pa.href || pa.getAttribute("href") } : null;
-      const links = [...row.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /trade|receipt/i.test(h) && !/profiles|\/id\//.test(h));
+      const links = [...row2.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /trade|receipt/i.test(h) && !/profiles|\/id\//.test(h));
       const plus = [], minus = [];
-      for (const grp of row.querySelectorAll(".tradehistory_items")) {
+      for (const grp of row2.querySelectorAll(".tradehistory_items")) {
         const sign = grp.querySelector(".tradehistory_items_plusminus")?.textContent.trim();
         const items2 = [...grp.querySelectorAll(".history_item")].map((h) => {
           const ds = descs[h.dataset.appid]?.[`${h.dataset.classid}_${h.dataset.instanceid}`] || {};
@@ -7182,7 +7455,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     mems.delete(app2);
     const known = new Set(full ? [] : saved.events.map((e) => e.id));
     const complete = !full && saved.complete;
-    const fresh4 = [];
+    const fresh3 = [];
     let cursor = null;
     let pages2 = 0;
     let tail = full ? null : saved.tail || null;
@@ -7199,12 +7472,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
           hitKnown = true;
           continue;
         }
-        fresh4.push(e);
+        fresh3.push(e);
       }
       if (!d.cursor || !evs.length) reachedEnd = true;
       if (!complete && (jumped || !saved.tail)) tail = d.cursor || null;
-      save(fresh4, saved.events, { tail, complete: reachedEnd }, app2);
-      onProgress(fresh4.length, pages2, oldestT(app2));
+      save(fresh3, saved.events, { tail, complete: reachedEnd }, app2);
+      onProgress(fresh3.length, pages2, oldestT(app2));
       if (reachedEnd) break;
       if (hitKnown && !jumped) {
         if (complete) break;
@@ -7216,12 +7489,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       }
       cursor = d.cursor;
     }
-    save(fresh4, saved.events, { tail, complete: reachedEnd || complete, done: true }, app2);
-    return fresh4.length;
+    save(fresh3, saved.events, { tail, complete: reachedEnd || complete, done: true }, app2);
+    return fresh3.length;
   }
-  function save(fresh4, old, { tail, complete, done: done2 = false }, app2 = 730) {
-    const seen = /* @__PURE__ */ new Set();
-    const events = [...fresh4, ...old].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
+  function save(fresh3, old, { tail, complete, done: done2 = false }, app2 = 730) {
+    const seen2 = /* @__PURE__ */ new Set();
+    const events = [...fresh3, ...old].filter((e) => !seen2.has(e.id) && seen2.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
     const v = { events, tail: complete ? null : tail, complete: !!complete, syncedAt: done2 ? Date.now() : data(app2).syncedAt || Date.now() };
     set(keyOf(app2), v);
     mems.set(app2, { v, at: Date.now() });
@@ -7309,7 +7582,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const html = r.responseText;
     if (!/wallet_history_table|wallet_table_row/.test(html)) throw new Error(L("storehist.iCantSeeThePurchase"));
     const sessionid = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1];
-    let rows4 = parseRows(html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/)?.[1] || html);
+    let rows5 = parseRows(html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/)?.[1] || html);
     let cursor = (() => {
       try {
         return JSON.parse(html.match(/g_historyCursor\s*=\s*(\{[^;]*\})/)?.[1] || "null");
@@ -7329,12 +7602,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         break;
       }
       if (!d?.html) break;
-      rows4.push(...parseRows(d.html));
+      rows5.push(...parseRows(d.html));
       cursor = d.cursor || null;
       pages2++;
-      onProgress(rows4.length);
+      onProgress(rows5.length);
     }
-    const fetched = [...new Map(rows4.map((x) => [x.id, x])).values()];
+    const fetched = [...new Map(rows5.map((x) => [x.id, x])).values()];
     const uniq = cursor || !fetched.length ? [...new Map([...get(KEY, { rows: [] }).rows || [], ...fetched].map((x) => [x.id, x])).values()] : fetched;
     set(KEY, { at: Date.now(), rows: uniq });
     mem2 = null;
@@ -7408,16 +7681,16 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (!n) return null;
     const d = new Date(ts);
     d.setHours(12, 0, 0, 0);
-    const row = all2().filter((x) => !x.refund && Math.abs(x.t - d.getTime()) <= 864e5 + 1 && x.items.toLowerCase().includes(n) && amountOf(x, conv) != null).sort((a, b) => Math.abs(a.t - ts) - Math.abs(b.t - ts))[0];
-    if (!row) return null;
-    const qty = Number(row.items.match(/(\d+)\s*x\b/i)?.[1]) || 1;
-    return { price: Math.round(amountOf(row, conv) / qty), row };
+    const row2 = all2().filter((x) => !x.refund && Math.abs(x.t - d.getTime()) <= 864e5 + 1 && x.items.toLowerCase().includes(n) && amountOf(x, conv) != null).sort((a, b) => Math.abs(a.t - ts) - Math.abs(b.t - ts))[0];
+    if (!row2) return null;
+    const qty = Number(row2.items.match(/(\d+)\s*x\b/i)?.[1]) || 1;
+    return { price: Math.round(amountOf(row2, conv) / qty), row: row2 };
   }
   async function ensure(onDone) {
     if (Date.now() - syncedAt2() < 36e5) return;
     try {
-      const rows4 = await sync2();
-      log(L("storehist.steamPurchaseHistoryEntriesCs2", { rows: rows4.length, isCS: rows4.filter(isCS).length }), "ok");
+      const rows5 = await sync2();
+      log(L("storehist.steamPurchaseHistoryEntriesCs2", { rows: rows5.length, isCS: rows5.filter(isCS).length }), "ok");
       onDone?.();
     } catch (e) {
       set(KEY, { ...get(KEY, { rows: [] }), at: Date.now() - 3e6 });
@@ -7884,9 +8157,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return mem4;
   }
   async function load2() {
-    if (mem4 && mem4.v === 3 && Date.now() - mem4.at < WEEK2) return mem4;
+    if (mem4 && mem4.v === 5 && Date.now() - mem4.at < WEEK2) return mem4;
     const saved = get(KEY3, null);
-    if (saved && saved.v === 3 && Date.now() - saved.at < WEEK2) return mem4 = saved;
+    if (saved && saved.v === 5 && Date.now() - saved.at < WEEK2) return mem4 = saved;
     try {
       const [crates, skins] = await Promise.all([getJSON3(BASE + "crates.json"), getJSON3(BASE + "skins.json")]);
       const cases2 = {};
@@ -7908,7 +8181,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       }
       const floats = {};
       for (const s of skins) if (s.name && s.min_float != null) floats[s.name] = [s.min_float, s.max_float];
-      mem4 = { v: 3, at: Date.now(), cases: cases2, caps, floats };
+      const weaponIcons = {};
+      for (const s of skins) {
+        const w = s.weapon?.name;
+        if (w && !weaponIcons[w] && /^https:\/\/[^/]*steamstatic\.com\//.test(s.image || "")) weaponIcons[w] = s.image;
+      }
+      const skinIds = {};
+      for (const s of skins) if (s.name && s.weapon?.weapon_id && s.paint_index != null) skinIds[s.name.replace(/^★\s*/, "").toLowerCase()] = [+s.weapon.weapon_id, +s.paint_index];
+      mem4 = { v: 5, at: Date.now(), cases: cases2, caps, floats, weaponIcons, skinIds };
       set(KEY3, mem4);
       return mem4;
     } catch (e) {
@@ -7944,23 +8224,63 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return out;
   }
 
-  // src/features/floatcheck.js
-  async function listingPages(it, max) {
-    const all3 = [];
-    let total = 0;
-    for (let start = 0; start < max; start += LISTINGS_PAGE) {
-      const p = await marketListings(it.appid || 730, it.hash, { start });
-      total = p.total;
-      all3.push(...p.listings);
-      if (!p.more || all3.length >= total) break;
+  // src/features/listingbits.js
+  var seen = bucket("seenListings");
+  var HOUR2 = 36e5;
+  var DAY2 = 24 * HOUR2;
+  var KEEP = 30 * DAY2;
+  var MAX2 = 2e4;
+  function firstSeen(id) {
+    if (!id) return null;
+    let t = seen.get(id);
+    if (!t) {
+      t = Date.now();
+      seen.set(id, t);
     }
-    return { total, listings: all3.sort((a, b) => a.price - b.price) };
+    return t;
   }
+  function prune2() {
+    const all3 = seen.all(), lim = Date.now() - KEEP;
+    let keys = Object.keys(all3).filter((k) => all3[k] < lim);
+    for (const k of keys) delete all3[k];
+    const left2 = Object.keys(all3);
+    if (left2.length > MAX2) {
+      keys = left2.sort((a, b) => all3[a] - all3[b]).slice(0, left2.length - MAX2);
+      for (const k of keys) delete all3[k];
+    }
+    seen.replace(all3);
+  }
+  function seenTag(id) {
+    const t = firstSeen(id);
+    const age = Date.now() - t;
+    if (!(age >= HOUR2)) return "";
+    const span = age < DAY2 ? `${Math.floor(age / HOUR2)} h` : age < 10 * DAY2 ? `${dec(age / DAY2, 1)} d` : `${Math.floor(age / DAY2)} d`;
+    return `<span class="sub" title="${esc(L("listingbits.seenTip", { when: new Date(t).toLocaleString() }))}">${L("listingbits.seenFor", { span })}</span>`;
+  }
+  var WEAR_RANGE = { "Factory New": [0, 0.07], "Minimal Wear": [0.07, 0.15], "Field-Tested": [0.15, 0.38], "Well-Worn": [0.38, 0.45], "Battle-Scarred": [0.45, 1] };
+  function floatDbLink(hash, high = false) {
+    const ids = cachedDb()?.skinIds?.[baseName(hash).toLowerCase()];
+    if (!ids) return "";
+    const [min, max] = WEAR_RANGE[wearOf(hash)] || [0, 1];
+    const category = /StatTrak™/.test(hash) ? 2 : /^Souvenir /.test(hash) ? 3 : 1;
+    const url = `https://csfloat.com/db?defIndex=${ids[0]}&paintIndex=${ids[1]}&category=${category}&min=${min}&max=${max}&order=${high ? -1 : 1}`;
+    return `<a class="acc" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(L("listingbits.floatDbTip"))}">FloatDB \u2197</a>`;
+  }
+  function extras(l) {
+    return [
+      photosBtn(l.images, l.name || l.hash || ""),
+      inspectBtn(l.inspect),
+      l.mine ? `<span class="chipst mid" title="${esc(L("listingbits.yoursTip"))}">${L("listingbits.yours")}</span>` : "",
+      seenTag(l.id)
+    ].filter(Boolean).join(" ");
+  }
+
+  // src/features/floatcheck.js
   var floatDb = null;
   var loadFloatDb = () => load2().then((d) => {
-    const fresh4 = !floatDb;
+    const fresh3 = !floatDb;
     floatDb = d;
-    return fresh4;
+    return fresh3;
   }).catch(() => false);
   async function ensureFloatDb() {
     if (!floatDb) floatDb = await load2().catch(() => null);
@@ -7973,41 +8293,34 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   var mktFloats = bucket("mktFloats");
   var MKT_TTL = 12 * 36e5;
-  var mktNone = () => Date.now() - (get("mktFloatsNone", 0) || 0) < 864e5;
-  function saveMkt(hash, withF, total) {
-    if (withF.length) mktFloats.set(hash, { at: Date.now(), n: withF.length, total, min: withF[0].float, max: withF[withF.length - 1].float });
-    else mktFloats.set(hash, { at: Date.now(), n: 0, total });
-  }
+  var EPS = 1e-7;
+  var mkKey = (it) => `${it.hash}|${it.float.toFixed(7)}`;
+  var saveMkt = (it, patch) => mktFloats.set(mkKey(it), { ...mktFloats.get(mkKey(it)) || {}, ...patch, v: 2, at: Date.now() });
+  var countLower = async (it) => (await marketListings(it.appid || 730, it.hash, { propertyFilters: floatFilter(0, it.float - EPS) })).total;
+  var countHigher = async (it) => (await marketListings(it.appid || 730, it.hash, { propertyFilters: floatFilter(it.float + EPS, 1) })).total;
   function marketMark(it) {
-    const m = mktFloats.get(it.hash);
-    if (it.float == null || !m?.n || Date.now() - m.at > MKT_TTL) return null;
-    return it.float <= m.min ? { k: "low", m } : it.float >= m.max ? { k: "high", m } : null;
+    if (it.float == null || !it.hash) return null;
+    const m = mktFloats.get(mkKey(it));
+    if (m?.v !== 2 || Date.now() - m.at > MKT_TTL) return null;
+    return m.low === 0 ? { k: "low", m } : m.high === 0 ? { k: "high", m } : null;
   }
   var floatScanRunning = false;
   async function floatScan(mine, tk, onUpdate = () => {
   }) {
-    if (floatScanRunning || mktNone()) return;
-    const own = [...new Map(mine.filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [it.hash, it])).values()];
+    if (floatScanRunning) return;
+    const own = [...new Map(mine.filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [mkKey(it), it])).values()];
     const todo = own.filter((it) => {
       const r = rankOf(it);
-      const m = mktFloats.get(it.hash);
-      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m && Date.now() - m.at < MKT_TTL);
+      const m = mktFloats.get(mkKey(it));
+      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m?.v === 2 && Date.now() - m.at < MKT_TTL);
     });
     if (!todo.length) return;
     floatScanRunning = true;
-    let seen = 0, withAny = 0;
     try {
       for (const it of todo) {
         if (tk?.cancelled) break;
-        const p = await listingPages(it, 40);
-        const withF = p.listings.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-        saveMkt(it.hash, withF, p.total);
-        seen++;
-        if (withF.length) withAny++;
-        if (seen >= 3 && !withAny) {
-          set("mktFloatsNone", Date.now());
-          break;
-        }
+        const low = rankOf(it).lower <= 0.25;
+        saveMkt(it, low ? { low: await countLower(it) } : { high: await countHigher(it) });
         onUpdate();
       }
     } catch (e) {
@@ -8020,7 +8333,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     let out = "";
     if (r?.super) out += ` <span style="color:#ff6b6b;font-weight:700" title="${r.super === "low" ? L("inventory.rankingExceptionallyLowFloatAt") : L("inventory.rankingExceptionallyHighFloatAt")}">\u2757</span>`;
     const mk = marketMark(it);
-    if (mk) out += ` <span style="color:#e5b84c" title="${mk.k === "low" ? L("inventory.marketTheLowestFloatAmong", { n: mk.m.n, min: mk.m.min.toFixed(6) }) : L("inventory.marketTheHighestFloatAmong", { n: mk.m.n, max: mk.m.max.toFixed(6) })}">\u2605</span>`;
+    if (mk) out += ` <span style="color:${mk.k === "low" ? "#e5b84c" : "#ff6b6b"}" title="${mk.k === "low" ? L("floatcheck.lowestOnMarket") : L("floatcheck.highestOnMarket")}">\u2605</span>`;
     return out;
   }
   function floatLine(it, key) {
@@ -8030,48 +8343,60 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const title = r ? L("inventory.floatOnlyOfAllCopies", { float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3) }) : L("inventory.clickToCompareTheFloat");
     return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? "color:#e5b84c;" : ""}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` \xB7 seed ${it.seed}` : ""}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ""}`;
   }
-  function patRows(it, all3, cheapest) {
+  function row(x, it, cheapest) {
     const f = fmt;
-    const hits = all3.map((x) => ({ x, m: x.seed != null ? patternFor(it.hash, x.seed) : null })).filter((h) => h.m).sort((a, b) => a.x.price - b.x.price);
-    if (!hits.length) return "";
-    return `<div style="margin:10px 0 6px"><b>\u{1F48E} ${L("inventory.listingsWithAKnownPattern")}</b> <span class="sub">${L("inventory.amongChecked", { hits: hits.length, all: all3.length })}</span></div>
-    <table><tr><th>Seed</th><th>${L("inventory.pattern")}</th><th>Float</th><th>${L("inventory.price2")}</th></tr>${hits.slice(0, 12).map(({ x, m }) => `<tr><td>${x.seed}</td><td>${patternChip(m)}</td><td>${x.float != null ? x.float.toFixed(6) : "-"}</td><td>${f(x.price)}${cheapest && x.price <= cheapest * 1.05 ? ` <span class="ok" title="${L("inventory.nearlyAtThePriceOf")}">${L("inventory.cheap")}</span>` : ""}</td></tr>`).join("")}</table>`;
+    const side2 = x.float == null ? "" : x.float < it.float ? `<span class="sub"> ${L("inventory.lowerThanYours")}</span>` : x.float > it.float ? `<span class="sub"> ${L("inventory.higherThanYours")}</span>` : "";
+    const more3 = cheapest && x.price > cheapest * 1.05 ? ` <span class="sub">+${Math.round((x.price / cheapest - 1) * 100)}%</span>` : cheapest && x.price <= cheapest * 1.05 ? ` <span class="ok sub" title="${L("inventory.nearlyAtThePriceOf")}">${L("inventory.cheap")}</span>` : "";
+    return `<tr><td style="white-space:nowrap">${fullFloat(x.float)}${side2}</td><td>${x.seed ?? "-"} ${patternChip(patternFor(x.hash || it.hash, x.seed))}</td><td>${f(x.price)}${more3}</td><td>${extras(x)}</td></tr>`;
   }
+  var table = (title, list2, it, cheapest, sub = "") => list2.length ? `<div style="margin:10px 0 4px"><b>${title}</b>${sub ? ` <span class="sub">${sub}</span>` : ""}</div>
+  <table><tr><th>Float</th><th>Seed</th><th>${L("inventory.price2")}</th><th></th></tr>${list2.map((x) => row(x, it, cheapest)).join("")}</table>` : "";
   async function floatDialog(it, onUpdate = () => {
   }) {
     const f = fmt;
     const r = rankOf(it);
     const box2 = (html) => ask(L("inventory.floatAgainstTheMarket"), `<div id="fc-body" style="min-width:420px">${html}</div>`, { ok: L("inventory.close"), cancel: null, wide: true });
     const head = `<b>${esc(it.name)}</b> <span class="sub">${esc(it.hash)}</span><br>
-    ${L("inventory.yourFloat")}: <b>${it.float.toFixed(8)}</b>${it.seed != null ? ` \xB7 seed ${it.seed}` : ""} ${patternChip(patternFor(it.hash, it.seed))}<br>
+    ${L("inventory.yourFloat")}: <b>${fullFloat(it.float)}</b>${it.seed != null ? ` \xB7 seed ${it.seed}` : ""} ${patternChip(patternFor(it.hash, it.seed))}<br>
     ${r?.super ? `<div style="margin:6px 0;padding:6px 8px;border:1px solid #ff6b6b;border-radius:5px;background:rgba(255,107,107,.08)">\u2757 ${L("inventory.atMost1In1000", { super: r.super === "low" ? L("inventory.exceptionallyLowFloat") : L("inventory.exceptionallyHighWorstFloat"), super2: r.super === "low" ? L("inventory.lower") : L("inventory.higher"), super3: r.super === "low" ? L("inventory.suchAnItemCanBe") : L("inventory.theWorstFloatsHaveCollectors") })}</div>` : ""}
-    <div class="sub" style="margin:4px 0">${L("inventory.youCanCheckThePlace")} <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> \xB7 <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> \xB7 CSFloat, ${L("inventory.theyOpenInANew")}</div>
+    <div class="sub" style="margin:4px 0">${L("inventory.youCanCheckThePlace")} ${floatDbLink(it.hash, !!r && r.lower >= 0.5)} \xB7 <a class="acc" href="https://sih.app/floats" target="_blank" rel="noopener">SIH</a> \xB7 <a class="acc" href="https://www.steamanalyst.com/item-db" target="_blank" rel="noopener">Steam Analyst Item DB</a> \xB7 CSFloat, ${L("inventory.theyOpenInANew")}</div>
     ${r ? L("inventory.inForThisSkinOnly", { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), lower: shareTxt(r.lower), lower2: shareTxt(1 - r.lower), best: r.best.toFixed(3) }) : `<span class="sub">${L("inventory.iDontKnowTheFloat")}</span>`}`;
     const done2 = box2(`${head}<div id="fc-mk" style="margin-top:10px"><span class="spin"></span>${L("inventory.downloadingListingsFromTheMarket")}</div>`);
     const out = () => root2().querySelector("#fc-mk");
     const root2 = () => document.querySelector("#fc-body") || document.createElement("div");
     try {
-      const { total, listings: all3 } = await listingPages(it, 100);
-      const withF = all3.filter((x) => x.float != null).sort((a, b) => a.float - b.float);
-      saveMkt(it.hash, withF, total);
+      const appid = it.appid || 730;
+      const high = !!r && r.lower >= 0.5;
+      const span = r ? r.hi - r.lo : 0.1;
+      const w = Math.max(5e-4, span * 0.02);
+      const cheap = await marketListings(appid, it.hash);
+      const lower = await countLower(it);
+      const ext = await marketListings(appid, it.hash, { sort: propertySort(FLOAT, high) });
+      const near = await marketListings(appid, it.hash, { sort: propertySort(FLOAT), propertyFilters: floatFilter(Math.max(0, it.float - w), Math.min(1, it.float + w)) });
+      saveMkt(it, { low: lower, ...high && ext.listings[0] ? { high: ext.listings[0].float > it.float + EPS ? null : 0 } : {} });
       onUpdate();
       if (!out().isConnected) return;
-      if (!withF.length) {
-        out().innerHTML = `<span class="sub">${L("inventory.steamGaveNoFloatsFor", { all: all3.length })}</span>`;
+      const total = cheap.total, cheapest = cheap.listings[0]?.price;
+      if (!total) {
+        out().innerHTML = `<span class="sub">${L("floatcheck.noListings")}</span>`;
         return;
       }
-      const lower = withF.filter((x) => x.float < it.float);
-      const near = [...withF].sort((a, b) => Math.abs(a.float - it.float) - Math.abs(b.float - it.float)).slice(0, 6).sort((a, b) => a.float - b.float);
-      const cheapest = all3[0]?.price;
-      out().innerHTML = `${L("inventory.onTheMarketListingsI", { total, all: all3.length, withF: withF.length })}<br>
-      ${L("inventory.aLowerFloatThanYours", { lower: lower.length })}${lower.length ? L("inventory.theLowestFor", { float: withF[0].float.toFixed(6), price: f(withF[0].price) }) : `, <b class="ok">${L("inventory.youHaveTheLowestFloat")}</b>`}. ${L("inventory.cheapestListing")}: ${f(cheapest)}.<br>
-      <table style="margin-top:8px"><tr><th>Float</th><th>${L("inventory.price2")}</th><th></th></tr>${near.map((x) => `<tr><td>${x.float.toFixed(6)}${x.seed != null ? ` <span class="sub">seed ${x.seed}</span> ${patternChip(patternFor(it.hash, x.seed))}` : ""}</td><td>${f(x.price)}</td><td class="sub">${x.float < it.float ? L("inventory.lowerThanYours") : L("inventory.higherThanYours")}${cheapest && x.price > cheapest * 1.05 ? ` \xB7 +${Math.round((x.price / cheapest - 1) * 100)}% ${L("inventory.aboveTheCheapest")}` : ""}</td></tr>`).join("")}</table>
+      const nearest = [...near.listings].sort((a, b) => Math.abs(a.float - it.float) - Math.abs(b.float - it.float)).slice(0, 8).sort((a, b) => a.float - b.float);
+      const all3 = [...new Map([...cheap.listings, ...ext.listings, ...near.listings].map((x) => [x.id, x])).values()];
+      out().innerHTML = `${L("floatcheck.onMarket", { total, cheapest: f(cheapest) })}<br>
+      ${lower ? L("floatcheck.lowerCount", { lower, share: shareTxt(lower / total) }) : `<b class="ok">${L("floatcheck.youHaveTheLowest", { total })}</b>`}
+      ${table(high ? L("floatcheck.highestFloats") : L("floatcheck.lowestFloats"), ext.listings.slice(0, 8), it, cheapest, L("floatcheck.ofAll", { total }))}
+      ${table(L("floatcheck.closest"), nearest, it, cheapest, L("floatcheck.closestSub", { lo: Math.max(0, it.float - w).toFixed(4), hi: Math.min(1, it.float + w).toFixed(4) }))}
       ${patRows(it, all3, cheapest)}
-      <span class="sub">${L("inventory.listingsWithAFloatSimilar", { all: all3.length })}</span>`;
+      <div class="sub" style="margin-top:6px">${L("floatcheck.howRead")}</div>`;
     } catch (e) {
       if (out().isConnected) out().innerHTML = `<span class="err">${esc(e.message)}</span>`;
     }
     await done2;
+  }
+  function patRows(it, all3, cheapest) {
+    const hits = all3.filter((x) => x.seed != null && patternFor(x.hash || it.hash, x.seed)).sort((a, b) => a.price - b.price);
+    return hits.length ? table(`\u{1F48E} ${L("inventory.listingsWithAKnownPattern")}`, hits.slice(0, 12), it, cheapest, L("inventory.amongChecked", { hits: hits.length, all: all3.length })) : "";
   }
 
   // src/features/sellplans.js
@@ -8293,8 +8618,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         const a = inv2.m_rgAssets?.[assetid] || inv2.rgInventory?.[assetid];
         if (a) return a;
       }
-      const el8 = w.document?.getElementById?.(node.id);
-      return el8?.rgItem || node.rgItem || null;
+      const el9 = w.document?.getElementById?.(node.id);
+      return el9?.rgItem || node.rgItem || null;
     } catch {
       return null;
     }
@@ -8519,20 +8844,20 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (running2 || m && Date.now() - m.at < WEEK3 || !isLeader()) return false;
     running2 = true;
     try {
-      const rows4 = [];
+      const rows5 = [];
       for (const hash of [...new Set(RESEARCH_ITEMS)]) {
         try {
           const r = recentTrend(await priceHistory(730, hash));
-          if (r?.t6 != null) rows4.push({ k: kindOf(hash, ""), t6: r.t6, t3: r.t3 });
+          if (r?.t6 != null) rows5.push({ k: kindOf(hash, ""), t6: r.t6, t3: r.t3 });
         } catch (e) {
           if (e.status === 429) break;
         }
       }
-      if (rows4.length < 30) return false;
+      if (rows5.length < 30) return false;
       const agg = (a) => ({ t6: med(a.map((x) => x.t6)), t3: med(a.map((x) => x.t3)), n: a.length });
       const byKind = {};
-      for (const k of new Set(rows4.map((r) => r.k))) byKind[k] = agg(rows4.filter((r) => r.k === k));
-      set(KEY4, { at: Date.now(), all: agg(rows4), byKind });
+      for (const k of new Set(rows5.map((r) => r.k))) byKind[k] = agg(rows5.filter((r) => r.k === k));
+      set(KEY4, { at: Date.now(), all: agg(rows5), byKind });
       return true;
     } finally {
       running2 = false;
@@ -8561,9 +8886,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const s = steamOf(it);
     const graph2 = h?.sellGraph || s?.ask;
     if (!graph2?.length) return null;
-    const table = fill(it.hash);
-    if (table) {
-      const a2 = listAdviceFill({ table, sellGraph: graph2, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => receivedFromBuyer2(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
+    const table2 = fill(it.hash);
+    if (table2) {
+      const a2 = listAdviceFill({ table: table2, sellGraph: graph2, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => receivedFromBuyer2(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (a2) return a2;
     }
     const typ = typical(it.hash);
@@ -8682,11 +9007,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (items.length) render();
     });
     setPlanHooks({ render: () => el && render(), reload: () => el && load3() });
-    load().then((fresh4) => {
-      if (fresh4 && items.length) render();
+    load().then((fresh3) => {
+      if (fresh3 && items.length) render();
     });
-    setTimeout(() => ensure3().then((fresh4) => {
-      if (fresh4 && items.length) render();
+    setTimeout(() => ensure3().then((fresh3) => {
+      if (fresh3 && items.length) render();
     }), 9e4);
     setInterval(watchTick, 10 * 6e4);
     load3();
@@ -8873,11 +9198,11 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const main2 = await inventory(void 0, a[0], a[1]);
     if (!(a[0] === 730 && a[1] === 2)) return main2;
     const extra = [.../* @__PURE__ */ new Set([...get("ctx730", [2]), 16])].filter((c) => c !== 2);
-    const seen = new Set(main2.map((i) => i.assetid));
+    const seen2 = new Set(main2.map((i) => i.assetid));
     for (const c of extra) {
       try {
-        for (const it of await inventory(void 0, 730, c)) if (!seen.has(it.assetid)) {
-          seen.add(it.assetid);
+        for (const it of await inventory(void 0, 730, c)) if (!seen2.has(it.assetid)) {
+          seen2.add(it.assetid);
           main2.push(it);
         }
       } catch (e) {
@@ -9217,7 +9542,7 @@ ${L("inventory.theSameWearAndStattrak")}`)}" aria-label="${L("inventory.showOnTh
       const beaten = low != null && low < it.listPrice;
       return `<div class="gi listed ${sellWatch.get(it.hash) ? "mark" : ""} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}
 ${L("inventory.listedOnTheMarketYou")}">
-    <div class="qs"><button class="red" data-q="unlist" title="${L("inventory.takesTheListingOffThe")}">\u2715 ${L("inventory.takeOff")}</button></div>
+    <div class="qs"><button class="red" data-q="unlist" title="${L("inventory.takesTheListingOffThe")}">\u2715 ${L("inventory.takeOff")}</button>${inspectBtn(it.inspect, "insp")}</div>
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? analyzeBtn(it.hash, it.appid || 730, "an") : ""}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ": " + s.name)}">`).join("")}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, "128fx96f")}">${g.qty > 1 ? `<span class="qty" title="${L("inventory.identicalUnitsInThisGroup", { qty: g.qty })}">\xD7${g.qty}</span>` : ""}
@@ -9237,7 +9562,7 @@ ${L("inventory.listedOnTheMarketYou")}">
     const locked = !it.marketable && it.lock;
     return `<div class="gi ${sel.has(g.key) ? "sel" : ""} ${locked ? "locked" : ""} ${sellWatch.get(it.hash) ? "mark" : ""} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}${it.nameTag ? `
 Name tag: ${esc(it.nameTag)}` : ""}${it.lock ? "\n" + esc(it.lock) : ""}">
-    ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L("inventory.listOnTheMarketA")}">${L("inventory.list")}</button><button class="g" data-q="instant" title="${L("inventory.sellRightAwayToThe2")}">\u26A1 ${L("inventory.now")}</button></div>` : locked ? `<div class="qs"><button data-q="plan" title="${L("inventory.illListThisItemMyself")}">\u23F0 ${planOf(it.hash) ? L("inventory.changeTheSalePlan") : L("inventory.planASale")}</button></div>` : ""}
+    ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L("inventory.listOnTheMarketA")}">${L("inventory.list")}</button><button class="g" data-q="instant" title="${L("inventory.sellRightAwayToThe2")}">\u26A1 ${L("inventory.now")}</button>${inspectBtn(it.inspect, "insp")}</div>` : locked ? `<div class="qs"><button data-q="plan" title="${L("inventory.illListThisItemMyself")}">\u23F0 ${planOf(it.hash) ? L("inventory.changeTheSalePlan") : L("inventory.planASale")}</button>${inspectBtn(it.inspect, "insp")}</div>` : it.inspect ? `<div class="qs">${inspectBtn(it.inspect, "insp")}</div>` : ""}
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? analyzeBtn(it.hash, it.appid || 730, "an") : ""}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ": " + s.name)}">`).join("")}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, "128fx96f")}">${g.qty > 1 ? `<span class="qty" title="${L("inventory.identicalUnitsInThisGroup", { qty: g.qty })}">\xD7${g.qty}</span>` : ""}
@@ -9323,7 +9648,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     const rule = sellRules2.get(it.hash) || {};
     const h = await hist(it.appid, it.hash);
     const a = adviceOf(it, h);
-    const table = fill(it.hash);
+    const table2 = fill(it.hash);
     const N = a?.method === "fill" ? a.horizon : null;
     const cheapest = h.lowestSell;
     const quick2 = a?.quick ?? (cheapest ? Math.max(MIN_BUYER, cheapest - settings.undercut) : null);
@@ -9335,7 +9660,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     if (h.highestBuy && !presets.some((x) => x.p === h.highestBuy)) presets.push({ p: h.highestBuy, label: `\u26A1 ${L("inventory.rightAway")}`, sub: L("inventory.toTheHighestBuyOrder") });
     if (rule.target != null && !presets.some((x) => x.p === rule.target)) presets.push({ p: rule.target, label: L("inventory.saved2"), sub: L("inventory.yourTargetPrice") });
     const ref = unitPrice(it).v || cheapest;
-    const info3 = (m) => {
+    const info4 = (m) => {
       const box2 = m.querySelector("#ls-info");
       const v = parsePrice(m.querySelector("#ls-price").value);
       if (isNaN(v) || v < MIN_BUYER) {
@@ -9348,7 +9673,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       const pr = profitOf(g, listed2);
       if (pr) msgs.push(`${L("inventory.resultAgainstTheCost")}${pr.approx ? L("inventory.estimatedCost") : ""}: <b class="${pr.v >= 0 ? "ok" : "err"}">${pr.v >= 0 ? "+" : "\u2212"}${f(Math.abs(pr.v))}${pr.pct != null ? ` (${pr.v >= 0 ? "+" : "\u2212"}${Math.round(Math.abs(pr.pct) * 100)}%)` : ""}</b>${g.qty > 1 ? L("inventory.perUnit2") : ""}`);
       if (listed2 !== v) msgs.push(`<span class="warn">${L("inventory.doesntExistOnSteamThe", { v: f(v), listed: f(listed2) })}</span>`);
-      const c = table && N ? sellChance(table, N, listed2, h.sellGraph) : null;
+      const c = table2 && N ? sellChance(table2, N, listed2, h.sellGraph) : null;
       if (c != null) msgs.push(`${L("inventory.chanceToSellWithin", { N: daysTxt(N) })}: <b class="${c >= 0.5 ? "ok" : c >= 0.25 ? "warn" : "err"}">${pctOf(c)}</b> <span class="sub">${L("inventory.fromTheItemsHistory")}</span>`);
       if (h.highestBuy && listed2 <= h.highestBuy) msgs.push(`<span class="warn">${L("inventory.notAboveTheHighestBuy")}</span>`);
       else if (quick2 && listed2 < quick2) msgs.push(`<span class="warn">${L("inventory.cheaperThanNeededToBe", { cheapest: f(cheapest) })}</span>`);
@@ -9365,16 +9690,16 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       collect: (m) => parsePrice(m.querySelector("#ls-price").value),
       onOpen: (m) => {
         const inp = m.querySelector("#ls-price");
-        inp.addEventListener("input", () => info3(m));
+        inp.addEventListener("input", () => info4(m));
         inp.addEventListener("keydown", (e) => {
           if (e.key === "Enter") m.querySelector('[data-r="1"]').click();
         });
         m.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => {
           inp.value = toInput(+b.dataset.set);
-          info3(m);
+          info4(m);
           inp.focus();
         }));
-        info3(m);
+        info4(m);
         inp.focus();
         inp.select();
       }
@@ -9436,11 +9761,11 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       }
     }
     progress(0);
-    const table = `<div style="max-height:50vh;overflow:auto"><table><tr><th>${L("inventory.item")}</th><th>${L("inventory.price2")}</th><th>${L("inventory.youGet4")}</th></tr>${plan.map((p, j) => `
+    const table2 = `<div style="max-height:50vh;overflow:auto"><table><tr><th>${L("inventory.item")}</th><th>${L("inventory.price2")}</th><th>${L("inventory.youGet4")}</th></tr>${plan.map((p, j) => `
     <tr><td>${esc(p.g.rep.name)}${p.g.qty > 1 ? ` \xD7${p.g.qty}` : ""}<div class="sub">${esc(p.note)}</div></td>
     <td><input class="p" data-j="${j}" value="${toInput(p.price)}"></td><td class="sub">${p.price ? fmt(receivedFromBuyer2(p.price) * p.g.qty) : "-"}</td></tr>`).join("")}</table></div>
     <div class="sub" style="margin-top:8px">${L("inventory.totalYouGet")}: <b>${fmt(plan.reduce((s, p) => s + (p.price ? receivedFromBuyer2(p.price) * p.g.qty : 0), 0))}</b>. ${L("inventory.anEmptyFieldSkip")}</div>`;
-    const edited = await ask(L("inventory.confirmThePrices"), table, {
+    const edited = await ask(L("inventory.confirmThePrices"), table2, {
       ok: L("inventory.list"),
       wide: true,
       collect: (m) => [...m.querySelectorAll("input[data-j]")].map((inp) => {
@@ -9757,13 +10082,13 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
         (times.get(k) || times.set(k, []).get(k)).push(e.t);
       }
     }
-    const rows4 = /* @__PURE__ */ new Map();
+    const rows5 = /* @__PURE__ */ new Map();
     for (const t of market) if (noon(t.t)) {
       const k = `${t.type}|${t.hash}|${day2(t.t)}`;
-      (rows4.get(k) || rows4.set(k, []).get(k)).push(t);
+      (rows5.get(k) || rows5.set(k, []).get(k)).push(t);
     }
     const exact = /* @__PURE__ */ new Map();
-    for (const [k, rs] of rows4) {
+    for (const [k, rs] of rows5) {
       const ts = (times.get(k) || []).sort((a, b) => a - b);
       if (!ts.length) continue;
       rs.sort((a, b) => numCmp(String(a.key), String(b.key)));
@@ -10130,8 +10455,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       setTimeout(() => syncInv(true), 3e3);
     } else if (!isComplete() || otherApps().some((a) => !isComplete(a)) || Date.now() - syncedAt() > 36e5) setTimeout(() => syncInv(false), 3e3);
     del("keyPrice");
-    load().then((fresh4) => {
-      if (fresh4) render2();
+    load().then((fresh3) => {
+      if (fresh3) render2();
     });
     setTimeout(() => ensure(() => {
       invalidate();
@@ -10158,8 +10483,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   var chainBusy = false;
   var anyBusy = () => mBusy || ihBusy || sBusy || chainBusy;
   var syncUi = () => el2?.querySelectorAll('[data-a="syncall"], [data-a="fullall"]').forEach((b) => b.disabled = anyBusy());
-  var once = (busy2, set2, fn) => async (...a) => {
-    if (busy2()) return;
+  var once = (busy3, set2, fn) => async (...a) => {
+    if (busy3()) return;
     set2(true);
     syncUi();
     try {
@@ -10215,15 +10540,15 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
           const topId = top ? Number(top.key.split("_")[1]) : 0;
           dateOf = makeDateOf(anchors, topId ? [topId, Math.min(top.t, Date.now())] : null);
         }
-        const page2 = parseMyHistoryHtml(d, parse, /* @__PURE__ */ new Date(), dateOf);
+        const page3 = parseMyHistoryHtml(d, parse, /* @__PURE__ */ new Date(), dateOf);
         if (start === 0) {
-          const newest = [...page2].sort((a, b) => b.t - a.t)[0];
+          const newest = [...page3].sort((a, b) => b.t - a.t)[0];
           if (newest) log(`${L("history.historyNewestMarketTrade")}, ${new Date(newest.t).toLocaleString()} ${newest.type === "buy" ? L("history.buy") : L("history.sale")} ${newest.hash}`);
         }
-        let fresh4 = 0;
-        for (const t of page2) {
+        let fresh3 = 0;
+        for (const t of page3) {
           if (!trades[t.key]) {
-            fresh4++;
+            fresh3++;
             added++;
           }
           const price = t.price;
@@ -10235,7 +10560,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
         const evs = (d.results_html || "").includes("history_row_") ? 1 : 0;
         progress(Math.min(start + PAGE, total), total);
         el2.querySelector("#h-info").textContent = L("history.downloadedEvents", { start: Math.min(start + PAGE, total), total });
-        if (!full && page2.length && !fresh4) break;
+        if (!full && page3.length && !fresh3) break;
         if (!evs) break;
         start += PAGE;
         if (start % 1e3 === 0) keep();
@@ -10392,7 +10717,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       };
     }).filter((x) => x.active);
     for (const x of per) x.todayLow = nowPrice(x.hash);
-    const rows4 = sort.apply(per, {
+    const rows5 = sort.apply(per, {
       name: (x) => x.hash,
       bought: (x) => x.bought,
       sold: (x) => x.sold,
@@ -10400,10 +10725,10 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       result: (x) => x.result,
       realized: (x) => x.result
     });
-    renderPager("tx", rows4.length);
-    el2.querySelector("#tx-h .cnt").textContent = `(${rows4.length})`;
+    renderPager("tx", rows5.length);
+    el2.querySelector("#tx-h .cnt").textContent = `(${rows5.length})`;
     const money = (v) => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${fmt(Math.round(v))}</span>`;
-    el2.querySelector("#h-tbl tbody").innerHTML = rows4.length ? pageOf("tx", rows4).map((x) => {
+    el2.querySelector("#h-tbl tbody").innerHTML = rows5.length ? pageOf("tx", rows5).map((x) => {
       const m = meta.get(x.hash) || {};
       const est2 = estHashes.has(x.hash) || fxHashes.has(x.hash) ? ` <span class="warn" title="${L("history.someAmountsAreEstimatedNo")}">\u2248</span>` : "";
       const fls = floatsOf(x.hash);
@@ -10433,10 +10758,10 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     const sib = x.kind === "wymiana" ? tradeEv.filter((y) => Math.abs(y.t - x.t) <= 12e4) : [x];
     const outs = [], ins = [];
     for (const app2 of new Set(sib.map((y) => y.app || 730))) {
-      const rows4 = sib.filter((y) => (y.app || 730) === app2);
+      const rows5 = sib.filter((y) => (y.app || 730) === app2);
       const tag = (i) => ({ ...i, app: app2 });
-      outs.push(...rows4.reduce((a, y) => y.minus.length > a.length ? y.minus : a, []).map(tag));
-      ins.push(...rows4.reduce((a, y) => y.plus.length > a.length ? y.plus : a, []).map(tag));
+      outs.push(...rows5.reduce((a, y) => y.minus.length > a.length ? y.minus : a, []).map(tag));
+      ins.push(...rows5.reduce((a, y) => y.plus.length > a.length ? y.plus : a, []).map(tag));
     }
     if (!outs.length) return { cost: 0, outs };
     const est2 = (i) => i.hash ? estimate(String(i.app || 730), i.hash, x.t) : null;
@@ -10463,7 +10788,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     return caseIdx.m.get(patternKey(hash)) || [];
   }
   var seenIdx = null;
-  function firstSeen(hash, sale) {
+  function firstSeen2(hash, sale) {
     const at = syncedAt();
     if (!seenIdx || seenIdx.at !== at) {
       const m = /* @__PURE__ */ new Map();
@@ -10494,14 +10819,14 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     }
     if (first && x.t < first) return line(none, L("history.olderThanTheInventoryHistory"), L("history.soldAndTheSteamInventory", { t: day2(x.t), first: day2(first) }));
     const cases2 = casesWith(x.hash);
-    const seen = firstSeen(x.hash, x.t);
-    const opened = (memo?.co?.rows || []).filter((r) => r.caseIt?.hash && cases2.includes(r.caseIt.hash) && r.e.t <= seen && r.e.t > seen - 14 * 864e5);
+    const seen2 = firstSeen2(x.hash, x.t);
+    const opened = (memo?.co?.rows || []).filter((r) => r.caseIt?.hash && cases2.includes(r.caseIt.hash) && r.e.t <= seen2 && r.e.t > seen2 - 14 * 864e5);
     if (opened.length) {
       const c = opened[0].caseIt.hash;
       const n = opened.filter((r) => r.caseIt.hash === c).length;
-      return line(none, L("history.probablyFromThe", { c: esc(c) }), L("history.steamDidntRecordWhereThis", { c, seen: day2(seen), n, t: day2(opened[0].e.t) }));
+      return line(none, L("history.probablyFromThe", { c: esc(c) }), L("history.steamDidntRecordWhereThis", { c, seen: day2(seen2), n, t: day2(opened[0].e.t) }));
     }
-    if (cases2.length) return line(none, L("history.skinFromThe", { cases: esc(cases2[0]), cases2: cases2.length > 1 ? L("history.andOthers") : "" }), L("history.steamDidntRecordWhereThis2", { cases: cases2.join(", "), seen: day2(seen) }));
+    if (cases2.length) return line(none, L("history.skinFromThe", { cases: esc(cases2[0]), cases2: cases2.length > 1 ? L("history.andOthers") : "" }), L("history.steamDidntRecordWhereThis2", { cases: cases2.join(", "), seen: day2(seen2) }));
     return line(none, "", L("history.notBoughtOnTheMarket", { ih: isComplete() ? "" : L("history.theInventoryHistoryIsntFully") }));
   }
   function renderTx({ res, since, until = Infinity, all: all3, dropTx }) {
@@ -10514,8 +10839,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       for (const t of [...all3].sort((a, b) => a.t - b.t)) {
         if (t.type !== "buy") continue;
         const k = bk(t), u = unsoldOf.get(k) || 0, l = left2.get(t.hash) || 0;
-        const seen = Math.min(u, res.copies.get(k)?.gone || 0), extra = Math.min(u - seen, l);
-        if (seen + extra) goneOf.set(k, seen + extra);
+        const seen2 = Math.min(u, res.copies.get(k)?.gone || 0), extra = Math.min(u - seen2, l);
+        if (seen2 + extra) goneOf.set(k, seen2 + extra);
         if (extra) left2.set(t.hash, l - extra);
       }
     }
@@ -10625,7 +10950,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       const today = now == null || !t.price ? null : (now - t.price) / t.price * (t.type === "sell" ? -1 : 1);
       return { ...t, q, m, drop, pnl, low, now, today, unsold: t.type === "buy" ? unsoldOf.get(bk(t)) ?? 0 : 0, gone: t.type === "buy" ? goneOf.get(bk(t)) ?? 0 : 0, fates: t.type === "buy" ? fatesOf.get(bk(t)) || null : null, src: t.type === "sell" && !m && !drop ? srcOfSale.get(k) || null : null };
     });
-    const rows4 = txSort.apply(tx2, {
+    const rows5 = txSort.apply(tx2, {
       t: (x) => x.t,
       name: (x) => x.hash,
       type: (x) => x.type,
@@ -10639,7 +10964,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     };
     const groups2 = [], byKey = /* @__PURE__ */ new Map();
     const grouped = get("histGroup", true);
-    for (const x of rows4) {
+    for (const x of rows5) {
       const k = grouped ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
       if (g) {
         g.n += x.q;
@@ -10657,7 +10982,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
       groups2.push(ng);
     }
     renderPager("tx", groups2.length);
-    el2.querySelector("#tx-h .cnt").textContent = `(${rows4.length}${groups2.length < rows4.length ? L("history.inRows", { groups: groups2.length }) : ""})`;
+    el2.querySelector("#tx-h .cnt").textContent = `(${rows5.length}${groups2.length < rows5.length ? L("history.inRows", { groups: groups2.length }) : ""})`;
     const rowHtml = (g, child = false) => {
       const x = g.n > (g.x.q || 1) ? { ...g.x, pnl: g.pnl, unsold: g.unsold, gone: g.gone, fates: g.fates } : g.x;
       const many = g.n > 1;
@@ -10720,8 +11045,8 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
       if (!/terminal/i.test(x.hash || "")) return null;
       if (e._row) return { bought: e._row.drops.map(nm) };
       if (!e.minus?.some((i) => i.hash === x.hash)) return null;
-      const row = memo?.co?.rows.find((r) => r.terminal && r.e.unseal === e.id);
-      return { bought: row ? row.drops.map(nm) : null };
+      const row2 = memo?.co?.rows.find((r) => r.terminal && r.e.unseal === e.id);
+      return { bought: row2 ? row2.drops.map(nm) : null };
     };
     const what1 = (e, dated = true) => {
       const d = dated ? ` ${new Date(e.t).toLocaleDateString()}` : "", g = got(e);
@@ -10757,12 +11082,12 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
   async function syncInvNow(full) {
     if (!await ensureLogin()) return;
     ihTask = token();
-    const info3 = el2.querySelector("#ih-info");
+    const info4 = el2.querySelector("#ih-info");
     try {
       const n = await sync({ full, isCancelled: () => ihTask.cancelled, onProgress: (cnt, pages2, oldest2) => {
         invalidate();
         renderInv();
-        info3.textContent = L("history.downloadingNewEventsPages", { cnt, pages: pages2, oldest: oldest2 ? L("history.reached", { oldest: new Date(oldest2).toLocaleDateString() }) : "" });
+        info4.textContent = L("history.downloadingNewEventsPages", { cnt, pages: pages2, oldest: oldest2 ? L("history.reached", { oldest: new Date(oldest2).toLocaleDateString() }) : "" });
       } });
       log(L("history.inventoryHistoryEvents", { n }), "ok");
     } catch (e) {
@@ -10833,10 +11158,10 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
   async function syncStoreNow() {
     el2.querySelector("#cs-info").textContent = L("history.downloadingThePurchaseHistory");
     try {
-      const rows4 = await sync2({ onProgress: (n) => {
+      const rows5 = await sync2({ onProgress: (n) => {
         el2.querySelector("#cs-info").textContent = L("history.purchaseHistory", { n });
       } });
-      log(L("history.steamPurchaseHistoryEntriesCs2", { rows: rows4.length, isCS: rows4.filter(isCS).length }), "ok");
+      log(L("history.steamPurchaseHistoryEntriesCs2", { rows: rows5.length, isCS: rows5.filter(isCS).length }), "ok");
     } catch (e) {
       log(L("history.steamPurchaseHistory") + e.message, "err");
     }
@@ -10865,12 +11190,12 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
     };
   }
   function tradeDeduper() {
-    const seen = /* @__PURE__ */ new Map();
+    const seen2 = /* @__PURE__ */ new Map();
     return (x, hash, n) => {
       if (x.kind !== "wymiana") return n;
       const k = Math.round(x.t / 12e4) + "|" + hash;
-      const add = Math.max(0, n - (seen.get(k) || 0));
-      seen.set(k, Math.max(n, seen.get(k) || 0));
+      const add = Math.max(0, n - (seen2.get(k) || 0));
+      seen2.set(k, Math.max(n, seen2.get(k) || 0));
       return add;
     };
   }
@@ -10966,7 +11291,7 @@ ${L("history.allUnitsToday", { n: g.n })}: ${fmt(x.now * g.n)}${x.type === "buy"
       return x;
     };
     const net4 = (p) => p == null ? null : receivedFromBuyer2(p);
-    const rows4 = opens.map((e) => {
+    const rows5 = opens.map((e) => {
       const caseIt = e.minus.find((i) => !isKey(i)) || (e.terminal ? { name: "Terminal" } : null);
       const keyIt = e.minus.find(isKey);
       let caseCost = null, caseSrc = "";
@@ -11043,32 +11368,32 @@ ${L("history.value")}: ${how}` };
       const unknownPaid = !!e.terminal && paid == null && drops.length > 0;
       return { e, caseIt, keyIt, caseCost, caseSrc, keyCost: keyCost2, keySrc, drops, cost, value, profit: known && !unknownPaid ? value - cost : null, terminal: !!e.terminal, paid, paidSrc, unknownPaid };
     });
-    return { rows: rows4.reverse(), waiting };
+    return { rows: rows5.reverse(), waiting };
   }
   var srcText = (s = "") => s.replace(/^(kupiona|z wymiany|z dropu|wpisane|historia zakupów)/, (m) => ({ kupiona: L("history.bought3"), "z wymiany": L("history.fromATrade2"), "z dropu": L("history.fromADrop"), wpisane: L("history.entered"), "historia zakup\xF3w": L("history.purchaseHistory2") })[m]);
   function renderCases() {
     if (!el2) return;
     const since = period ? Date.now() - period * 864e5 : 0;
     const { rows: allRows, waiting } = cases();
-    const rows4 = allRows.filter((r) => r.e.t >= since);
-    const done2 = rows4.filter((r) => r.profit != null);
-    const spent = rows4.reduce((s, r) => s + r.cost, 0);
-    const value = rows4.reduce((s, r) => s + (r.unknownPaid ? 0 : r.value), 0);
-    const spentTerm = rows4.reduce((s, r) => s + (r.terminal ? r.cost : 0), 0);
-    const spentT = rows4.reduce((s, r) => s + (r.unknownPaid ? r.cost : 0), 0);
-    const best = [...rows4].sort((a, b) => b.value - a.value)[0];
+    const rows5 = allRows.filter((r) => r.e.t >= since);
+    const done2 = rows5.filter((r) => r.profit != null);
+    const spent = rows5.reduce((s, r) => s + r.cost, 0);
+    const value = rows5.reduce((s, r) => s + (r.unknownPaid ? 0 : r.value), 0);
+    const spentTerm = rows5.reduce((s, r) => s + (r.terminal ? r.cost : 0), 0);
+    const spentT = rows5.reduce((s, r) => s + (r.unknownPaid ? r.cost : 0), 0);
+    const best = [...rows5].sort((a, b) => b.value - a.value)[0];
     const plus = done2.filter((r) => r.profit > 0).length;
-    el2.querySelector("#cs-h .cnt").textContent = `(${rows4.length})`;
+    el2.querySelector("#cs-h .cnt").textContent = `(${rows5.length})`;
     el2.querySelector("#cs-info").textContent = (period ? L("history.periodLastDaysChangeIt", { period }) : "") + (waiting ? L("history.estimatingPrices", { waiting }) : "") + (syncedAt() ? L("history.dataFromTheInventoryHistory") : L("history.syncTheInventoryHistoryThe")) + (syncedAt2() ? L("history.purchaseHistoryCs2Purchases", { isCS: all2().filter(isCS).length }) : "");
-    el2.querySelector("#cs-cards").innerHTML = rows4.length ? `
-    <div class="card"><div class="k">${L("history.openings")}</div><div class="v">${rows4.length}</div><div class="sub">${done2.length ? L("history.inProfit", { plus, done: done2.length }) : L("history.workingOutTheResult")}</div></div>
+    el2.querySelector("#cs-cards").innerHTML = rows5.length ? `
+    <div class="card"><div class="k">${L("history.openings")}</div><div class="v">${rows5.length}</div><div class="sub">${done2.length ? L("history.inProfit", { plus, done: done2.length }) : L("history.workingOutTheResult")}</div></div>
     <div class="card"><div class="k">${L("history.openingCost")}</div><div class="v">${fmt(spent)}</div><div class="sub" title="${esc(`${L("history.casesAndKeys")}: ${fmt(spent - spentTerm)}
 ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTerm ? L("history.casesTerminals", { spent: fmt(spent - spentTerm), spentTerm: fmt(spentTerm) }) : L("history.casesKeys")}</div></div>
     <div class="card"><div class="k">${L("history.dropValue")}</div><div class="v">${fmt(value)}</div><div class="sub">${L("history.afterTheFee")}</div></div>
     <div class="card"><div class="k">${L("history.profitLossOnCases")}</div><div class="v ${value - (spent - spentT) >= 0 ? "pos" : "neg"}">${fmt(value - (spent - spentT))}</div><div class="sub">${spent - spentT ? pct((value - (spent - spentT)) / (spent - spentT)) : "-"}${spentT ? L("history.withoutTerminalsWithNoAmount") : ""}</div></div>
     ${best ? `<div class="card"><div class="k">${L("history.bestDrop")}</div><div class="v" style="font-size:14px;color:#${esc(best.drops[0]?.color || "fff")}">${esc(best.drops[0]?.name || "")}</div><div class="sub">${fmt(best.value)} \xB7 ${new Date(best.e.t).toLocaleDateString()}</div></div>` : ""}` : "";
-    renderPager("cs", rows4.length);
-    el2.querySelector("#cs-list").innerHTML = rows4.length ? `<table><thead><tr><th>${L("history.date")}</th><th>${L("history.caseTerminal")}</th><th>${L("history.cost2")}</th><th>${L("history.dropPurchase")}</th><th>${L("history.whatHappenedToIt")}</th><th>${L("history.value")}</th><th>${L("history.profitLoss")}</th></tr></thead><tbody>${pageOf("cs", rows4).map((r) => `
+    renderPager("cs", rows5.length);
+    el2.querySelector("#cs-list").innerHTML = rows5.length ? `<table><thead><tr><th>${L("history.date")}</th><th>${L("history.caseTerminal")}</th><th>${L("history.cost2")}</th><th>${L("history.dropPurchase")}</th><th>${L("history.whatHappenedToIt")}</th><th>${L("history.value")}</th><th>${L("history.profitLoss")}</th></tr></thead><tbody>${pageOf("cs", rows5).map((r) => `
     <tr><td style="white-space:nowrap">${new Date(r.e.t).toLocaleString()}</td>
     <td><span class="tag" style="margin-right:5px;${r.terminal ? "border-color:#8a6d1f;color:#e6c35c" : ""}" title="${r.terminal ? L("history.terminalOnceUnsealedYouCan") : L("history.aCaseOpenedWithA")}">${r.terminal ? "terminal" : L("history.case")}</span>${esc((r.caseIt?.name || "?").replace(/^Sealed /, ""))}${r.terminal && r.drops.length && r.paidSrc !== "historia zakup\xF3w" ? `<label class="sub" style="display:flex;gap:4px;align-items:center;margin-top:2px">${L("history.paid")} <input class="p" data-termpaid="${esc(r.e.id)}" value="${r.paidSrc === "wpisane" ? toInput(r.paid) : ""}" placeholder="${r.paidSrc === "historia zakup\xF3w" ? esc(toInput(r.paid)) : L("history.amount")}" style="width:64px;padding:2px 5px"></label>` : ""}</td>
     <td>${fmt(r.cost)}<div class="sub">${r.paid != null ? `${L("history.inGamePurchase")} ${fmt(r.paid)} (${srcText(r.paidSrc)}) \xB7 ` : ""}${r.caseIt ? `${r.terminal ? "terminal" : L("history.case")} ${r.caseCost != null ? fmt(r.caseCost) : "\u2026"} (${srcText(r.caseSrc)})` : ""}${r.keyIt ? ` \xB7 ${L("history.key")} ${fmt(r.keyCost)} (${r.keySrc})` : ""}</div></td>
@@ -11144,36 +11469,36 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     };
     const m = /* @__PURE__ */ new Map();
-    const row = (t) => {
+    const row2 = (t) => {
       const k = key(t);
       return m.get(k) || m.set(k, { k, t, flip: 0, nf: 0, wins: 0, cases: 0, nc: 0, open: 0, spent: 0, recv: 0 }).get(k);
     };
     for (const r of res.realized) if (inR(r.t)) {
-      const x = row(r.t);
+      const x = row2(r.t);
       x.flip += r.pnl;
       x.nf++;
       if (r.pnl > 0) x.wins++;
     }
     for (const t of all3) if (inR(t.t)) {
-      const x = row(t.t);
+      const x = row2(t.t);
       if (t.type === "buy") x.spent += t.price * t.amount;
       else x.recv += t.price * t.amount;
     }
     for (const r of memo?.co?.rows || []) if (inR(r.e.t)) {
-      const x = row(r.e.t);
+      const x = row2(r.e.t);
       x.open++;
       if (r.profit != null) {
         x.cases += r.profit;
         x.nc++;
       }
     }
-    const rows4 = [...m.values()].sort((a, b) => b.k.localeCompare(a.k));
-    if (!rows4.length) {
+    const rows5 = [...m.values()].sort((a, b) => b.k.localeCompare(a.k));
+    if (!rows5.length) {
       box2.innerHTML = `<div class="sub" style="padding:6px 0">${L("history.noTradesInThisPeriod")}</div>`;
       return;
     }
-    monthsOpen ||= /* @__PURE__ */ new Set([rows4[0].k.slice(0, 4)]);
-    box2.innerHTML = `<div class="sub" style="display:flex;gap:10px;align-items:baseline;margin:6px 0 2px"><b style="color:#c6d4df;font-size:13px">${L("history.resultByMonth")}</b><span>${L("history.flipsAndCasesWithA")}</span></div>${monthsHtml(rows4, monthsOpen, (v) => fmt(Math.round(v)))}`;
+    monthsOpen ||= /* @__PURE__ */ new Set([rows5[0].k.slice(0, 4)]);
+    box2.innerHTML = `<div class="sub" style="display:flex;gap:10px;align-items:baseline;margin:6px 0 2px"><b style="color:#c6d4df;font-size:13px">${L("history.resultByMonth")}</b><span>${L("history.flipsAndCasesWithA")}</span></div>${monthsHtml(rows5, monthsOpen, (v) => fmt(Math.round(v)))}`;
     box2.onclick = (e) => {
       const y = e.target.closest("[data-year]")?.dataset.year;
       if (!y) return;
@@ -11336,7 +11661,7 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
   // src/features/sellsignals.js
   var hist2 = bucket("sellHist");
   var TTL = 12 * 36e5;
-  var DAY2 = 864e5;
+  var DAY3 = 864e5;
   var costs = null;
   var costsAt = 0;
   function costOf(hash) {
@@ -11350,9 +11675,9 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     }
     return costs.get(hash) ?? null;
   }
-  function prune2(days = 14) {
+  function prune3(days = 14) {
     const all3 = hist2.all();
-    const lim = Date.now() - days * DAY2;
+    const lim = Date.now() - days * DAY3;
     const old = Object.keys(all3).filter((k) => (all3[k]?.at || 0) < lim);
     if (!old.length) return;
     for (const k of old) delete all3[k];
@@ -11390,7 +11715,7 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     const h = hist2.get(hash);
     if (!h?.p) return null;
     const within = (days2) => {
-      const since = Date.now() - days2 * DAY2;
+      const since = Date.now() - days2 * DAY3;
       return h.p.filter((p) => p[0] >= since && p[2] > 0);
     };
     const units2 = (pts2) => pts2.reduce((x, p) => x + p[2], 0);
@@ -11409,11 +11734,11 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
         if (isCancelled()) break;
         try {
           const pts = await priceHistory(x.appid || 730, x.hash);
-          const since = Date.now() - 35 * DAY2;
+          const since = Date.now() - 35 * DAY3;
           const days = /* @__PURE__ */ new Map();
           for (const p of pts) {
             if (p.t < since) continue;
-            const d = Math.floor(p.t / DAY2) * DAY2;
+            const d = Math.floor(p.t / DAY3) * DAY3;
             const a = days.get(d) || [0, 0];
             a[0] += p.price * (p.vol || 1);
             a[1] += p.vol || 1;
@@ -11430,7 +11755,7 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
           } catch {
           }
           const e = { at: Date.now(), d: [...days].sort((a, b) => a[0] - b[0]).map(([d, [s, v]]) => [d, Math.round(s / v), v]), f, rt, fv: FILL_V };
-          if (!f) e.p = pts.filter((p) => p.t >= Date.now() - 30 * DAY2 && p.vol > 0).slice(-400).map((p) => [p.t, p.price, p.vol]);
+          if (!f) e.p = pts.filter((p) => p.t >= Date.now() - 30 * DAY3 && p.vol > 0).slice(-400).map((p) => [p.t, p.price, p.vol]);
           hist2.set(x.hash, e);
         } catch (e) {
           if (e.status === 429) break;
@@ -11443,9 +11768,9 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     });
     return run;
   }
-  var avg = (rows4) => {
-    const v = rows4.reduce((s, r) => s + r[2], 0);
-    return v ? rows4.reduce((s, r) => s + r[1] * r[2], 0) / v : null;
+  var avg = (rows5) => {
+    const v = rows5.reduce((s, r) => s + r[2], 0);
+    return v ? rows5.reduce((s, r) => s + r[1] * r[2], 0) / v : null;
   };
   function signals(it, lowest) {
     if (!(it.marketable || it.lock) || !lowest) return [];
@@ -11461,11 +11786,11 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     const h = hist2.get(it.hash);
     if (h?.d?.length >= 5) {
       const now = Date.now();
-      const recentRows = h.d.filter((r) => r[0] >= now - 2 * DAY2);
+      const recentRows = h.d.filter((r) => r[0] >= now - 2 * DAY3);
       const recent = avg(recentRows), recentVol = recentRows.reduce((s, r) => s + r[2], 0);
-      const base = avg(h.d.filter((r) => r[0] >= now - 30 * DAY2 && r[0] < now - 2 * DAY2));
-      const a7 = avg(h.d.filter((r) => r[0] >= now - 7 * DAY2));
-      const prev = avg(h.d.filter((r) => r[0] < now - 7 * DAY2 && r[0] >= now - 28 * DAY2));
+      const base = avg(h.d.filter((r) => r[0] >= now - 30 * DAY3 && r[0] < now - 2 * DAY3));
+      const a7 = avg(h.d.filter((r) => r[0] >= now - 7 * DAY3));
+      const prev = avg(h.d.filter((r) => r[0] < now - 7 * DAY3 && r[0] >= now - 28 * DAY3));
       if (base && recent && recentVol >= 3 && recent >= base * (1 + th) && lowest >= base * (1 + th)) {
         out.push({ k: "high", label: L("sellsignals.priceyNow"), cls: "warn", title: L("sellsignals.overTheLast2Days", { recent: fmt(Math.round(recent)), recentVol, recent2: Math.round((recent / base - 1) * 100), base: fmt(Math.round(base)), lowest: fmt(lowest) }) });
       }
@@ -11505,15 +11830,15 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var worth = (sig) => sig.some((s) => s.k === "profit" || s.k === "high");
   function skipChooser(hash, net4 = (p) => receivedFromBuyer2(p)) {
-    const table = fill(hash), t = typical(hash);
+    const table2 = fill(hash), t = typical(hash);
     const perDay = t?.sold7 ? t.sold7 / 7 * LIST_SHARE : null;
-    return (levels2) => queueChoice({ table, perDay, levels: levels2, net: net4, undercut: settings.undercut, maxWaitDays: settings.maxWaitDays ?? 2 });
+    return (levels2) => queueChoice({ table: table2, perDay, levels: levels2, net: net4, undercut: settings.undercut, maxWaitDays: settings.maxWaitDays ?? 2 });
   }
   function typical(hash) {
     const h = hist2.get(hash);
     if (!h?.d?.length) return null;
     const now = Date.now();
-    const d7 = h.d.filter((r) => r[0] >= now - 7 * DAY2), d30 = h.d.filter((r) => r[0] >= now - 30 * DAY2);
+    const d7 = h.d.filter((r) => r[0] >= now - 7 * DAY3), d30 = h.d.filter((r) => r[0] >= now - 30 * DAY3);
     return { d7: avg(d7), d30: avg(d30), sold7: d7.reduce((s, r) => s + r[2], 0) };
   }
 
@@ -11567,7 +11892,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const h = planMarket.get(p.hash);
     if (!h) return { html: L("listings.checkingTheMarket"), tip: "", alert: false };
     const f = fmt, N = waitDays(), days = daysTxt(N);
-    const table = fill(p.hash);
+    const table2 = fill(p.hash);
     const low = h.lowestSell;
     let price = p.mode === "fixed" ? p.price : null, atMin = false;
     if (p.mode !== "fixed") {
@@ -11580,7 +11905,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     const cheapest = low ? `${L("listings.cheapest")} ${f(low)}` : "";
     if (price == null) return { html: `<div class="sub" style="margin-top:4px">${L("listings.todayNoMarketData")}</div>`, tip: cheapest, alert: false };
-    const c = table ? sellChance(table, N, price, h.sellGraph) : null;
+    const c = table2 ? sellChance(table2, N, price, h.sellGraph) : null;
     const what = p.mode === "fixed" ? L("listings.yourPrice") : atMin ? L("listings.yourMinimum") : L("listings.suggestion");
     const lines = [`${L("listings.today")}: ${what} ${f(price)}`, c != null ? `${L("listings.chanceWithin", { days })}: ${Math.round(c * 100)}%` : "", cheapest];
     let word = "", cls2 = "", why = "";
@@ -11785,8 +12110,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       tick();
     }, 1e3);
     root2.querySelector("tbody").addEventListener("change", onInput);
-    load().then((fresh4) => {
-      if (fresh4 && rows.length) render3();
+    load().then((fresh3) => {
+      if (fresh3 && rows.length) render3();
     });
     refresh();
   }
@@ -11969,10 +12294,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const v = snap(p, false);
       return rule.min != null && v < rule.min ? snap(rule.min, true) : v;
     };
-    const table = fill(r.hash);
-    if (table && r.h) {
+    const table2 = fill(r.hash);
+    if (table2 && r.h) {
       const others = othersGraph2(r);
-      const fa = listAdviceFill({ table, sellGraph: others.length ? others : r.h.sellGraph, highestBuy: r.h.highestBuy, net: (p) => receivedFromBuyer2(p, r.pub), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
+      const fa = listAdviceFill({ table: table2, sellGraph: others.length ? others : r.h.sellGraph, highestBuy: r.h.highestBuy, net: (p) => receivedFromBuyer2(p, r.pub), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (fa) {
         price = real(rule.max != null ? Math.min(fa.price, rule.max) : fa.price);
         const days = daysTxt(fa.horizon);
@@ -12108,7 +12433,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const e = evalListing(r, s);
       const main2 = `<tr data-id="${r.listingid}" class="${[r.checked ? "sel" : "", kid ? "kid" : ""].join(" ").trim()}">
       <td><input type="checkbox" data-f="chk" ${r.checked ? "checked" : ""}></td>
-      <td>${itemCell({ ...r, sub })}</td>
+      <td>${itemCell({ ...r, sub, inspect: r.item?.inspect })}</td>
       <td><b>${fmt(r.buyer)}</b><div class="sub">${L("listings.youGet")} ${fmt(r.recv)}</div>${e && e.k !== "ok" ? `<div class="sub ${e.cls}" title="${L("listings.theChanceThatSomeonePays", { days: e.days })}">${e.label}</div>` : ""}</td>
       <td>${chip(r)} ${autoTag}${r.h && r.comp != null ? `<div class="sub" style="margin-top:3px">${L("listings.cheapestOther")} ${fmt(r.comp)}</div>` : ""}${r.status ? `<div class="sub ${r.cls || ""}">${esc(r.status)}</div>` : ""}</td>
       <td style="white-space:nowrap"><div class="acts" style="flex-wrap:nowrap;align-items:center">
@@ -12140,10 +12465,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       </div>
     </div></td></tr>`;
     };
-    const seen = /* @__PURE__ */ new Map();
+    const seen2 = /* @__PURE__ */ new Map();
     const once2 = (k) => {
-      const n = seen.get(k) || 0;
-      seen.set(k, n + 1);
+      const n = seen2.get(k) || 0;
+      seen2.set(k, n + 1);
       return n ? `${k}#${n}` : k;
     };
     const blocks = [];
@@ -12317,7 +12642,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     summary();
     tick();
   }
-  function summary(running3 = false) {
+  function summary(running4 = false) {
     const box2 = el3?.querySelector("#l-comp");
     if (!box2) return;
     const checked = rows.filter((r) => r.h);
@@ -12330,7 +12655,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const high = evals.filter((e) => e.k === "high").length, cheap = evals.filter((e) => e.k === "cheap").length;
     if (high) parts.push(`<span class="err" title="${L("listings.atTheCurrentPriceThe")}">${high} ${L("listings.tooPriceyByTheHistory")}</span>`);
     if (cheap) parts.push(`<span class="warn" title="${L("listings.theyWillSellAlmostSurely")}">${cheap} ${L("listings.tooCheap")}</span>`);
-    if (checked.length && checked.length === rows.length && !beaten.length && !tied.length && !running3) parts.push(`<span class="ok">${L("listings.allYourListingsAreThe")}</span>`);
+    if (checked.length && checked.length === rows.length && !beaten.length && !tied.length && !running4) parts.push(`<span class="ok">${L("listings.allYourListingsAreThe")}</span>`);
     box2.innerHTML = parts.join(" \xB7 ");
     status("undercut", beaten.length ? `<b class="err">${L("listings.undercutListings")}: ${beaten.length}</b>` : null);
   }
@@ -12414,11 +12739,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
               t = p > l.buyer ? { price: p, reason: L("listings.raisingToTheSuggestedPrice") } : { price: null, reason: L("listings.itWouldHardlySellHigher") };
             }
           }
-          const row = rows.find((x) => x.listingid === l.listingid);
-          if (row) {
-            row.comp = comp;
-            row.lowest = h.lowestSell;
-            row.h = h;
+          const row2 = rows.find((x) => x.listingid === l.listingid);
+          if (row2) {
+            row2.comp = comp;
+            row2.lowest = h.lowestSell;
+            row2.h = h;
           }
           if (t.price != null) {
             jobs.push({ listing: l, price: t.price });
@@ -12442,10 +12767,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   function raiseCap(l, h, mine) {
     const net4 = (p) => receivedFromBuyer2(p, l.pub);
-    const table = fill(l.hash);
-    if (table) {
+    const table2 = fill(l.hash);
+    if (table2) {
       const others = othersGraph(h.sellGraph, mine);
-      const fa = listAdviceFill({ table, sellGraph: others.length ? others : h.sellGraph, highestBuy: h.highestBuy, net: net4, maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
+      const fa = listAdviceFill({ table: table2, sellGraph: others.length ? others : h.sellGraph, highestBuy: h.highestBuy, net: net4, maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (fa) return fa.price;
     }
     const typ = typical(l.hash);
@@ -12454,11 +12779,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   function updateAuto(st) {
     const on = settings.autoRelist;
-    const info3 = !on ? L("listings.off3") : !isLeader() ? L("listings.runsInAnotherTab") : st?.running ? L("listings.working") : L("listings.nextInMin", { min: Math.max(0, Math.round((auto.next - Date.now()) / 6e4)) });
-    status("autorelist", `Auto-relist: <b class="${on ? "ok" : "mut"}">${info3}</b>${lastAuto ? ` \xB7 ${L("listings.last")} ${timeAgo(lastAuto.at)}: ${esc(lastAuto.msg)}` : ""}`);
+    const info4 = !on ? L("listings.off3") : !isLeader() ? L("listings.runsInAnotherTab") : st?.running ? L("listings.working") : L("listings.nextInMin", { min: Math.max(0, Math.round((auto.next - Date.now()) / 6e4)) });
+    status("autorelist", `Auto-relist: <b class="${on ? "ok" : "mut"}">${info4}</b>${lastAuto ? ` \xB7 ${L("listings.last")} ${timeAgo(lastAuto.at)}: ${esc(lastAuto.msg)}` : ""}`);
     autoBtn();
     const i = document.getElementById("l-autoinfo");
-    if (i) i.textContent = info3 + (lastAuto ? ` \xB7 ${L("listings.last")}: ${lastAuto.msg}` : "");
+    if (i) i.textContent = info4 + (lastAuto ? ` \xB7 ${L("listings.last")}: ${lastAuto.msg}` : "");
   }
   var auto = every("auto-relist", () => settings.autoRelistEvery, () => settings.autoRelist, autoCycle, updateAuto);
 
@@ -12933,10 +13258,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   function updateAuto2(st) {
     const on = settings.autoBuy;
-    const info3 = !on ? L("buyorders.off2") : !isLeader() ? L("buyorders.runsInAnotherTab") : st?.running ? L("buyorders.working") : L("buyorders.nextInMin", { min: Math.max(0, Math.round((auto2.next - Date.now()) / 6e4)) });
-    status("autobuy", `${L("buyorders.autoOutbid")}: <b class="${on ? "ok" : "mut"}">${info3}</b>${lastAuto2 ? ` \xB7 ${timeAgo(lastAuto2.at)}: ${esc(lastAuto2.msg)}` : ""}`);
+    const info4 = !on ? L("buyorders.off2") : !isLeader() ? L("buyorders.runsInAnotherTab") : st?.running ? L("buyorders.working") : L("buyorders.nextInMin", { min: Math.max(0, Math.round((auto2.next - Date.now()) / 6e4)) });
+    status("autobuy", `${L("buyorders.autoOutbid")}: <b class="${on ? "ok" : "mut"}">${info4}</b>${lastAuto2 ? ` \xB7 ${timeAgo(lastAuto2.at)}: ${esc(lastAuto2.msg)}` : ""}`);
     const i = el4?.querySelector("#b-autoinfo");
-    if (i) i.textContent = info3;
+    if (i) i.textContent = info4;
   }
   var auto2 = every("auto-buy", () => settings.autoBuyEvery, () => settings.autoBuy, autoCycle2, updateAuto2);
 
@@ -12963,9 +13288,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var page = 0;
   var done = false;
   var cancel = () => task5?.cancel();
-  function mount5(root2, { busy: busy2 } = {}) {
+  function mount5(root2, { busy: busy3 } = {}) {
     el5 = root2;
-    onBusy = busy2 || onBusy;
+    onBusy = busy3 || onBusy;
     const s = get("stickerHunt", {});
     root2.innerHTML = `
     <div class="sf"><div class="row2 sf-lim">
@@ -13065,19 +13390,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return [...out.keys()];
   }
   function parseListing2(x) {
-    const d = x.description || {}, a = x.asset || {};
+    const a = x.asset || {};
     if (x.eCurrency && x.eCurrency !== wallet().currency) return null;
-    const prop = (id) => (a.asset_properties || []).find((p) => p.propertyid === id);
-    const seed = prop(1)?.int_value;
     return {
-      id: x.listingid,
-      hash: d.market_hash_name,
-      name: d.market_name || d.name || d.market_hash_name,
-      icon: d.icon_url,
-      color: d.name_color,
-      price: (x.unPrice || 0) + (x.unFee || 0),
-      float: prop(2)?.float_value ?? null,
-      seed: seed != null ? +seed : null,
+      ...parseMarketListing(x),
+      // price, float, seed, the item, photos, inspect, yours
       // property 4 of a sticker = how far it's scraped (0 = like new); charms don't have it
       acc: (a.asset_accessories || []).filter((c) => c.description?.market_hash_name).map((c) => ({
         hash: c.description.market_hash_name,
@@ -13128,7 +13445,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     if (!own) return;
     onBusy(true);
     try {
-      const seen = new Set(rows3.map((r) => r.id));
+      const seen2 = new Set(rows3.map((r) => r.id));
       for (const c of chunks) while (c.more && !tk.cancelled) {
         const ask2 = () => searchDescriptions({ ...c.qp, start: c.at });
         let d = await ask2();
@@ -13152,8 +13469,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         c.more = !!d?.more && ls.length > 0;
         for (const x of ls) {
           const r = parseListing2(x);
-          if (r?.hash && !seen.has(r.id)) {
-            seen.add(r.id);
+          if (r?.hash && !seen2.has(r.id)) {
+            seen2.add(r.id);
             rows3.push(r);
           }
         }
@@ -13211,12 +13528,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var scraped = (a) => a.wear > 0;
   function figures(r) {
-    const plain = books.get(r.hash);
+    const plain2 = books.get(r.hash);
     const vals = r.acc.filter((a) => !scraped(a)).map((a) => books.get(a.hash));
     const value = vals.reduce((s, v) => s + (v > 0 ? v : 0), 0);
     const priced = vals.every((v) => v !== void 0);
-    const extra = plain > 0 ? Math.max(0, r.price - plain) : null;
-    return { plain, value, priced, extra, share: extra != null && priced && value > 0 ? extra / value : null };
+    const extra = plain2 > 0 ? Math.max(0, r.price - plain2) : null;
+    return { plain: plain2, value, priced, extra, share: extra != null && priced && value > 0 ? extra / value : null };
   }
   function render5() {
     if (!el5) return;
@@ -13258,7 +13575,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     box2.innerHTML = `<table><thead><tr>${th("name", L("stickerhunt.item"), "", false)}${th("price", L("stickerhunt.price"))}${th("plain", L("stickerhunt.plain"), L("stickerhunt.plainTip"))}
     ${th("extra", L("stickerhunt.extra"), L("stickerhunt.extraTip"))}<th>${L("stickerhunt.accessories")}</th>${th("value", L("stickerhunt.value"), L("stickerhunt.valueTip"))}
     ${th("share", L("stickerhunt.share"), L("stickerhunt.shareTip"))}</tr></thead><tbody>${list2.map(({ r, f }) => {
-      const sub = [r.float != null ? `float ${r.float.toFixed(4)}` : "", r.seed != null ? `seed ${r.seed}` : ""].filter(Boolean).join(" \xB7 ");
+      const sub = [r.float != null ? `float ${r.float.toFixed(4)}` : "", r.seed != null ? `seed ${r.seed}` : "", extras({ ...r, inspect: null })].filter(Boolean).join(" \xB7 ");
       const counts = /* @__PURE__ */ new Map();
       for (const a of r.acc) {
         const k = `${a.hash}|${scraped(a) ? Math.round(a.wear * 100) : ""}`;
@@ -13271,7 +13588,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         return scraped(a) ? `<div style="opacity:.6" title="${esc(L("stickerhunt.scrapedTip"))}">${nm}<span class="sub">${L("stickerhunt.scraped", { p: pct(a.wear, 0) })}</span></div>` : `<div>${nm}<span class="sub">${money(books.get(a.hash))}</span></div>`;
       }).join("");
       const cls2 = f.share == null ? "" : f.share <= 0.2 ? "pos" : f.share >= 0.6 ? "neg" : "";
-      return `<tr><td>${itemCell({ hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub })}</td><td class="n"><b>${fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
+      return `<tr><td>${itemCell({ hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub, inspect: r.inspect })}</td><td class="n"><b>${fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
       <td class="n">${f.extra == null ? '<span class="sub">\u2026</span>' : fmt(f.extra)}</td><td class="acc-l">${acc || "-"}</td><td class="n">${f.priced ? money(f.value) : '<span class="sub">\u2026</span>'}</td>
       <td class="n ${cls2}">${f.share == null ? "-" : pct(f.share, 0)}</td></tr>`;
     }).join("")}</tbody></table>`;
@@ -13293,16 +13610,628 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     box2.innerHTML = html;
   }
 
+  // src/features/floatfinder.js
+  var el6;
+  var task6 = null;
+  var sort4 = sorter("none");
+  var rows4 = [];
+  var state = null;
+  var running3 = false;
+  var plain = /* @__PURE__ */ new Map();
+  var chosen = null;
+  var cancel2 = () => task6?.cancel();
+  var WEARS3 = [["", "any"], ["WearCategory0", "Factory New"], ["WearCategory1", "Minimal Wear"], ["WearCategory2", "Field-Tested"], ["WearCategory3", "Well-Worn"], ["WearCategory4", "Battle-Scarred"]];
+  var WEAPONS = [
+    ["pistols", ["CZ75-Auto", "Desert Eagle", "Dual Berettas", "Five-SeveN", "Glock-18", "P2000", "P250", "R8 Revolver", "Tec-9", "USP-S", "Zeus x27"]],
+    ["smgs", ["MAC-10", "MP5-SD", "MP7", "MP9", "P90", "PP-Bizon", "UMP-45"]],
+    ["rifles", ["AK-47", "AUG", "FAMAS", "Galil AR", "M4A1-S", "M4A4", "SG 553"]],
+    ["snipers", ["AWP", "G3SG1", "SCAR-20", "SSG 08"]],
+    ["shotguns", ["MAG-7", "Nova", "Sawed-Off", "XM1014"]],
+    ["mgs", ["M249", "Negev"]],
+    ["knives", ["Bayonet", "Bowie Knife", "Butterfly Knife", "Classic Knife", "Falchion Knife", "Flip Knife", "Gut Knife", "Huntsman Knife", "Karambit", "Kukri Knife", "M9 Bayonet", "Navaja Knife", "Nomad Knife", "Paracord Knife", "Shadow Daggers", "Skeleton Knife", "Stiletto Knife", "Survival Knife", "Talon Knife", "Ursus Knife"]],
+    ["gloves", ["Bloodhound Gloves", "Broken Fang Gloves", "Driver Gloves", "Hand Wraps", "Hydra Gloves", "Moto Gloves", "Specialist Gloves", "Sport Gloves"]]
+  ];
+  var WEAPON_SET = new Set(WEAPONS.flatMap(([, ws]) => ws));
+  var ALL = "*";
+  var GUNS = "guns";
+  var GROUP = "g:";
+  var NOT_GUNS = /* @__PURE__ */ new Set(["knives", "gloves"]);
+  var weaponsOf = (v) => v === ALL ? [...WEAPON_SET] : v === GUNS ? WEAPONS.filter(([g]) => !NOT_GUNS.has(g)).flatMap(([, ws]) => ws) : v?.startsWith(GROUP) ? WEAPONS.find(([g]) => GROUP + g === v)?.[1] || [] : v ? [v] : [];
+  var weaponLabel = (v) => v === ALL ? L("floatfinder.allWeapons") : v === GUNS ? L("floatfinder.allGuns") : v?.startsWith(GROUP) ? L("floatfinder.allOfGroup", { group: L("floatfinder.group_" + v.slice(GROUP.length)) }) : v;
+  var validWeapon = (v) => v === ALL || v === GUNS || WEAPON_SET.has(v) || WEAPONS.some(([g]) => GROUP + g === v);
+  var ASK_ABOVE = 300;
+  var PER_PAGE3 = 50;
+  var flt = { weapon: "", q: "", rare: "", extra: 0, pct: 0 };
+  var page2 = 0;
+  var onPage = [];
+  var LEVEL_RANK = { top: 0, user: 1, high: 2, mid: 3, low: 4 };
+  var MAX_PAGES = 5;
+  var PER_SKIN_MAX = 100;
+  var SEED_GAP = 5;
+  function patternSkins() {
+    const all3 = [...parseUser(userPatterns()).entries, ...STARTER, ...entries() || []];
+    const by = /* @__PURE__ */ new Map();
+    for (const e of all3) {
+      const key = patternKey(e.skin);
+      const x = by.get(key) || by.set(key, { key, skin: e.skin, seeds: /* @__PURE__ */ new Map() }).get(key);
+      if (/[A-Z]/.test(e.skin) && !/[A-Z]/.test(x.skin)) x.skin = e.skin;
+      for (const t of e.tiers) for (const s of t.seeds) if (!x.seeds.has(s) || LEVEL_RANK[t.level] < LEVEL_RANK[x.seeds.get(s)]) x.seeds.set(s, t.level);
+    }
+    const title = (s) => s.replace(/(^|[\s|(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    return [...by.values()].map((x) => ({ key: x.key, skin: /[A-Z]/.test(x.skin) ? x.skin : title(x.skin), seeds: [...x.seeds].map(([seed, level]) => ({ seed, level })) })).sort((a, b) => a.skin.localeCompare(b.skin));
+  }
+  function seedRanges(seeds, gap = SEED_GAP) {
+    const s = [...new Set(seeds)].sort((a, b) => a - b), out = [];
+    for (const x of s) {
+      const last = out[out.length - 1];
+      if (last && x - last[1] <= gap) last[1] = x;
+      else out.push([x, x]);
+    }
+    return out;
+  }
+  var skinOptions = (skins) => skins.map((x) => `<option value="${esc(x.key)}">${esc(x.skin)} (${x.seeds.length})</option>`).join("");
+  var form2 = () => ({
+    mode: el6.querySelector('input[name="ff-mode"]:checked')?.value || "float",
+    q: el6.querySelector("#ff-q").value.trim(),
+    weapon: el6.querySelector("#ff-weapon").value,
+    per: Math.max(1, Math.min(PER_SKIN_MAX, parseInt(el6.querySelector("#ff-per").value, 10) || 3)),
+    wear: el6.querySelector("#ff-wear").value,
+    quality: el6.querySelector("#ff-quality").value,
+    how: el6.querySelector("#ff-how").value,
+    min: el6.querySelector("#ff-min").value.trim(),
+    max: el6.querySelector("#ff-max").value.trim(),
+    skin: el6.querySelector("#ff-skin").value,
+    level: el6.querySelector("#ff-level").value,
+    pmin: parsePrice(el6.querySelector("#ff-pmin").value) || 0,
+    pmax: parsePrice(el6.querySelector("#ff-pmax").value) || 0
+  });
+  var priceFor2 = (f) => f.pmin || f.pmax ? { eCurrency: wallet().currency, ...f.pmin ? { unMin: Math.floor(f.pmin * 0.95) } : {}, ...f.pmax ? { unMax: Math.ceil(f.pmax * 1.05) } : {} } : null;
+  var inPrice = (f) => (x) => (!f.pmin || x.price >= f.pmin) && (!f.pmax || x.price <= f.pmax);
+  function mount6(root2) {
+    el6 = root2;
+    ensureFloatDb().then(() => render6());
+    const s = get("floatFinder", {});
+    const skins = patternSkins();
+    const wearOpts = `<option value="">${L("floatfinder.anyWear")}</option><optgroup label="${esc(L("floatfinder.perSkinWear"))}"><option value="${WORST}">${L("floatfinder.worstWear")}</option><option value="${BEST}">${L("floatfinder.bestWear")}</option></optgroup><optgroup label="${esc(L("floatfinder.oneWear"))}">${WEARS3.filter(([v]) => v).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</optgroup>`;
+    root2.innerHTML = `
+    <div class="sf ff-form">
+    <div class="row2 sf-top">
+      <span class="seg ff-mode">
+        <label><input type="radio" name="ff-mode" value="float" ${s.mode !== "pattern" ? "checked" : ""}>${L("floatfinder.modeFloat")}</label>
+        <label><input type="radio" name="ff-mode" value="pattern" ${s.mode === "pattern" ? "checked" : ""}>\u{1F48E} ${L("floatfinder.modePattern")}</label>
+      </span>
+      <label data-ff="float" style="position:relative">${L("floatfinder.weapon")}<button type="button" class="msel" id="ff-weapon-btn"></button><input type="hidden" id="ff-weapon" value="${esc(validWeapon(s.weapon) ? s.weapon : "")}"><div class="msel-pop single" id="ff-weapon-pop" hidden></div></label>
+      <label class="sf-q" data-ff="float" style="position:relative">${L("floatfinder.skin")}<input type="text" id="ff-q" autocomplete="off" placeholder="${esc(L("floatfinder.skinPlaceholder"))}" value="${esc(s.q || "")}"><div id="ff-sugg" class="sugg" hidden></div></label>
+      <label class="sf-q" data-ff="pattern">${L("floatfinder.skin")}<select id="ff-skin">${skinOptions(skins)}</select></label>
+      <label>${L("floatfinder.wear")}<select id="ff-wear">${wearOpts}</select></label>
+      <label data-ff="float">${L("floatfinder.quality")}<select id="ff-quality"><option value="">${L("floatfinder.anyQuality")}</option><option value="normal">${L("floatfinder.normal")}</option><option value="strange">StatTrak\u2122</option><option value="tournament">Souvenir</option></select></label>
+    </div>
+    <div class="row2 sf-lim">
+      <label data-ff="float">${L("floatfinder.how")}<select id="ff-how"><option value="low">${L("floatfinder.lowest")}</option><option value="high">${L("floatfinder.highest")}</option><option value="range">${L("floatfinder.range")}</option></select></label>
+      <label class="sf-from" data-ff="range">${L("floatfinder.floatRange")}<input id="ff-min" value="${esc(s.min || "")}" placeholder="${esc(L("floatfinder.from"))} 0.00"></label>
+      <label class="sf-to" data-ff="range">&nbsp;<input id="ff-max" value="${esc(s.max || "")}" placeholder="${esc(L("floatfinder.to"))} 1.00"></label>
+      <label data-ff="pattern" title="${esc(L("floatfinder.levelTip"))}">${L("floatfinder.level")}<select id="ff-level"><option value="top">${L("floatfinder.levelTop")}</option><option value="high">${L("floatfinder.levelHigh")}</option><option value="all">${L("floatfinder.levelAll")}</option></select></label>
+      <label data-ff="weapon" title="${esc(L("floatfinder.perSkinTip"))}">${L("floatfinder.perSkin")}<input type="number" id="ff-per" min="1" max="${PER_SKIN_MAX}" value="${esc(String(s.per || 3))}"></label>
+      <label class="sf-from" title="${esc(L("floatfinder.priceTip"))}">${L("floatfinder.price")}<input class="p" id="ff-pmin" value="${s.pmin ? esc(toInput(s.pmin)) : ""}" placeholder="${esc(L("floatfinder.from"))} z\u0142"></label>
+      <label class="sf-to" title="${esc(L("floatfinder.priceTip"))}">&nbsp;<input class="p" id="ff-pmax" value="${s.pmax ? esc(toInput(s.pmax)) : ""}" placeholder="${esc(L("floatfinder.to"))} z\u0142"></label>
+      <div class="sf-act"><button class="b red" data-ff-a="stop" hidden>\u25A0 Stop</button><button class="b go" data-ff-a="go">${L("floatfinder.search")}</button></div>
+    </div>
+    <style>
+      #stt .ff-form .ff-mode{align-self:flex-end;height:32px;box-sizing:border-box;align-items:center}
+      #stt .ff-form .row2 > label:has(#ff-per){width:110px}
+      #stt .ff-form .row2 > label:has(#ff-how){min-width:170px}
+      #stt .ff-form .row2 > label:has(#ff-level){min-width:200px}
+      #stt .ff-form .sf-act{align-self:flex-end}
+    </style>
+    </div>
+    <details><summary>${L("floatfinder.howDoesItWork")}</summary><div class="note" style="font-size:13px">${L("floatfinder.howItWorks")}</div></details>
+    <div class="sub" id="ff-info" style="padding:8px 14px 6px"></div>
+    <div class="row2" id="ff-filters" hidden style="padding:0 14px 8px;gap:8px 12px">
+      <label>${L("floatfinder.fWeapon")}<select id="fff-weapon"><option value="">${L("floatfinder.fAll")}</option></select></label>
+      <label>${L("floatfinder.fName")}<input type="search" id="fff-q" placeholder="${esc(L("floatfinder.fNamePlaceholder"))}" style="width:170px"></label>
+      <label title="${esc(L("floatfinder.rarityTip"))}">${L("floatfinder.rarity")}<select id="fff-rare"><option value="">${L("floatfinder.fAll")}</option><option value="gold">${L("floatfinder.fGold")}</option><option value="diamond">\u{1F48E} ${L("floatfinder.fDiamond")}</option></select></label>
+      <label title="${esc(L("floatfinder.fExtraTip"))}">${L("floatfinder.fExtra")}<input class="p" id="fff-extra" placeholder="- z\u0142" style="width:78px"></label>
+      <label title="${esc(L("floatfinder.fExtraTip"))}">${L("floatfinder.fPct")}<input type="number" id="fff-pct" min="0" placeholder="- %" style="width:70px"></label>
+    </div>
+    <div class="tw" id="ff-table"></div>
+    <div class="pg" id="ff-pg" style="display:flex;gap:4px;align-items:center;justify-content:center;padding:8px 14px;flex-wrap:wrap"></div>
+    <div style="text-align:center;padding:10px"><button class="b" data-ff-a="more" hidden>${L("floatfinder.more")}</button></div>`;
+    const weaponBtn = root2.querySelector("#ff-weapon-btn"), weaponPop = root2.querySelector("#ff-weapon-pop");
+    let icons = cachedDb()?.weaponIcons || {};
+    const pic = (w) => icons[w] ? `<img src="${esc(icons[w])}" alt="">` : "";
+    const drawWeapons = () => {
+      const cur = root2.querySelector("#ff-weapon").value;
+      weaponBtn.innerHTML = cur ? `${pic(cur)}${esc(weaponLabel(cur))}` : esc(L("floatfinder.anyWeapon"));
+      const opt = (v, inner) => `<div data-weapon="${esc(v)}" class="${v === cur ? "on" : ""}">${inner}</div>`;
+      weaponPop.innerHTML = opt("", esc(L("floatfinder.anyWeapon"))) + opt(ALL, `<b>${esc(L("floatfinder.allWeapons"))}</b>`) + opt(GUNS, `<b>${esc(L("floatfinder.allGuns"))}</b>`) + WEAPONS.map(([g, ws]) => `<div class="grp-h">${esc(L("floatfinder.group_" + g))}</div>${opt(GROUP + g, `<b>${esc(L("floatfinder.allOfGroup", { group: L("floatfinder.group_" + g) }))}</b>`)}${ws.map((w) => opt(w, `${pic(w)}${esc(w)}`)).join("")}`).join("");
+    };
+    drawWeapons();
+    load2().then((d) => {
+      if (d?.weaponIcons) {
+        icons = d.weaponIcons;
+        drawWeapons();
+      }
+    }).catch(() => {
+    });
+    weaponBtn.addEventListener("click", () => {
+      weaponPop.hidden = !weaponPop.hidden;
+    });
+    weaponPop.addEventListener("click", (e) => {
+      e.preventDefault();
+      const d = e.target.closest("[data-weapon]");
+      if (!d) return;
+      root2.querySelector("#ff-weapon").value = d.dataset.weapon;
+      weaponPop.hidden = true;
+      drawWeapons();
+      apply();
+    });
+    root2.addEventListener("click", (e) => {
+      if (!e.target.closest("#ff-weapon-btn, #ff-weapon-pop")) weaponPop.hidden = true;
+    });
+    for (const [id, v] of [["#ff-wear", s.wear], ["#ff-quality", s.quality], ["#ff-how", s.how], ["#ff-skin", s.skin], ["#ff-level", s.level]]) if (v != null && [...root2.querySelector(id).options].some((o) => o.value === v)) root2.querySelector(id).value = v;
+    let lastMode = null;
+    const apply = () => {
+      const f = form2();
+      if (f.mode === "pattern" && lastMode !== "pattern") {
+        const sel2 = root2.querySelector("#ff-skin"), v = sel2.value;
+        sel2.innerHTML = skinOptions(patternSkins());
+        if ([...sel2.options].some((o) => o.value === v)) sel2.value = v;
+      }
+      lastMode = f.mode;
+      const show8 = { float: f.mode === "float", pattern: f.mode === "pattern", range: f.mode === "float" && f.how === "range", weapon: f.mode === "float" && !!f.weapon && !f.q };
+      root2.querySelectorAll("[data-ff]").forEach((x) => x.hidden = !show8[x.dataset.ff]);
+    };
+    root2.addEventListener("change", apply);
+    root2.addEventListener("input", apply);
+    const filters = root2.querySelector("#ff-filters");
+    const readFilters = () => {
+      flt.weapon = root2.querySelector("#fff-weapon").value;
+      flt.q = root2.querySelector("#fff-q").value.trim();
+      flt.rare = root2.querySelector("#fff-rare").value;
+      flt.extra = parsePrice(root2.querySelector("#fff-extra").value) || 0;
+      flt.pct = Math.max(0, parseFloat(root2.querySelector("#fff-pct").value) || 0);
+      page2 = 0;
+      render6();
+    };
+    filters.addEventListener("input", readFilters);
+    filters.addEventListener("change", readFilters);
+    apply();
+    root2.querySelector("#ff-q").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        root2.querySelector("#ff-sugg").hidden = true;
+        search2();
+      }
+    });
+    let sT = 0;
+    root2.querySelector("#ff-q").addEventListener("input", (e) => {
+      chosen = null;
+      clearTimeout(sT);
+      sT = setTimeout(() => suggest2(e.target.value), 450);
+    });
+    root2.addEventListener("click", (e) => {
+      const pick2 = e.target.closest("[data-ffpick]");
+      if (pick2) {
+        chosen = JSON.parse(pick2.dataset.ffpick);
+        const known = chosen.weapon && validWeapon(chosen.weapon);
+        if (known) {
+          root2.querySelector("#ff-weapon").value = chosen.weapon;
+          drawWeapons();
+        }
+        root2.querySelector("#ff-q").value = known ? "" : chosen.weapon || chosen.base;
+        root2.querySelector("#ff-sugg").hidden = true;
+        search2();
+        return;
+      }
+      if (!e.target.closest("#ff-sugg, #ff-q")) root2.querySelector("#ff-sugg").hidden = true;
+      const th = e.target.closest("th[data-ffs]");
+      if (th) {
+        sort4.click(th.dataset.ffs);
+        page2 = 0;
+        render6();
+        return;
+      }
+      const pg = e.target.closest("[data-ffpg]");
+      if (pg) {
+        page2 = +pg.dataset.ffpg;
+        render6();
+        el6.querySelector("#ff-table").scrollIntoView({ block: "start" });
+        return;
+      }
+      const a = e.target.closest("[data-ff-a]")?.dataset.ffA;
+      if (a === "go") search2();
+      if (a === "stop") cancel2();
+      if (a === "more") more2();
+    });
+  }
+  function busy2(on) {
+    const b = el6?.querySelector('[data-ff-a="stop"]');
+    if (b) b.hidden = !on;
+    el6?.querySelectorAll('[data-ff-a="go"], [data-ff-a="more"]').forEach((x) => x.disabled = on);
+  }
+  var info3 = (t) => {
+    el6.querySelector("#ff-info").innerHTML = t;
+  };
+  var WORST = "worst";
+  var BEST = "best";
+  var WEAR_EDGES = [0.07, 0.15, 0.38, 0.45];
+  var wearAt = (f) => WEAR_EDGES.filter((e) => f >= e).length;
+  function wearTag(hash, wear) {
+    if (wear !== WORST && wear !== BEST) return wear;
+    const range = floatRange(cachedDb(), hash);
+    if (!range) return "";
+    return `WearCategory${wear === WORST ? wearAt(range[1] - 1e-9) : wearAt(range[0])}`;
+  }
+  function tagsFor(hash, wear, quality) {
+    const out = {};
+    const w = wearTag(hash, wear);
+    if (w) out.Exterior = [w];
+    if (quality) out.Quality = [hash.startsWith("\u2605") ? quality === "strange" ? "unusual_strange" : "unusual" : quality];
+    return out;
+  }
+  var norm = (t) => String(t || "").toLowerCase().replace(/[|★™]/g, " ").replace(/statTrak|souvenir/gi, " ").replace(/\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)/g, " ").replace(/\s+/g, " ").trim();
+  async function skinCandidates(text) {
+    const clean = text.replace(/[|★]/g, " ").replace(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)/i, " ").replace(/\s+/g, " ").trim();
+    for (const lang2 of [uiLanguage(), "english"]) {
+      const d = await marketSearchPage({ appid: 730, strQuery: clean, count: 20 }, lang2).catch(() => null);
+      const seen2 = /* @__PURE__ */ new Set(), out = [];
+      for (const r of d?.results || []) {
+        if (!r.group || seen2.has(r.group)) continue;
+        seen2.add(r.group);
+        noteGroup(r.hash_name, r.group);
+        out.push({ base: baseName(r.hash_name), hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color });
+      }
+      if (out.length) return out;
+    }
+    return [];
+  }
+  function pickSkin(text, cands) {
+    if (chosen && norm(chosen.base) === norm(text)) return chosen;
+    const t = norm(text);
+    return cands.length === 1 ? cands[0] : cands.find((c) => norm(c.base) === t || norm(c.name) === t) || null;
+  }
+  var weaponOf = (base) => String(base || "").split(" | ")[0].replace(/^★\s*/, "");
+  var weaponRow = (text, cands) => {
+    const c = cands.find((x) => norm(weaponOf(x.base)) === norm(text));
+    if (!c) return "";
+    const w = weaponOf(c.base);
+    const pic = c.icon ? `<img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(c.icon)}/62fx62f" style="filter:brightness(0) invert(.78)">` : "";
+    return `<div data-ffpick="${esc(JSON.stringify({ weapon: w, base: w }))}">${pic}<b>${esc(L("floatfinder.allOfWeapon", { weapon: w }))}</b></div>`;
+  };
+  var pickRow2 = (c) => `<div data-ffpick="${esc(JSON.stringify({ base: c.base, hash: c.hash }))}"><img src="https://community.cloudflare.steamstatic.com/economy/image/${esc(c.icon || "")}/62fx62f"><span style="color:#${esc(c.color || "c6d4df")}">${esc(c.base)}</span>${c.name && norm(c.name) !== norm(c.base) ? `<span class="p2">${esc(c.name.replace(/ \([^)]*\)$/, ""))}</span>` : ""}</div>`;
+  async function suggest2(text) {
+    const box2 = el6.querySelector("#ff-sugg");
+    if (text.trim().length < 3) {
+      box2.hidden = true;
+      return;
+    }
+    const cands = await skinCandidates(text.trim());
+    if (el6.querySelector("#ff-q").value !== text) return;
+    box2.innerHTML = cands.length ? weaponRow(text.trim(), cands) + cands.map(pickRow2).join("") : `<div class="sub">${L("floatfinder.notFound", { q: esc(text.trim()) })}</div>`;
+    box2.hidden = false;
+  }
+  async function search2() {
+    if (running3) return;
+    await ensureFloatDb();
+    const f = form2();
+    set("floatFinder", f);
+    task6?.cancel();
+    const tk = task6 = token();
+    rows4 = [];
+    page2 = 0;
+    state = null;
+    running3 = true;
+    el6.querySelector("#ff-table").innerHTML = "";
+    render6();
+    busy2(true);
+    try {
+      if (f.mode === "pattern") await findPatterns(f, tk);
+      else await findFloats(f, tk);
+    } catch (e) {
+      state = null;
+      info3(`<span class="err">${esc(e.message)}</span>`);
+      if (e.status === 429) log(L("floatfinder.rateLimited"), "warn");
+    } finally {
+      running3 = false;
+      if (task6 === tk) busy2(false);
+      render6();
+    }
+  }
+  function floatOpts(f) {
+    const num = (v, d) => {
+      const x = parseFloat(String(v).replace(",", "."));
+      return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : d;
+    };
+    if (f.how !== "range") return { sort: propertySort(FLOAT, f.how === "high") };
+    const lo = num(f.min, 0), hi = num(f.max, 1);
+    return hi >= lo ? { propertyFilters: floatFilter(lo, hi), sort: propertySort(FLOAT) } : null;
+  }
+  async function findFloats(f, tk) {
+    if (f.weapon && !f.q) return findWeapon(f, tk, f.weapon);
+    if (WEAPON_SET.has(f.weapon) && !norm(f.q).startsWith(norm(f.weapon))) f = { ...f, q: `${f.weapon} ${f.q}` };
+    if (!f.q) return info3(L("floatfinder.typeASkin"));
+    if (chosen?.weapon && norm(chosen.weapon) === norm(f.q)) return findWeapon(f, tk, chosen.weapon);
+    info3(`<span class="spin"></span>${L("floatfinder.finding", { q: esc(f.q) })}`);
+    const picked2 = chosen && norm(chosen.base) === norm(f.q) ? chosen : null;
+    const cands = picked2 ? [] : await skinCandidates(f.q);
+    if (tk.cancelled) return;
+    const skin = picked2 || pickSkin(f.q, cands);
+    if (!skin && !cands.length) return info3(L("floatfinder.notFound", { q: esc(f.q) }));
+    if (!skin) {
+      info3(L("floatfinder.whichOne", { q: esc(f.q), n: cands.length }));
+      el6.querySelector("#ff-table").innerHTML = `<div class="sugg" style="position:static;max-height:none;margin:0 14px">${weaponRow(f.q, cands)}${cands.map(pickRow2).join("")}</div>`;
+      return;
+    }
+    chosen = { base: skin.base, hash: skin.hash };
+    const hash = skin.hash;
+    const fo = floatOpts(f);
+    if (!fo) return info3(L("floatfinder.badRange"));
+    const opts = { exact: false, tags: tagsFor(hash, f.wear, f.quality), ...fo, price: priceFor2(f) };
+    state = { kind: "float", hash, base: skin.base, opts, start: 0, total: 0, more: false, f };
+    await nextPage();
+  }
+  async function findWeapon(f, tk, weapon) {
+    const fo = floatOpts(f);
+    if (!fo) return info3(L("floatfinder.badRange"));
+    const list2 = weaponsOf(weapon), label = weaponLabel(weapon);
+    const skins = /* @__PURE__ */ new Map();
+    const price = f.pmax ? { price: { eCurrency: wallet().currency, unMax: Math.ceil(f.pmax * 1.05) } } : {};
+    for (const [i, w] of list2.entries()) {
+      if (tk.cancelled) return;
+      info3(`<span class="spin"></span>${L("floatfinder.findingSkins", { weapon: esc(w) })}${list2.length > 1 ? ` (${i + 1}/${list2.length})` : ""}`);
+      for (let start = 0, total = Infinity; start < total && start < 500 && !tk.cancelled; ) {
+        const d = await marketSearchPage({ appid: 730, strQuery: w, start, count: 100, ...f.wear && f.wear !== WORST && f.wear !== BEST ? { filters: { Exterior: [f.wear] } } : {}, ...price }, "english");
+        const res = d.results || [];
+        if (!res.length) break;
+        total = d.total_count || 0;
+        start += res.length;
+        for (const r of res) {
+          if (!r.group || skins.has(r.group) || norm(weaponOf(baseName(r.hash_name))) !== norm(w)) continue;
+          noteGroup(r.hash_name, r.group);
+          skins.set(r.group, r.hash_name);
+        }
+      }
+    }
+    if (tk.cancelled) return;
+    if (!skins.size) return info3(L("floatfinder.notFound", { q: esc(label) }));
+    const reqs = skins.size * Math.ceil(f.per / LISTINGS_PAGE);
+    if (skins.size > ASK_ABOVE) {
+      const mins = Math.max(1, Math.round(reqs * (laneStats().quote || 1e3) / 6e4));
+      if (!await ask(L("floatfinder.bigScan"), L("floatfinder.bigScanAsk", { n: skins.size, reqs, mins }), { ok: L("floatfinder.search") })) return info3("");
+    }
+    state = { kind: "weapon", weapon: label, done: 0, n: skins.size, per: f.per, empty: 0, failed: [], f, fo, high: f.how === "high" };
+    await scanSkins([...skins.values()], tk);
+  }
+  async function skinBest(hash, f, fo) {
+    const got = [];
+    for (let start = 0; got.length < f.per; start += LISTINGS_PAGE) {
+      const p = await marketListings(730, hash, { exact: false, tags: tagsFor(hash, f.wear, f.quality), ...fo, price: priceFor2(f), start });
+      got.push(...p.listings.filter((x) => x.float != null && inPrice(f)(x)));
+      if (!p.more || !p.listings.length) break;
+    }
+    return got.slice(0, f.per);
+  }
+  var TRIES = 3;
+  async function scanSkins(queue, tk) {
+    const { f, fo, high } = state;
+    const tries = /* @__PURE__ */ new Map();
+    for (let i = 0; i < queue.length && !tk.cancelled; i++) {
+      const hash = queue[i];
+      try {
+        const got = await skinBest(hash, f, fo);
+        rows4 = [...new Map([...rows4, ...got].map((x) => [x.id, x])).values()].sort((a, b) => high ? b.float - a.float : a.float - b.float);
+        if (!got.length) state.empty++;
+        if (!tries.has(hash)) state.done++;
+      } catch (e) {
+        if (e.status === 429) throw e;
+        const n = (tries.get(hash) || 0) + 1;
+        if (n === 1) state.done++;
+        tries.set(hash, n);
+        if (n < TRIES) queue.push(hash);
+        else state.failed.push(hash);
+      }
+      render6();
+    }
+  }
+  async function nextPage() {
+    const p = await marketListings(730, state.hash, { ...state.opts, start: state.start });
+    state.total = p.total;
+    state.more = p.more && p.listings.length > 0;
+    state.start += LISTINGS_PAGE;
+    rows4.push(...p.listings.filter((x) => inPrice(state.f)(x) && !rows4.some((y) => y.id === x.id)));
+  }
+  async function more2(tk = task6) {
+    if (!state || state.kind !== "float" || running3) return;
+    if (!tk || tk.cancelled) tk = task6 = token();
+    busy2(true);
+    running3 = true;
+    try {
+      await nextPage();
+    } catch (e) {
+      log(L("floatfinder.error", { e: e.message }), "err");
+    } finally {
+      running3 = false;
+      if (task6 === tk) busy2(false);
+      render6();
+    }
+  }
+  async function findPatterns(f, tk) {
+    const skin = patternSkins().find((x) => x.key === f.skin);
+    if (!skin) return info3(L("floatfinder.noPatternSkins"));
+    const maxRank = f.level === "top" ? LEVEL_RANK.user : f.level === "high" ? LEVEL_RANK.high : 9;
+    const seeds = skin.seeds.filter((x) => LEVEL_RANK[x.level] <= maxRank).map((x) => x.seed);
+    if (!seeds.length) return info3(L("floatfinder.noSeedsAtLevel"));
+    const ranges = seedRanges(seeds);
+    if (ranges.length > 25 && !await ask(L("floatfinder.modePattern"), L("floatfinder.manyRanges", { n: ranges.length, seeds: seeds.length }), { ok: L("floatfinder.search") })) return;
+    state = { kind: "pattern", skin: skin.skin, done: 0, ranges: ranges.length, seeds: seeds.length, f };
+    const tags = tagsFor(skin.skin, f.wear, "");
+    for (const [a, b] of ranges) {
+      if (tk.cancelled) break;
+      for (let start = 0, page3 = 0; page3 < MAX_PAGES && !tk.cancelled; page3++, start += LISTINGS_PAGE) {
+        const p = await marketListings(730, skin.skin, { exact: false, tags, propertyFilters: seedFilter(a, b), price: priceFor2(f), start });
+        for (const x of p.listings) if (inPrice(f)(x) && x.seed != null && patternFor(x.hash || skin.skin, x.seed) && !rows4.some((y) => y.id === x.id)) rows4.push(x);
+        if (!p.more || !p.listings.length) break;
+      }
+      state.done++;
+      render6();
+    }
+  }
+  var pricing2 = false;
+  async function pricePlain(tk) {
+    if (pricing2) return;
+    pricing2 = true;
+    try {
+      for (; ; ) {
+        const h = onPage.map((x) => x.hash).find((x) => x && !plain.has(x));
+        if (!h || tk?.cancelled) break;
+        plain.set(h, void 0);
+        try {
+          plain.set(h, (await hist(730, h, 10 * 6e4)).lowestSell || null);
+        } catch (e) {
+          plain.set(h, null);
+          if (e.status === 429) break;
+        }
+        render6();
+      }
+    } finally {
+      pricing2 = false;
+    }
+  }
+  var GOLD = 0.01;
+  var DIAMOND = 1e-4;
+  var rareTxt = (x) => x >= 0.01 ? shareTxt(x) : `${(x * 100).toLocaleString(locale(), { maximumSignificantDigits: 2, maximumFractionDigits: 8 })}%`;
+  function rarityCell(x, high) {
+    if (!x) return '<span class="sub">-</span>';
+    const { share, r } = x;
+    const txt = rareTxt(share);
+    const tip = L("floatfinder.rarityCellTip", { wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3), edge: (high ? r.hi : r.lo).toFixed(3), share: txt });
+    const style = share < DIAMOND ? "color:#8fe9ff;font-weight:700;text-shadow:0 0 6px rgba(143,233,255,.7)" : share < GOLD ? "color:#e5b84c;font-weight:600" : "";
+    return `<span title="${esc(tip)}" style="${style}">${share < DIAMOND ? "\u{1F48E} " : ""}${L(high ? "floatfinder.worseHave" : "floatfinder.betterHave", { share: txt })}</span>`;
+  }
+  function render6() {
+    if (!el6) return;
+    const box2 = el6.querySelector("#ff-table");
+    el6.querySelector('[data-ff-a="more"]').hidden = !(state?.kind === "float" && state.more);
+    if (state?.kind === "float") {
+      const what = state.f.how === "range" ? L("floatfinder.inRange", { min: state.f.min || "0", max: state.f.max || "1" }) : state.f.how === "high" ? L("floatfinder.highestFirst") : L("floatfinder.lowestFirst");
+      info3(L("floatfinder.floatInfo", { hash: esc(state.base), total: state.total, shown: rows4.length, what }));
+    } else if (state?.kind === "weapon") {
+      const what = state.f.how === "range" ? L("floatfinder.inRange", { min: state.f.min || "0", max: state.f.max || "1" }) : state.f.how === "high" ? L("floatfinder.highestFirst") : L("floatfinder.lowestFirst");
+      info3(L("floatfinder.weaponInfo", { weapon: esc(state.weapon), done: state.done, n: state.n, per: state.per, shown: rows4.length, what }) + (state.empty ? ` ${L("floatfinder.weaponEmpty", { count: state.empty })}` : "") + (state.failed.length ? ` <span class="warn">${L("floatfinder.weaponFailed", { count: state.failed.length, tries: TRIES, names: esc(state.failed.map((h) => baseName(h)).join(", ")) })}</span>` : ""));
+    } else if (state?.kind === "pattern") {
+      info3(L("floatfinder.patternInfo", { skin: esc(state.skin), seeds: state.seeds, done: state.done, ranges: state.ranges, found: rows4.length }));
+    }
+    if (!rows4.length) {
+      onPage = [];
+      el6.querySelector("#ff-pg").innerHTML = "";
+      el6.querySelector("#ff-filters").hidden = true;
+      if (state && !running3) box2.innerHTML = `<div class="empty">${L("floatfinder.none")}</div>`;
+      else if (state) box2.innerHTML = "";
+      return;
+    }
+    const high = state?.f?.how === "high";
+    const rarity = (x) => {
+      const r = x.float != null ? floatRankOf({ float: x.float, hash: x.hash }) : null;
+      return r ? { share: high ? 1 - r.lower : r.lower, r } : null;
+    };
+    const weaponsFound = [...new Set(rows4.map((x) => weaponOf(baseName(x.hash))).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const wSel = el6.querySelector("#fff-weapon");
+    if (wSel.dataset.list !== weaponsFound.join("|")) {
+      wSel.dataset.list = weaponsFound.join("|");
+      wSel.innerHTML = `<option value="">${L("floatfinder.fAll")}</option>${weaponsFound.map((w) => `<option value="${esc(w)}">${esc(w)}</option>`).join("")}`;
+      wSel.value = weaponsFound.includes(flt.weapon) ? flt.weapon : "";
+    }
+    el6.querySelector("#ff-filters").hidden = false;
+    const fq = norm(flt.q);
+    const kept = rows4.filter((x) => {
+      if (flt.weapon && weaponOf(baseName(x.hash)) !== flt.weapon) return false;
+      if (fq && !norm(x.hash).includes(fq)) return false;
+      if (flt.rare) {
+        const r = rarity(x);
+        if (!r || r.share >= (flt.rare === "diamond" ? DIAMOND : GOLD)) return false;
+      }
+      const p = plain.get(x.hash);
+      if ((flt.extra || flt.pct) && p > 0) {
+        const extra = x.price - p;
+        if (flt.extra && extra > flt.extra) return false;
+        if (flt.pct && extra / p * 100 > flt.pct) return false;
+      }
+      return true;
+    });
+    const base = state?.kind === "pattern" ? [...kept].sort((a, b) => (LEVEL_RANK[patternFor(a.hash, a.seed)?.level] ?? 9) - (LEVEL_RANK[patternFor(b.hash, b.seed)?.level] ?? 9) || a.price - b.price) : kept;
+    if (kept.length < rows4.length) el6.querySelector("#ff-info").insertAdjacentHTML("beforeend", ` <b>${L("floatfinder.fShown", { kept: kept.length, all: rows4.length })}</b>`);
+    const extraOf = (x) => {
+      const p = plain.get(x.hash);
+      return p > 0 ? x.price - p : null;
+    };
+    const list2 = sort4.apply(base, {
+      name: (x) => x.hash || "",
+      float: (x) => x.float,
+      seed: (x) => x.seed,
+      price: (x) => x.price,
+      rarity: (x) => rarity(x)?.share ?? null,
+      plain: (x) => plain.get(x.hash) || null,
+      extra: extraOf,
+      share: (x) => {
+        const p = plain.get(x.hash);
+        return p > 0 ? (x.price - p) / p : null;
+      }
+    });
+    const th = (k, label, { right = false, tip = "" } = {}) => `<th data-ffs="${k}"${tip ? ` title="${esc(tip)}"` : ""} style="cursor:pointer;white-space:nowrap${right ? ";text-align:right" : ""}">${label}${sort4.arrow(k)}</th>`;
+    const n = 'style="text-align:right;white-space:nowrap"';
+    const cells = (x) => {
+      const p = plain.get(x.hash);
+      if (p === void 0) return `<td ${n}><span class="sub">\u2026</span></td><td ${n}></td><td ${n}></td>`;
+      if (!p) return `<td ${n}>-</td><td ${n}></td><td ${n}></td>`;
+      const extra = x.price - p, share = extra / p;
+      const cls2 = extra <= 0 || share <= 0.05 ? "pos" : share >= 0.5 ? "neg" : "";
+      return `<td ${n}>${fmt(p)}</td><td ${n} class="${cls2}">${extra > 0 ? fmt(extra) : L("floatfinder.cheapestItself")}</td><td ${n} class="${cls2}">${extra > 0 ? `+${Math.round(share * 100)}%` : "0%"}</td>`;
+    };
+    if (!list2.length) {
+      onPage = [];
+      el6.querySelector("#ff-pg").innerHTML = "";
+      box2.innerHTML = `<div class="empty">${L("floatfinder.fNone")}</div>`;
+      return;
+    }
+    page2 = Math.max(0, Math.min(page2, Math.ceil(list2.length / PER_PAGE3) - 1));
+    onPage = list2.slice(page2 * PER_PAGE3, (page2 + 1) * PER_PAGE3);
+    box2.innerHTML = `<table><thead><tr>${th("name", L("floatfinder.item"))}${th("float", "Float")}${th("rarity", L("floatfinder.rarity"), { tip: L("floatfinder.rarityTip") })}${th("seed", "Seed")}${th("price", L("floatfinder.price"), { right: true })}
+    ${th("plain", L("floatfinder.plain"), { right: true, tip: L("floatfinder.plainTip") })}${th("extra", L("floatfinder.extra"), { right: true, tip: L("floatfinder.extraTip") })}${th("share", L("floatfinder.extraPct"), { right: true, tip: L("floatfinder.extraTip") })}<th></th></tr></thead><tbody>${onPage.map((x) => `<tr>
+    <td>${itemCell({ hash: x.hash, name: x.name, icon: x.icon, color: x.color, appid: 730, inspect: x.inspect })}</td>
+    <td style="white-space:nowrap">${fullFloat(x.float)}<div class="sub">${floatDbLink(x.hash, state?.f?.how === "high")}</div></td>
+    <td style="white-space:nowrap">${rarityCell(rarity(x), high)}</td>
+    <td>${x.seed ?? "-"} ${patternChip(patternFor(x.hash, x.seed))}</td>
+    <td ${n}><b>${fmt(x.price)}</b></td>
+    ${cells(x)}
+    <td>${extras({ ...x, inspect: null })}</td></tr>`).join("")}</tbody></table>`;
+    pager2(list2.length);
+    if (onPage.some((x) => x.hash && !plain.has(x.hash))) pricePlain(task6);
+  }
+  function pager2(total) {
+    const box2 = el6.querySelector("#ff-pg"), n = Math.ceil(total / PER_PAGE3);
+    if (n <= 1) {
+      box2.innerHTML = "";
+      return;
+    }
+    const nums = [.../* @__PURE__ */ new Set([0, 1, page2 - 2, page2 - 1, page2, page2 + 1, page2 + 2, n - 2, n - 1])].filter((i) => i >= 0 && i < n).sort((a, b) => a - b);
+    let html = `<button class="b" data-ffpg="${page2 - 1}" ${page2 ? "" : "disabled"}>\u2039</button>`;
+    nums.forEach((i, j) => {
+      if (j && i - nums[j - 1] > 1) html += '<span class="sub">\u2026</span>';
+      html += `<button class="b ${i === page2 ? "on" : ""}" data-ffpg="${i}">${i + 1}</button>`;
+    });
+    html += `<button class="b" data-ffpg="${page2 + 1}" ${page2 < n - 1 ? "" : "disabled"}>\u203A</button><span class="sub" style="margin-left:8px">${page2 * PER_PAGE3 + 1}-${Math.min(total, (page2 + 1) * PER_PAGE3)} ${L("floatfinder.of")} ${total}</span>`;
+    box2.innerHTML = html;
+  }
+
   // src/features/flip.js
   var watch = bucket("watchlist");
   var hidden = bucket("flipHidden");
   var itemMeta = bucket("itemMeta");
   var showHidden = false;
-  var el6;
+  var el7;
   var itemEl;
-  var task6;
-  var $ = (sel2) => itemEl?.querySelector(sel2) || el6?.querySelector(sel2) || null;
-  var $$ = (sel2) => [itemEl, el6].flatMap((r) => r ? [...r.querySelectorAll(sel2)] : []);
+  var task7;
+  var $ = (sel2) => itemEl?.querySelector(sel2) || el7?.querySelector(sel2) || null;
+  var $$ = (sel2) => [itemEl, el7].flatMap((r) => r ? [...r.querySelectorAll(sel2)] : []);
   var setStop = (on) => $$('[data-a="stop"]').forEach((b) => b.hidden = !on);
   var rowsRestored = false;
   var restoreRows = () => {
@@ -13314,7 +14243,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var results = /* @__PURE__ */ new Map();
   var itemView = "analyze";
   var ITEM_VIEWS = ["analyze", "watch"];
-  var sort4 = sorter("hold");
+  var sort5 = sorter("hold");
   var openBuyOrder = () => {
   };
   var setBuyOrderOpener = (fn) => openBuyOrder = fn;
@@ -13351,7 +14280,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const btn = $("#s-cat");
     btn.textContent = !names2.length ? CATS[0][1] : names2.length === 1 ? names2[0] : `${names2[0]} +${names2.length - 1}`;
     btn.title = names2.join(", ") || CATS[0][1];
-    el6.querySelectorAll("#s-cat-pop [data-cat]").forEach((d) => d.classList.toggle("on", d.dataset.cat ? catPick.includes(d.dataset.cat) : !catPick.length));
+    el7.querySelectorAll("#s-cat-pop [data-cat]").forEach((d) => d.classList.toggle("on", d.dataset.cat ? catPick.includes(d.dataset.cat) : !catPick.length));
   }
   var maxDefault = () => {
     const b = wallet().balance;
@@ -13407,7 +14336,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     let sT = 0;
     root2.querySelector("#f-q").addEventListener("input", (e) => {
       clearTimeout(sT);
-      sT = setTimeout(() => suggest2(e.target.value), 450);
+      sT = setTimeout(() => suggest3(e.target.value), 450);
     });
     root2.querySelector("#f-sugg").addEventListener("click", (e) => {
       const d = e.target.closest("[data-pick]");
@@ -13432,12 +14361,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     setView("analyze");
     analyze();
   }
-  function mount6(root2) {
-    el6 = root2;
+  function mount7(root2) {
+    el7 = root2;
     root2.innerHTML = `
     <div class="bar">
       <button class="b" data-v="scan">\u{1F4E1} ${L("flip.marketScanner")}</button>
       <button class="b" data-v="stickers">\u{1F3F7} ${L("flip.stickerSearch")}</button>
+      <button class="b" data-v="finder">\u{1F48E} ${L("flip.floatFinder")}</button>
       <span class="sp"></span>
       <button class="b dbg" data-a="research" title="${L("flip.downloadsFromTheSteamMarket")}">\u2B07 ${L("flip.dataForAnalysis")}</button>
       <button class="b" data-a="stop" hidden>\u25A0 Stop</button>
@@ -13471,8 +14401,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       </div></details>
       <div class="tw" id="s-table"></div>
     </section>
-    <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
+    <section data-s="stickers" hidden><div id="sh-root"></div></section>
+    <section data-s="finder" hidden><div id="ff-root"></div></section>`;
     mount5(root2.querySelector("#sh-root"), { busy: setStop });
+    mount6(root2.querySelector("#ff-root"));
     root2.addEventListener("click", onClick2);
     const goalSel = root2.querySelector("#s-goal");
     const applyGoal = () => {
@@ -13514,14 +14446,14 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     restoreRows();
     renderScan();
-    setView(get("flipView", "scan") === "stickers" ? "stickers" : "scan");
+    setView(["stickers", "finder"].includes(get("flipView", "scan")) ? get("flipView", "scan") : "scan");
     syncMax();
   }
   var show6 = () => {
     syncMax();
   };
   function setView(v) {
-    const item = ITEM_VIEWS.includes(v), root2 = item ? itemEl : el6;
+    const item = ITEM_VIEWS.includes(v), root2 = item ? itemEl : el7;
     if (!root2) return;
     if (item) itemView = v;
     set(item ? "itemView" : "flipView", v);
@@ -13532,7 +14464,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function onClick2(e) {
     const th = e.target.closest("th[data-sort]");
     if (th) {
-      sort4.click(th.dataset.sort);
+      sort5.click(th.dataset.sort);
       if (itemEl?.contains(th)) renderWatch();
       else renderScan();
       return;
@@ -13565,9 +14497,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     ({
       analyze,
       stop: () => {
-        task6?.cancel();
+        task7?.cancel();
         cancelResearch();
         cancel();
+        cancel2();
       },
       wadd: async () => {
         const h = $("#w-add").value.trim();
@@ -13618,7 +14551,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const first = local[0] || en[0];
     return first ? { hash: first.hash_name, name: first.name, guess: true } : null;
   }
-  async function suggest2(text) {
+  async function suggest3(text) {
     const box2 = $("#f-sugg");
     if (text.trim().length < 3 || parseQuery(text)) {
       box2.hidden = true;
@@ -13736,11 +14669,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         })
       ]);
       const st = historyStats(hist3);
-      const row = metricsRow(hash, appid, h, po, st, hist3.length ? hist3 : null);
-      results.set(hash, row);
-      const { fr, hs } = row;
+      const row2 = metricsRow(hash, appid, h, po, st, hist3.length ? hist3 : null);
+      results.set(hash, row2);
+      const { fr, hs } = row2;
       lastAn = { h, hist: hist3, fr };
-      const fv = flipVerdict(row), hv = holdVerdict(row);
+      const fv = flipVerdict(row2), hv = holdVerdict(row2);
       const sell2 = fr?.sell ?? Math.max(MIN_BUYER, h.lowestSell - 1);
       const deal = !isNaN(mine) ? {
         now: dealCheck({ price: mine, sellPrice: sell2, wallet: wallet() }),
@@ -13828,11 +14761,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   async function runMetrics(list2, target, isWatch, preFilter = null) {
     if (!list2.length) return log(L("flip.noItemsToCheck"), "warn");
-    task6 = token();
+    task7 = token();
     setStop(true);
     let i = 0, lastRender = 0;
     for (const { hash, appid } of list2) {
-      if (task6.cancelled) break;
+      if (task7.cancelled) break;
       progress(++i, list2.length);
       const known = results.get(hash);
       if (!isWatch && known?.hs && Date.now() - known.at < FRESH) continue;
@@ -13863,20 +14796,20 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var HOLD_KEYS = /* @__PURE__ */ new Set(["name", "sell", "winter", "y1", "y2", "vsyear", "trend", "vol", "hold"]);
   var FLIP_KEYS = /* @__PURE__ */ new Set(["name", "verdict", "buy", "sell", "profit", "roi", "sigma", "fill", "vol"]);
   function fixSort(goal) {
-    if (goal === "hold" && !HOLD_KEYS.has(sort4.key)) sort4.set("hold");
-    if (goal === "flip" && !FLIP_KEYS.has(sort4.key)) sort4.set("roi");
+    if (goal === "hold" && !HOLD_KEYS.has(sort5.key)) sort5.set("hold");
+    if (goal === "flip" && !FLIP_KEYS.has(sort5.key)) sort5.set("roi");
   }
-  function seasonNote(rows4) {
+  function seasonNote(rows5) {
     const m = (/* @__PURE__ */ new Date()).getMonth() + 1;
     const txt = [11, 12, 1, 2].includes(m) ? L("flip.buyingSeasonNovemberToFebruary") : m >= 4 && m <= 8 ? L("flip.sellingSeasonAprilToAugust") : L("flip.inBetweenHistoricallyItWas");
-    const cs = rows4.filter((r) => r.hs && r.hs.ageDays >= 365 && isCase(r.hash));
+    const cs = rows5.filter((r) => r.hs && r.hs.ageDays >= 365 && isCase(r.hash));
     const t = medianOf2(cs.map((r) => r.hs.trend30).filter((x) => x != null)), y = medianOf2(cs.map((r) => r.hs.vsYear).filter((x) => x != null));
     const mk = cs.length >= 3 && t != null ? L("flip.oldCasesInThisScan", { t: cls(t), t2: sp(t), y: cls(y), y2: sp(y) }) + (t < -0.1 ? L("flip.theMarketIsStillFalling") : "") : "";
     return `${txt}${mk} <span class="sub">${L("flip.numbersFromResearchOn108")}</span>`;
   }
   var scanSet = /* @__PURE__ */ new Set();
   function clearScan() {
-    if (scanning) task6?.cancel();
+    if (scanning) task7?.cancel();
     scanSet = /* @__PURE__ */ new Set();
     findState = null;
     saveRows(true);
@@ -13899,17 +14832,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const minRoi = (+$("#s-roi").value || 0) / 100;
     settings.minVolume = minVol;
     settings.minRoi = minRoi;
-    const rows4 = [...results.values()].filter((r) => scanSet.has(r.hash) && !hidden.get(r.hash));
+    const rows5 = [...results.values()].filter((r) => scanSet.has(r.hash) && !hidden.get(r.hash));
     if (goal === "hold") {
       const ok2 = (r) => holdVerdict(r).k === "ok";
-      const wait = rows4.filter((r) => holdVerdict(r).k === "wait").length;
-      renderTable("#s-table", rows4, false, `${hiddenNote()}${ageNote(rows4)}${seasonNote(rows4)}<br>${L("flip.ofAreCandidates", { ok: rows4.filter(ok2).length, rows: rows4.length, wait: wait ? L("flip.haveAGoodHistoryBut", { wait }) : "" })}`, ok2, "hold");
+      const wait = rows5.filter((r) => holdVerdict(r).k === "wait").length;
+      renderTable("#s-table", rows5, false, `${hiddenNote()}${ageNote(rows5)}${seasonNote(rows5)}<br>${L("flip.ofAreCandidates", { ok: rows5.filter(ok2).length, rows: rows5.length, wait: wait ? L("flip.haveAGoodHistoryBut", { wait }) : "" })}`, ok2, "hold");
       return;
     }
     const ok = (r) => flipVerdict(r).k === "ok";
     const fd = findState;
     const onlyOk = $("#s-only").checked;
-    const notOk = onlyOk ? rows4.filter((r) => !ok(r)).length : 0;
+    const notOk = onlyOk ? rows5.filter((r) => !ok(r)).length : 0;
     const FIND_STATE = {
       run: `<span class="acc"><span class="spin"></span>${L("flip.stillSearching")}</span>`,
       stop: `<span class="ok">${L("flip.done")}</span>`,
@@ -13922,16 +14855,16 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const progress2 = fd ? L("flip.foundChecked", { found: fd.found, checked: fd.checked, want: fd.want === Infinity ? "" : L("flip.of", { want: fd.want }), total: fd.walk?.total ? L("flip.positionOfOnSteamsList", { pos: fd.walk.pos, total: fd.walk.total }) : "", risky: fd.risky ? L("flip.risky2", { risky: fd.risky, onlyOk: onlyOk ? L("flip.hiddenUntickProfitableOnly") : L("flip.onTheListGreyedOut") }) : "", skipped: fd.skipped ? L("flip.skippedCheckedRecently", { skipped: fd.skipped }) : "", failed: fd.failed ? L("flip.withoutData", { failed: fd.failed }) : "" }) + ` \xB7 ${FIND_STATE[fd.state]}<br>` : "";
     const empty = fd ? fd.state === "run" ? L("flip.nothingPassedSoFarStill") : notOk ? L("flip.noItemGotTheFlip") : L("flip.noCheckedItemPassedLower") : L("flip.setTheFiltersAndClick");
     const rule = L("flip.anItemPassesWithA", { minRoi: Math.round(minRoi * 100), MIN_FILL_WEEK, minVol });
-    renderTable("#s-table", onlyOk ? rows4.filter(ok) : rows4, false, `${hiddenNote()}${ageNote(rows4)}${progress2}${rule}`, ok, "flip", empty);
+    renderTable("#s-table", onlyOk ? rows5.filter(ok) : rows5, false, `${hiddenNote()}${ageNote(rows5)}${progress2}${rule}`, ok, "flip", empty);
   }
   function renderWatch() {
     const goal = goalNow();
     fixSort(goal);
     renderTable("#w-table", [...results.values()].filter((r) => watch.get(r.hash)), true, "", goal === "hold" ? (r) => holdVerdict(r).k === "ok" : null, goal);
   }
-  function renderTable(target, rows4, isWatch, header = "", good = null, goal = "flip", empty = L("flip.setTheFiltersAndClick")) {
+  function renderTable(target, rows5, isWatch, header = "", good = null, goal = "flip", empty = L("flip.setTheFiltersAndClick")) {
     const hold = goal === "hold";
-    const sorted = sort4.apply(rows4, {
+    const sorted = sort5.apply(rows5, {
       name: (r) => r.hash,
       sell: (r) => hold ? r.h?.lowestSell : r.fr?.sell,
       vol: (r) => r.vol,
@@ -13949,7 +14882,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       verdict: (r) => ({ ok: 4, risk: 3, slow: 2, no: 1, none: 0 })[flipVerdict(r).k] * 10 + (r.fr?.roi ?? -1)
       // best verdict first, then ROI
     });
-    const th = (k, t) => `<th data-sort="${k}">${t}${sort4.arrow(k)}</th>`;
+    const th = (k, t) => `<th data-sort="${k}">${t}${sort5.arrow(k)}</th>`;
     const meta2 = itemMeta.all();
     const head = hold ? `${th("name", L("flip.item"))}${th("hold", L("flip.verdict"))}${th("sell", L("flip.priceNow"))}${th("winter", L("flip.wintersNovToMay"))}${th("y1", L("flip.after1Year"))}${th("y2", L("flip.after2Years"))}${th("vsyear", L("flip.vs1YearAvg"))}${th("trend", L("flip.30Days"))}${th("vol", L("flip.volume24h"))}<th></th>` : `${th("name", L("flip.item"))}${th("verdict", L("flip.verdict"))}${th("profit", L("flip.profitUnit2"))}${th("roi", "ROI")}${th("buy", L("flip.buyOrder"))}${th("sell", L("flip.sellActualSales"))}${th("sigma", L("flip.weeklySwing"))}${th("fill", L("flip.fillChance"))}${th("vol", L("flip.volume24h"))}<th></th>`;
     const cols = 10;
@@ -13984,7 +14917,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       return `<tr style="${good && !ok ? "opacity:.55" : ""}">${body2}${actions(r)}</tr>`;
     }).join("") : `<tr><td colspan="${cols}" class="empty">${isWatch ? Object.keys(watch.all()).length ? `${L("flip.youWatchClickScanWatchlist", { watch: Object.keys(watch.all()).length })}: ${Object.keys(watch.all()).slice(0, 8).map(esc).join(", ")}${Object.keys(watch.all()).length > 8 ? "\u2026" : ""}` : L("flip.addItemsToTheWatchlist") : esc(empty)}</td></tr>`}</tbody></table>`;
   }
-  async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh: fresh4 }, fn, info3 = {}) {
+  async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh: fresh3 }, fn, info4 = {}) {
     const meta2 = itemMeta;
     const types = cats.map((c) => c.replace(/^tag_/, ""));
     const query = String(q || "").replace(/\|/g, " ").replace(/\s+/g, " ").trim();
@@ -13992,13 +14925,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const range = `${price.unMin ?? ""}-${price.unMax ?? ""}`;
     const fetchPage2 = (at) => cached(
       `qs|730|${types.join(",")}|${query}|${range}|${at}`,
-      fresh4 ? 0 : ttl(),
+      fresh3 ? 0 : ttl(),
       () => marketSearchPage({ appid: 730, start: at, strQuery: query, ...types.length ? { filters: { Type: types } } : {}, price }, uiLanguage()),
       (x) => x?.results?.length > 0
     );
     const variantsOf = (r) => cached(
       `qv|${r.group}|${range}`,
-      fresh4 ? 0 : 3 * 36e5,
+      fresh3 ? 0 : 3 * 36e5,
       async () => {
         const d = await listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price });
         if (!d) throw new Error("no answer");
@@ -14013,30 +14946,30 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const give = async (c, pos) => {
       if (walked.has(c.hash) || nameOk && !nameOk(c.hash)) return null;
       walked.add(c.hash);
-      if (task6.cancelled) return "cancel";
-      info3.pos = pos;
+      if (task7.cancelled) return "cancel";
+      info4.pos = pos;
       return await fn(c, { pos, total }) === false ? "stop" : null;
     };
     while (start < total) {
-      if (task6.cancelled) return "cancel";
-      if (info3.stop?.()) return "stop";
+      if (task7.cancelled) return "cancel";
+      if (info4.stop?.()) return "stop";
       const got = ahead?.at === start ? ahead.p : fetchPage2(start);
       ahead = null;
       const d = await got;
       const res = d?.results || [];
       if (d?.total_count > 0) total = d.total_count;
-      info3.pos = start;
-      info3.total = total === Infinity ? null : total;
+      info4.pos = start;
+      info4.total = total === Infinity ? null : total;
       if (!res.length) {
         if (start === 0 && empties >= 1) return "end";
         if (empties >= WAIT.length) return "stall";
         const secs = WAIT[empties++];
-        if (start > 0) log(L("flip.scannerSteamReturnedAnEmpty", { start, secs, total: info3.total ? L("flip.of2", { total: info3.total }) : "" }), "warn");
-        for (let i = 0; i < secs && !task6.cancelled && !info3.stop?.(); i++) await sleep(1e3);
+        if (start > 0) log(L("flip.scannerSteamReturnedAnEmpty", { start, secs, total: info4.total ? L("flip.of2", { total: info4.total }) : "" }), "warn");
+        for (let i = 0; i < secs && !task7.cancelled && !info4.stop?.(); i++) await sleep(1e3);
         continue;
       }
       empties = 0;
-      if (info3.readAhead && start + res.length < total) {
+      if (info4.readAhead && start + res.length < total) {
         ahead = { at: start + res.length, p: fetchPage2(start + res.length) };
         ahead.p.catch(() => {
         });
@@ -14050,7 +14983,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
           if (!meta2.get(r.hash_name)) meta2.set(r.hash_name, look);
           end = await give({ hash: r.hash_name, appid: 730, quote: { low: r.sell_price, sell: r.sell_listings } }, pos);
         } else {
-          if (task6.cancelled) return "cancel";
+          if (task7.cancelled) return "cancel";
           const vs = await variantsOf(r).catch((e) => {
             if (e.status === 429) throw e;
             return [];
@@ -14064,23 +14997,23 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         if (end) return end;
       }
       start += res.length;
-      info3.pos = start;
+      info4.pos = start;
     }
-    return task6.cancelled ? "cancel" : "end";
+    return task7.cancelled ? "cancel" : "end";
   }
   var inRange = (h, { min, max, minListings }) => !!h && h.lowestSell >= min && h.lowestSell <= max && (h.sellCount || 0) >= minListings;
   var quick = /* @__PURE__ */ new Map();
   var FRESH = 30 * 6e4;
   var SEEN_KEY = "flipSeen";
-  var HOUR2 = 36e5;
-  var SEEN_KEEP = 72 * HOUR2;
+  var HOUR3 = 36e5;
+  var SEEN_KEEP = 72 * HOUR3;
   var seenValid = (e, quote = null) => {
     if (!e) return false;
-    if (e.k === "x") return Date.now() - e.at < 24 * HOUR2;
+    if (e.k === "x") return Date.now() - e.at < 24 * HOUR3;
     const q = e.k === "q";
     if (q ? e.max > 0 && e.max >= settings.minRoi : !(settings.minRoi >= e.r && settings.minVolume >= e.v)) return false;
     const age = Date.now() - e.at;
-    return age < (q ? 12 : 3) * HOUR2 || age < (q ? SEEN_KEEP : 24 * HOUR2) && quoteUnchanged(e.quote, quote);
+    return age < (q ? 12 : 3) * HOUR3 || age < (q ? SEEN_KEEP : 24 * HOUR3) && quoteUnchanged(e.quote, quote);
   };
   function loadSeen() {
     const all3 = get(SEEN_KEY, {});
@@ -14096,12 +15029,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function saveRows(now = false) {
     clearTimeout(saveTimer);
     const run = () => {
-      const rows4 = [...results.values()].filter((r) => Date.now() - r.at < FRESH && (scanSet.has(r.hash) || watch.get(r.hash))).slice(-300).map(slimRow);
+      const rows5 = [...results.values()].filter((r) => Date.now() - r.at < FRESH && (scanSet.has(r.hash) || watch.get(r.hash))).slice(-300).map(slimRow);
       const fd = findState;
       set(ROWS_KEY, {
         v: 1,
         set: [...scanSet].filter((h) => results.has(h)),
-        rows: rows4,
+        rows: rows5,
         // a scan cut off by the reload is shown as stopped; Infinity doesn't survive JSON
         find: fd ? { ...fd, want: fd.want === Infinity ? null : fd.want, state: fd.state === "run" ? "cancel" : fd.state, walk: { pos: fd.walk?.pos, total: fd.walk?.total } } : null
       });
@@ -14112,18 +15045,18 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   function loadRows() {
     const s = get(ROWS_KEY, null);
     if (!s || s.v !== 1 || !Array.isArray(s.rows)) return false;
-    const rows4 = s.rows.filter((r) => r && r.hash && Date.now() - r.at < FRESH);
-    if (!rows4.length) {
+    const rows5 = s.rows.filter((r) => r && r.hash && Date.now() - r.at < FRESH);
+    if (!rows5.length) {
       del(ROWS_KEY);
       return false;
     }
-    for (const r of rows4) if (!results.has(r.hash)) results.set(r.hash, r);
+    for (const r of rows5) if (!results.has(r.hash)) results.set(r.hash, r);
     scanSet = new Set((s.set || []).filter((h) => results.has(h)));
     findState = s.find && scanSet.size ? { ...s.find, want: s.find.want ?? Infinity, walk: s.find.walk || {} } : null;
     return true;
   }
-  var ageNote = (rows4) => {
-    const oldest2 = rows4.length ? Math.min(...rows4.map((r) => r.at)) : 0;
+  var ageNote = (rows5) => {
+    const oldest2 = rows5.length ? Math.min(...rows5.map((r) => r.at)) : 0;
     if (!oldest2 || scanning || Date.now() - oldest2 < 6e4) return "";
     const hm = (t) => new Date(t).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
     return `<span class="sub">${L("flip.resultsFromIKeepThem", { oldest: hm(oldest2), oldest2: hm(oldest2 + FRESH) })}</span><br>`;
@@ -14144,7 +15077,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       fresh: goalNow() === "flip" && !$("#s-skip").checked
     };
     scanning = true;
-    task6 = token();
+    task7 = token();
     setStop(true);
     try {
       if (goalNow() === "flip") await scanFind(filters);
@@ -14195,7 +15128,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     st.walk.readAhead = true;
     renderScan();
     log(want === Infinity ? L("flip.scannerSearchingForFlipPossible") : L("flip.scannerSearchingForFlipPossible2", { want }));
-    const seen = loadSeen();
+    const seen2 = loadSeen();
     let lastRender = 0, dirty = 0, limit = null;
     const draw = (force) => {
       if (force || Date.now() - lastRender > 1e3) {
@@ -14204,16 +15137,16 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
     };
     const remember = (hash, e) => {
-      seen[hash] = { at: Date.now(), ...e };
+      seen2[hash] = { at: Date.now(), ...e };
       if (++dirty >= 100) {
         dirty = 0;
-        saveSeen(seen);
+        saveSeen(seen2);
       }
     };
-    const judge = (hash, row, quote = null) => {
+    const judge = (hash, row2, quote = null) => {
       if (findState !== st) return;
       st.checked++;
-      const k = flipVerdict(row).k;
+      const k = flipVerdict(row2).k;
       if (k === "ok") {
         st.found++;
         scanSet.add(hash);
@@ -14235,12 +15168,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         progress(pos, total);
         if (hidden.get(hash)) return true;
         try {
-          const row = results.get(hash);
-          if (useSeen && row && row.fr && Date.now() - row.at < FRESH) {
-            judge(hash, row, quote);
+          const row2 = results.get(hash);
+          if (useSeen && row2 && row2.fr && Date.now() - row2.at < FRESH) {
+            judge(hash, row2, quote);
             return st.found < want;
           }
-          if (useSeen && seenValid(seen[hash], quote)) {
+          if (useSeen && seenValid(seen2[hash], quote)) {
             st.checked++;
             st.skipped++;
             draw();
@@ -14301,7 +15234,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }, st.walk);
     } catch (e) {
       await Promise.all(pending);
-      saveSeen(seen);
+      saveSeen(seen2);
       if (e.status !== 429) {
         st.state = "error";
         renderScan();
@@ -14311,7 +15244,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     await Promise.all(pending);
     if (limit) end = "limit";
-    saveSeen(seen);
+    saveSeen(seen2);
     st.state = end;
     const where = st.walk.total ? L("flip.steamsListForThisCategory", { pos: st.walk.pos, total: st.walk.total }) : "";
     renderScan();
@@ -14322,7 +15255,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     else if (end === "limit") log(L("flip.scannerSteamIsLimitingRequests", { sum }), "warn");
     else log(L("flip.scannerStoppedScanResumesWhere", { sum }), want === Infinity ? "ok" : "warn");
   }
-  async function exportResearch2(root2 = el6) {
+  async function exportResearch2(root2 = el7) {
     if (scanning) return;
     const shown3 = [...new Set([...root2.querySelectorAll("section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]")].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
     const list2 = (shown3.length ? shown3 : [...new Set(RESEARCH_ITEMS)]).map((hash) => ({ hash, appid: 730 }));
@@ -14398,17 +15331,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var ST_P = 0.1;
   var CAP_W = { mil: 79.92, res: 15.98, cla: 3.2, cov: 0.64 };
   var CAP_NAME = { mil: L("cases.highGradeNormal"), res: L("cases.remarkableHoloGlitterEmbroidered"), cla: "Exotic (foil / holo)", cov: L("cases.extraordinaryGold") };
-  var kindSel = () => el7?.querySelector("#k-kind")?.value || "case";
+  var kindSel = () => el8?.querySelector("#k-kind")?.value || "case";
   var TTL2 = 6 * 36e5;
   var LIST_V = 3;
   var EV_TTL = 6 * 36e5;
   var RESULT_V = 5;
   var RUN_N = 10;
   var cache3 = bucket("caseEV2");
-  var el7;
-  var task7 = null;
+  var el8;
+  var task8 = null;
   var list = [];
-  var sort5 = sorter("res");
+  var sort6 = sorter("res");
   var allGold = /* @__PURE__ */ new Set();
   var open3 = null;
   var SPECIAL = { "CS:GO Weapon Case": "The Arms Deal Collection", "CS:GO Weapon Case 2": "The Arms Deal 2 Collection", "CS:GO Weapon Case 3": "The Arms Deal 3 Collection", "Revolver Case": "The Revolver Case Collection" };
@@ -14472,9 +15405,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var qCache = bucket("caseQ");
   var priceAt = 0;
+  var freshSince = 0;
   async function cachedQ(key, load5) {
     const hit = qCache.get(key);
-    if (hit && Date.now() - hit.at < EV_TTL) {
+    if (hit && Date.now() - hit.at < EV_TTL && hit.at >= freshSince) {
       priceAt = Math.min(priceAt, hit.at);
       return hit.res;
     }
@@ -14484,7 +15418,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   }
   var bookOf = (h) => cachedQ(`book2|${h}`, async () => {
     try {
-      const x = await hist(730, h, 10 * 6e4);
+      const x = await hist(730, h, freshSince ? Date.now() - freshSince : 10 * 6e4);
       return { low: x.lowestSell || 0, n: x.sellCount || 0, bid: x.highestBuy || 0 };
     } catch (e) {
       if (e.status === 429) throw e;
@@ -14496,8 +15430,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var tick2 = () => {
     step.i++;
     progress(step.i, step.n);
-    const b = el7?.querySelector("#k-info");
-    if (b && task7) b.textContent = L("cases.computingPrices", { name: step.name + batch, i: step.i, n: step.n });
+    const b = el8?.querySelector("#k-info");
+    if (b && task8) b.textContent = L("cases.computingPrices", { name: step.name + batch, i: step.i, n: step.n });
   };
   function variantNames(s) {
     const gold = s.tier === "gold";
@@ -14524,7 +15458,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const found = /* @__PURE__ */ new Map();
     step = { name: c.name, i: 0, n: def.items.length };
     for (const [n] of def.items) {
-      if (task7?.cancelled) break;
+      if (task8?.cancelled) break;
       const b = await bookOf(pre + n);
       tick2();
       if (b.low > 0) found.set(pre + n, b);
@@ -14571,7 +15505,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     if (def) {
       skinList = [...def.items.map(([n, t]) => ({ base: strip(n), tier: t, range: db.floats[n] })), ...def.rare.map((n) => ({ base: strip(n), tier: "gold", range: db.floats[n] }))];
     } else {
-      const rows4 = await cachedQ(`set|${c.set}`, async () => {
+      const rows5 = await cachedQ(`set|${c.set}`, async () => {
         const out = [];
         for (let start = 0, total = Infinity; start < total && start < 500; ) {
           const d = await marketSearchPage({ appid: 730, start, filters: { ItemSet: [c.set] } });
@@ -14582,12 +15516,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         }
         return out;
       });
-      const seen = /* @__PURE__ */ new Map();
-      for (const r2 of rows4) {
+      const seen2 = /* @__PURE__ */ new Map();
+      for (const r2 of rows5) {
         const t = tierOf(r2.hash, r2.color, r2.type), { base } = parseHash(r2.hash.replace(/^Souvenir /, ""));
-        if (t && !/case$/i.test(base) && !seen.has(base)) seen.set(base, t);
+        if (t && !/case$/i.test(base) && !seen2.has(base)) seen2.set(base, t);
       }
-      skinList = [...seen].map(([base, tier]) => ({ base, tier, range: null }));
+      skinList = [...seen2].map(([base, tier]) => ({ base, tier, range: null }));
     }
     const variantsOf = /* @__PURE__ */ new Map();
     const names2 = skinList.map((s) => [s, variantNames(s)]);
@@ -14595,7 +15529,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     for (const [s, vs] of names2) {
       const arr = [];
       for (const h of vs) {
-        if (task7?.cancelled) break;
+        if (task8?.cancelled) break;
         const b = await bookOf(h);
         tick2();
         if (b.low > 0) {
@@ -14605,7 +15539,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       }
       variantsOf.set(s.base, arr);
     }
-    if (task7?.cancelled) throw new Error(L("cases.stopped"));
+    if (task8?.cancelled) throw new Error(L("cases.stopped"));
     const colorOf = /* @__PURE__ */ new Map();
     const tiers = {};
     const outcomes = [];
@@ -14646,8 +15580,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const k = keyPriceNow();
     return { price: k?.price ?? null, src: k?.at ? L("cases.likeYourLastKey", { t: new Date(k.at).toLocaleDateString() }) : L("cases.249UsdAtThe") };
   }
-  function mount7(root2) {
-    el7 = root2;
+  function mount8(root2) {
+    el8 = root2;
     const saved = get("caseList", null);
     if (saved?.v === LIST_V) list = saved.list || [];
     root2.innerHTML = `
@@ -14669,26 +15603,26 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     root2.addEventListener("click", (e) => {
       const th = e.target.closest("th[data-sort]");
       if (th) {
-        sort5.click(th.dataset.sort);
-        render6();
+        sort6.click(th.dataset.sort);
+        render7();
         return;
       }
       const a = e.target.closest("button")?.dataset.a;
       if (a === "scan") return scan2();
       if (a === "all") return computeAll2();
-      if (a === "stop") return task7?.cancel();
+      if (a === "stop") return task8?.cancel();
       if (a === "more") {
         const h = e.target.closest("button").dataset.hash;
         allGold.has(h) ? allGold.delete(h) : allGold.add(h);
-        return render6();
+        return render7();
       }
       if (a === "one") return scan2([e.target.closest("button").dataset.hash]);
       const tr = e.target.closest("tr[data-hash]");
       if (tr && !e.target.closest("a, button, label, input")) {
         const h = tr.dataset.hash, r = cache3.get(h);
         open3 = open3 === h ? null : h;
-        render6();
-        if (open3 === h && !task7 && (!r || r.v !== RESULT_V || Date.now() - r.at > EV_TTL)) scan2([h]);
+        render7();
+        if (open3 === h && !task8 && (!r || r.v !== RESULT_V || Date.now() - r.at > EV_TTL)) scan2([h]);
       }
     });
     del("caseKeyManual");
@@ -14704,30 +15638,30 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     recalcKey();
     keyPriceReady().then(() => {
       recalcKey();
-      render6();
+      render7();
     }).catch(() => {
     });
-    root2.querySelector("#k-liq").onchange = render6;
+    root2.querySelector("#k-liq").onchange = render7;
     root2.querySelector("#k-kind").value = get("caseKind", "case");
     root2.querySelector("#k-kind").onchange = (e) => {
       set("caseKind", e.target.value);
-      render6();
+      render7();
     };
     root2.querySelector("#k-ownall").onchange = (e) => {
       set("caseOwnAll", e.target.checked);
       set("caseOwned", {});
-      render6();
+      render7();
     };
     root2.addEventListener("change", (e) => {
       const h = e.target.dataset.own;
       if (h == null) return;
       set("caseOwned", { ...get("caseOwned", {}), [h]: e.target.checked });
-      render6();
+      render7();
     });
-    render6();
+    render7();
   }
   function show7() {
-    render6();
+    render7();
   }
   function recalcKey() {
     const k = keyCost().price;
@@ -14744,17 +15678,17 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     if (changed2) cache3.replace(cache3.all());
   }
   async function scan2(only) {
-    if (task7) return;
-    task7 = token();
+    if (task8) return;
+    task8 = token();
     const releaseClock = keepTime();
-    el7.querySelector('[data-a="stop"]').hidden = false;
+    el8.querySelector('[data-a="stop"]').hidden = false;
     try {
       const savedList = get("caseList", {});
       if (!only || !list.length || list.some((c) => !c.kind) || savedList.v !== LIST_V || Date.now() - (savedList.at || 0) > TTL2) {
         log(L("cases.casesLoadingTheCaseList"));
         await loadCases();
         recalcKey();
-        render6();
+        render7();
         if (!only) log(L("cases.listRefreshed", { n: list.length }), "ok");
       }
       if (only) {
@@ -14765,7 +15699,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         if (!todo.length) throw new Error(L("cases.caseContentsNotFound"));
         if (k.price == null && todo.some((c) => c.kind !== "capsule")) throw new Error(L("cases.noUsdRate"));
         for (const c of todo) {
-          if (task7.cancelled) break;
+          if (task8.cancelled) break;
           log(L("cases.computingCase", { name: c.name, price: fmt(k.price), src: k.src }));
           batch = todo.length > 1 ? ` (${todo.indexOf(c) + 1}/${todo.length})` : "";
           try {
@@ -14777,9 +15711,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
               break;
             }
           }
-          render6();
+          render7();
         }
-        if (!task7.cancelled) log(L("cases.casesDone"), "ok");
+        if (!task8.cancelled) log(L("cases.casesDone"), "ok");
       }
     } catch (e) {
       log(L("cases.cases") + e.message, "err");
@@ -14787,9 +15721,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     releaseClock();
     progress(0);
     batch = "";
-    task7 = null;
-    el7.querySelector('[data-a="stop"]').hidden = true;
-    render6();
+    task8 = null;
+    el8.querySelector('[data-a="stop"]').hidden = true;
+    render7();
   }
   function owns(hash) {
     const t = get("caseOwned", {})[hash];
@@ -14821,23 +15755,27 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     return r.pOk;
   }
   var shownCases = () => {
-    const liq = el7.querySelector("#k-liq").checked, kind2 = kindSel();
+    const liq = el8.querySelector("#k-liq").checked, kind2 = kindSel();
     return list.filter((c) => (kind2 === "all" || kind2 === "cap" === (c.kind === "capsule")) && (!liq || c.listings >= 100));
   };
-  var fresh3 = (r) => r && r.v === RESULT_V && Date.now() - r.at < EV_TTL;
   async function computeAll2() {
-    if (task7) return;
-    const todo = shownCases().filter((c) => !fresh3(cache3.get(c.hash)));
-    if (!todo.length) return log(L("cases.allFresh"), "ok");
+    if (task8) return;
+    const todo = shownCases();
+    if (!todo.length) return;
     if (!await ask(L("cases.computeAll"), L("cases.computeAllAsk", { n: todo.length }), { ok: L("cases.computeAllOk") })) return;
-    return scan2(todo.map((c) => c.hash));
+    freshSince = Date.now();
+    try {
+      await scan2(todo.map((c) => c.hash));
+    } finally {
+      freshSince = 0;
+    }
   }
-  function render6() {
-    if (!el7) return;
+  function render7() {
+    if (!el8) return;
     const k = keyCost();
-    const rows4 = shownCases().map((c) => ({ c, r: cache3.get(c.hash) }));
-    const done2 = rows4.filter((x) => x.r);
-    el7.querySelector("#k-info").textContent = task7 ? el7.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done2.length, rows: rows4.length, price: fmt(k.price), src: k.src, done2: done2.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done2.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
+    const rows5 = shownCases().map((c) => ({ c, r: cache3.get(c.hash) }));
+    const done2 = rows5.filter((x) => x.r);
+    el8.querySelector("#k-info").textContent = task8 ? el8.querySelector("#k-info").textContent : list.length ? L("cases.casesCalculatedKey", { done: done2.length, rows: rows5.length, price: fmt(k.price), src: k.src, done2: done2.length ? L("cases.dataFrom", { done: timeAgo(Math.min(...done2.map((x) => x.r.at))) }) : "" }) : L("cases.clickRecalculateCases");
     const leastZl = [...done2].sort((a, b) => resOf(b.r) - resOf(a.r))[0];
     const leastPct = [...done2].sort((a, b) => b.r.ev / costOf2(b.r) - a.r.ev / costOf2(a.r))[0];
     const safest = [...done2].sort((a, b) => pOkOf(b.r) - pOkOf(a.r))[0];
@@ -14847,11 +15785,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     };
     const lossCls = (r) => resOf(r) >= 0 ? "pos" : "neg";
     const nameLine = (x) => `<div style="color:#fff;font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.c.name)}">${esc(x.c.name)}</div>`;
-    el7.querySelector("#k-cards").innerHTML = done2.length ? `
+    el8.querySelector("#k-cards").innerHTML = done2.length ? `
     <div class="card" style="border-color:var(--acc);grid-column:span 2" title="${L("cases.whatOneOpeningOfThis")}"><div class="k">${L("cases.smallestLossPerOpening")}</div><div class="v ${lossCls(leastZl.r)}" style="font-size:26px;font-weight:700">${lossVal(leastZl.r)}</div>${nameLine(leastZl)}<div class="sub">${L("cases.openingCost2")} ${fmt(costOf2(leastZl.r))} \xB7 ${L("cases.returnsOnAverage")} ${pct(leastZl.r.ev / costOf2(leastZl.r), 0)}</div></div>
     <div class="card" title="${L("cases.thisCaseReturnsTheBiggest")}"><div class="k">${L("cases.returnsTheMost")}</div><div class="v">${pct(leastPct.r.ev / costOf2(leastPct.r), 0)}</div>${nameLine(leastPct)}<div class="sub"><span class="${lossCls(leastPct.r)}">${lossVal(leastPct.r)}</span> ${L("cases.perOpeningCost")} ${fmt(costOf2(leastPct.r))}</div></div>
     <div class="card" title="${L("cases.howOftenADropIs")}"><div class="k">${L("cases.bestChanceToBreakEven")}</div><div class="v">${pct(pOkOf(safest.r), 1)}</div>${nameLine(safest)}<div class="sub">${L("cases.ofOpeningsGiveADrop")} \u2265 ${fmt(costOf2(safest.r))}</div></div>` : "";
-    const sorted = sort5.apply(rows4, {
+    const sorted = sort6.apply(rows5, {
       name: (x) => x.c.name,
       case: (x) => x.r?.casePrice ?? x.c.price,
       cost: (x) => x.r ? costOf2(x.r) : null,
@@ -14861,7 +15799,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       best: (x) => x.r?.best?.value,
       listings: (x) => x.c.listings
     });
-    el7.querySelector("#k-tbl tbody").innerHTML = sorted.map(({ c, r }) => {
+    el8.querySelector("#k-tbl tbody").innerHTML = sorted.map(({ c, r }) => {
       const main2 = `<tr data-hash="${esc(c.hash)}" style="cursor:pointer">
       <td>${itemCell({ hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.set || c.kind === "capsule" || r ? "" : L("cases.collectionNotRecognised") })}</td>
       <td class="${r ? resOf(r) >= 0 ? "pos" : "neg" : ""}">${r ? `<b style="font-size:15px">${resOf(r) >= 0 ? "+" : "\u2212"}${fmt(Math.round(Math.abs(resOf(r))))}</b><div class="sub">${L("cases.returns")} ${pct(r.ev / costOf2(r), 0)} ${L("cases.ofTheCost")}</div>` : '<span class="sub">\u2026</span>'}</td>
@@ -14926,12 +15864,12 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const mine = slotItems("#your_slots").map((a) => inv.get(a.assetid) || { ...a, unknown: true });
     const theirs = slotItems("#their_slots").map((a) => inv.get(a.assetid) || { ...a, unknown: true });
     const missing = [...mine, ...theirs].filter((i) => i.hash && i.marketable && !hasLowest(i.appid, i.hash, 120));
-    render7(mine, theirs, missing.length);
+    render8(mine, theirs, missing.length);
     if (missing.length && !fetching) {
       fetching = true;
-      await lowestPrices(missing.map((i) => ({ appid: i.appid, hash: i.hash })), { maxAgeMin: 120, onEach: () => render7(mine, theirs, 0) });
+      await lowestPrices(missing.map((i) => ({ appid: i.appid, hash: i.hash })), { maxAgeMin: 120, onEach: () => render8(mine, theirs, 0) });
       fetching = false;
-      render7(mine, theirs, 0);
+      render8(mine, theirs, 0);
     }
   }
   function side(list2) {
@@ -14944,7 +15882,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     return { steamV, noPrice, n: list2.length, unknown: list2.filter((i) => i.unknown).length };
   }
-  function render7(mine, theirs, loading3) {
+  function render8(mine, theirs, loading3) {
     const a = side(mine), b = side(theirs);
     const diff = b.steamV - a.steamV;
     const bad = a.steamV > 0 && diff < -a.steamV * 0.03;
@@ -14967,10 +15905,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
 
   // src/features/settings.js
   var BACKUP_KEYS = ["settings", "sellRules", "buyRules", "watchlist", "trades", "itemMeta", "nameids", "sellPlans", "invSellWatch", "termPaid", "flipHidden", "patternsUser"];
-  function mount8(root2) {
+  function mount9(root2) {
     const c = ctx();
     const tg = (k) => `<label class="tgl"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span class="tr"></span></label>`;
-    const row = (t, d, ctl = "") => `<div class="set-row"><div class="txt"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ""}</div>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>`;
+    const row2 = (t, d, ctl = "") => `<div class="set-row"><div class="txt"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ""}</div>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>`;
     const famous = starterSummary().join("\n") + "\n\n" + L("settings.sources") + ": csdb.gg, csgoskins.gg, skinscanner.gg";
     const lanes2 = () => Object.entries(laneStats()).map(([k, v]) => `${{ hist: L("settings.pricesOrders"), price: L("settings.volume"), inv: L("settings.inventory"), market: L("settings.listingsHistory"), page: L("settings.pages"), quote: L("settings.quickPrices") }[k] || k} ${L("settings.every")} ${(v / 1e3).toFixed(1).replace(".", ",")} s`).join(" \xB7 ");
     root2.innerHTML = `
@@ -14995,7 +15933,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     <div class="set">
     <div class="set-sec">
       <h3>${L("settings.general")}</h3>
-      ${row(
+      ${row2(
       L("settings.language"),
       L("settings.automaticFollowsYourBrowserPolish"),
       `<select data-k="lang">${[["auto", L("settings.automatic")], ["en", "English"], ["pl", "Polski"]].map(([v, t]) => `<option value="${v}" ${(settings.lang || "auto") === v ? "selected" : ""}>${t}</option>`).join("")}</select>`
@@ -15003,8 +15941,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     </div>
     <div class="set-sec">
       <h3>${L("settings.inventory2")}</h3>
-      ${row(L("settings.pricesAndFloatOnThe"), L("settings.onTheRegularInventoryPage"), tg("badges"))}
-      ${row(
+      ${row2(L("settings.pricesAndFloatOnThe"), L("settings.onTheRegularInventoryPage"), tg("badges"))}
+      ${row2(
       L("settings.sellBadgeThreshold"),
       L("settings.howBigAPriceChange"),
       `<input type="number" min="1" max="100" step="1" data-k="sellSignalPct" value="${settings.sellSignalPct}" style="width:72px"><span class="unit">%</span>`
@@ -15014,7 +15952,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     <div class="set-sec">
       <h3>\u{1F48E} ${L("settings.rarePatterns")}</h3>
       <div class="intro">${L("settings.itemsWithARareSought")}</div>
-      ${row(
+      ${row2(
       L("settings.communityDatabaseCs2pattern"),
       `<span id="st-patdb">\u2026</span> ${L("settings.flipsterAlsoKnowsAFew", { famous: esc(famous) })}`,
       `<button class="b" data-a="patdb">${L("settings.refresh")}</button>`
@@ -15032,7 +15970,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         <div class="txt"><div class="d">${L("settings.howManyRequestsFlipsterSent")} <button class="b s" data-a="reqstats">${L("settings.refresh")}</button></div></div>
         <div id="st-req"></div>
       </div>
-      ${row(
+      ${row2(
       L("settings.marketSample"),
       L("settings.marketSampleTip"),
       `<button class="b" data-a="sample">\u2B07 ${L("settings.download")}</button><button class="b" data-a="samplestop" hidden>\u25A0 Stop</button>`
@@ -15041,7 +15979,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
 
     <div class="set-sec">
       <h3>${L("settings.backup")}</h3>
-      ${row(
+      ${row2(
       L("settings.backupFile"),
       L("settings.settingsMinMaxPricesWatched"),
       `<button class="b" data-a="export">${L("settings.save")}</button><button class="b" data-a="import">${L("settings.load")}</button><input type="file" accept=".json" id="st-imp" hidden>`
@@ -15050,26 +15988,26 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
 
     <details class="set-sec">
       <summary>${L("settings.advanced")}</summary>
-      ${row(L("settings.logAtTheBottomOf"), L("settings.messagesAboutWhatFlipsterIs"), tg("showLog"))}
-      ${row(L("settings.debugMode"), L("settings.buttonsForCollectingDataFor"), tg("debug"))}
-      ${row(
+      ${row2(L("settings.logAtTheBottomOf"), L("settings.messagesAboutWhatFlipsterIs"), tg("showLog"))}
+      ${row2(L("settings.debugMode"), L("settings.buttonsForCollectingDataFor"), tg("debug"))}
+      ${row2(
       L("settings.pauseBetweenListings"),
       L("settings.whenYouListOrRemove"),
       `<input type="number" min="300" step="100" data-k="delay" value="${settings.delay}" style="width:72px"><span class="unit">ms</span>`
     )}
-      ${row(
+      ${row2(
       L("settings.rememberMarketPrices"),
       L("settings.forThisManyMinutesFlipster"),
       `<input type="number" min="0" max="60" data-k="cacheMin" data-zero value="${settings.cacheMin}" style="width:72px"><span class="unit">min</span>`
     )}
-      ${row(
+      ${row2(
       L("settings.steamRequestPace"),
       L("settings.flipsterSlowsDownByItself") + `<span class="dbg"> ${L("settings.now")} <span id="st-lanes">${lanes2()}</span>.</span>`,
       `<button class="b" data-a="resetlanes">${L("settings.startOver")}</button>`
     )}
-      ${row(L("settings.rememberedPrices"), L("settings.removesSavedPricesAndMarket"), `<button class="b" data-a="clearprices">${L("settings.clear")}</button>`)}
-      ${row(L("settings.defaultSettings"), L("settings.restoresTheSettingsInThis"), `<button class="b red" data-a="reset">${L("settings.restore")}</button>`)}
-      ${row(L("settings.accountAndFee"), L("settings.accountOnASaleSteam", { feePercent: (c.wallet.feePercent * 100).toFixed(0), feeMin: fmt(c.wallet.feeMin), feeBase: c.wallet.feeBase ? ` plus ${fmt(c.wallet.feeBase)}` : "", pubDefault: (c.wallet.pubDefault * 100).toFixed(0), steam: fmt(30), steam2: fmt(buyerFromReceived2(30)), currency: c.wallet.currency, steamId: c.steamId || L("settings.notLoggedIn") }))}
+      ${row2(L("settings.rememberedPrices"), L("settings.removesSavedPricesAndMarket"), `<button class="b" data-a="clearprices">${L("settings.clear")}</button>`)}
+      ${row2(L("settings.defaultSettings"), L("settings.restoresTheSettingsInThis"), `<button class="b red" data-a="reset">${L("settings.restore")}</button>`)}
+      ${row2(L("settings.accountAndFee"), L("settings.accountOnASaleSteam", { feePercent: (c.wallet.feePercent * 100).toFixed(0), feeMin: fmt(c.wallet.feeMin), feeBase: c.wallet.feeBase ? ` plus ${fmt(c.wallet.feeBase)}` : "", pubDefault: (c.wallet.pubDefault * 100).toFixed(0), steam: fmt(30), steam2: fmt(buyerFromReceived2(30)), currency: c.wallet.currency, steamId: c.steamId || L("settings.notLoggedIn") }))}
     </details>
     </div>`;
     root2.addEventListener("change", (e) => {
@@ -15137,9 +16075,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (a === "reqstats") reqInfo(root2);
       if (a === "patdb") {
         root2.querySelector("#st-patdb").textContent = L("settings.downloading");
-        const fresh4 = await load({ force: true });
+        const fresh3 = await load({ force: true });
         dbInfo();
-        log(fresh4 ? L("settings.downloadedTheRarePatternDatabase") : L("settings.couldntDownloadThePatternDatabase") + `${error() ? ": " + error() : ""}.`, fresh4 ? "ok" : "warn");
+        log(fresh3 ? L("settings.downloadedTheRarePatternDatabase") : L("settings.couldntDownloadThePatternDatabase") + `${error() ? ": " + error() : ""}.`, fresh3 ? "ok" : "warn");
       }
       if (a === "resetlanes") {
         del("lanes");
@@ -15228,10 +16166,10 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     tab({ id: "inv", title: L("main.inventory"), mount, show: show2 });
     tab({ id: "hist", title: L("main.history"), mount: mount2, show: show3 });
     tab({ id: "item", title: L("main.item"), mount: mountItem, show: showItem });
-    tab({ id: "flip", title: L("main.deals"), mount: mount6, show: show6 });
+    tab({ id: "flip", title: L("main.deals"), mount: mount7, show: show6 });
     onAnalyze(openAnalysis);
-    tab({ id: "cases", title: L("main.cases"), mount: mount7, show: show7 });
-    tab({ id: "set", title: L("main.settings"), icon: "\u2699", mount: mount8 });
+    tab({ id: "cases", title: L("main.cases"), mount: mount8, show: show7 });
+    tab({ id: "set", title: L("main.settings"), icon: "\u2699", mount: mount9 });
     setBuyOrderOpener((hash, price, appid) => {
       open("market");
       prefill(hash, price, appid);
@@ -15252,6 +16190,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (Date.now() - get("pruneAt", 0) < 6 * 36e5) return;
       set("pruneAt", Date.now());
       pruneCache();
+      prune3();
       prune2();
     };
     setTimeout(() => window.requestIdleCallback ? requestIdleCallback(tidy, { timeout: 1e4 }) : tidy(), 15e3);
@@ -15263,5 +16202,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 12:19:45" : "?");
+  console.info("[Flipster] build", true ? "30.11.2026, 00:48:21" : "?");
 })();

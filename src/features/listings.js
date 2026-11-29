@@ -519,7 +519,7 @@ function drawTable() {
     const e = evalListing(r, s);
     const main = `<tr data-id="${r.listingid}" class="${[r.checked ? 'sel' : '', kid ? 'kid' : ''].join(' ').trim()}">
       <td><input type="checkbox" data-f="chk" ${r.checked ? 'checked' : ''}></td>
-      <td>${ui.itemCell({...r, sub})}</td>
+      <td>${ui.itemCell({...r, sub, inspect: r.item?.inspect})}</td>
       <td><b>${steam.fmt(r.buyer)}</b><div class="sub">${L('listings.youGet')} ${steam.fmt(r.recv)}</div>${e && e.k !== 'ok' ? `<div class="sub ${e.cls}" title="${L('listings.theChanceThatSomeonePays', {days: e.days})}">${e.label}</div>` : ''}</td>
       <td>${chip(r)} ${autoTag}${r.h && r.comp != null ? `<div class="sub" style="margin-top:3px">${L('listings.cheapestOther')} ${steam.fmt(r.comp)}</div>` : ''}${r.status ? `<div class="sub ${r.cls || ''}">${esc(r.status)}</div>` : ''}</td>
       <td style="white-space:nowrap"><div class="acts" style="flex-wrap:nowrap;align-items:center">

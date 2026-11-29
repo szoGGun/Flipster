@@ -10,6 +10,7 @@ import * as store from '../core/store.js';
 import {token} from '../core/jobs.js';
 import {parsePrice, toInput, esc, pct, matchSearch, sleep} from '../core/util.js';
 import * as casedb from './casedb.js';
+import {extras} from './listingbits.js';
 import {L} from '../core/i18n.js';
 
 const KINDS = {
@@ -123,13 +124,10 @@ async function findNames(text, kind, isCancelled = () => false) {
 
 /** one listing of the search → what the table needs; null in another currency than the wallet's */
 function parseListing(x) {
-  const d = x.description || {}, a = x.asset || {};
+  const a = x.asset || {};
   if (x.eCurrency && x.eCurrency !== steam.wallet().currency) return null;
-  const prop = (id) => (a.asset_properties || []).find((p) => p.propertyid === id);
-  const seed = prop(1)?.int_value;
   return {
-    id: x.listingid, hash: d.market_hash_name, name: d.market_name || d.name || d.market_hash_name, icon: d.icon_url, color: d.name_color,
-    price: (x.unPrice || 0) + (x.unFee || 0), float: prop(2)?.float_value ?? null, seed: seed != null ? +seed : null,
+    ...steam.parseMarketListing(x), // price, float, seed, the item, photos, inspect, yours
     // property 4 of a sticker = how far it's scraped (0 = like new); charms don't have it
     acc: (a.asset_accessories || []).filter((c) => c.description?.market_hash_name).map((c) => ({
       hash: c.description.market_hash_name, wear: (c.parent_relationship_properties || []).find((p) => p.propertyid === 4)?.float_value ?? null,
@@ -287,7 +285,7 @@ function render() {
   box.innerHTML = `<table><thead><tr>${th('name', L('stickerhunt.item'), '', false)}${th('price', L('stickerhunt.price'))}${th('plain', L('stickerhunt.plain'), L('stickerhunt.plainTip'))}
     ${th('extra', L('stickerhunt.extra'), L('stickerhunt.extraTip'))}<th>${L('stickerhunt.accessories')}</th>${th('value', L('stickerhunt.value'), L('stickerhunt.valueTip'))}
     ${th('share', L('stickerhunt.share'), L('stickerhunt.shareTip'))}</tr></thead><tbody>${list.map(({r, f}) => {
-    const sub = [r.float != null ? `float ${r.float.toFixed(4)}` : '', r.seed != null ? `seed ${r.seed}` : ''].filter(Boolean).join(' · ');
+    const sub = [r.float != null ? `float ${r.float.toFixed(4)}` : '', r.seed != null ? `seed ${r.seed}` : '', extras({...r, inspect: null})].filter(Boolean).join(' · ');
     // the same sticker several times (and as scraped): one line with ×n
     const counts = new Map();
     for (const a of r.acc) {const k = `${a.hash}|${scraped(a) ? Math.round(a.wear * 100) : ''}`; const c = counts.get(k); if (c) c.n++; else counts.set(k, {a, n: 1});}
@@ -298,7 +296,7 @@ function render() {
         : `<div>${nm}<span class="sub">${money(books.get(a.hash))}</span></div>`;
     }).join('');
     const cls = f.share == null ? '' : f.share <= 0.2 ? 'pos' : f.share >= 0.6 ? 'neg' : '';
-    return `<tr><td>${ui.itemCell({hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub})}</td><td class="n"><b>${steam.fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
+    return `<tr><td>${ui.itemCell({hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub, inspect: r.inspect})}</td><td class="n"><b>${steam.fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
       <td class="n">${f.extra == null ? '<span class="sub">…</span>' : steam.fmt(f.extra)}</td><td class="acc-l">${acc || '-'}</td><td class="n">${f.priced ? money(f.value) : '<span class="sub">…</span>'}</td>
       <td class="n ${cls}">${f.share == null ? '-' : pct(f.share, 0)}</td></tr>`;
   }).join('')}</tbody></table>`;

@@ -112,9 +112,11 @@ function openingOdds(outcomes, cost) {
 // prices cached across cases (knife/glove pools are shared by many cases) and across runs
 const qCache = store.bucket('caseQ');
 let priceAt = 0; // when the oldest price behind the case being computed was read: the age its result shows
+// "Policz wszystkie" starts from fresh prices: nothing read before its click counts (0 = the usual 6 h)
+let freshSince = 0;
 async function cachedQ(key, load) {
   const hit = qCache.get(key);
-  if (hit && Date.now() - hit.at < EV_TTL) {priceAt = Math.min(priceAt, hit.at); return hit.res;}
+  if (hit && Date.now() - hit.at < EV_TTL && hit.at >= freshSince) {priceAt = Math.min(priceAt, hit.at); return hit.res;}
   const res = await load();
   qCache.set(key, {at: Date.now(), res});
   return res;
@@ -122,7 +124,7 @@ async function cachedQ(key, load) {
 /** an item's cheapest listing and number of listings from its order book, kept with the case prices; low 0 = not on the market */
 // (book2: + the best buy order, the value of selling right away; the order book has it, no extra request)
 const bookOf = (h) => cachedQ(`book2|${h}`, async () => {
-  try {const x = await prices.hist(730, h, 10 * 60000); return {low: x.lowestSell || 0, n: x.sellCount || 0, bid: x.highestBuy || 0};} catch (e) {if (e.status === 429) throw e; return {low: 0, n: 0, bid: 0};}
+  try {const x = await prices.hist(730, h, freshSince ? Date.now() - freshSince : 10 * 60000); return {low: x.lowestSell || 0, n: x.sellCount || 0, bid: x.highestBuy || 0};} catch (e) {if (e.status === 429) throw e; return {low: 0, n: 0, bid: 0};}
 });
 /** progress of the case being computed: "Revolution Case: 45 of 170 prices" */
 let step = {name: '', i: 0, n: 0};
@@ -432,15 +434,17 @@ const shownCases = () => {
   const liq = el.querySelector('#k-liq').checked, kind = kindSel();
   return list.filter((c) => (kind === 'all' || (kind === 'cap') === (c.kind === 'capsule')) && (!liq || c.listings >= 100));
 };
-const fresh = (r) => r && r.v === RESULT_V && Date.now() - r.at < EV_TTL;
-
-/** "Policz wszystkie": every case on screen without a fresh result, one after another (Stop and a 429 end it) */
+/**
+ * "Policz wszystkie": every case on screen again, from prices fetched now (Stop and a 429 end it). A price fetched
+ * during the run is used by the next cases too: the knife and glove pools are shared by many of them.
+ */
 async function computeAll() {
   if (task) return;
-  const todo = shownCases().filter((c) => !fresh(cache.get(c.hash)));
-  if (!todo.length) return ui.log(L('cases.allFresh'), 'ok');
+  const todo = shownCases();
+  if (!todo.length) return;
   if (!(await ui.ask(L('cases.computeAll'), L('cases.computeAllAsk', {n: todo.length}), {ok: L('cases.computeAllOk')}))) return;
-  return scan(todo.map((c) => c.hash));
+  freshSince = Date.now();
+  try {await scan(todo.map((c) => c.hash));} finally {freshSince = 0;}
 }
 
 function render() {

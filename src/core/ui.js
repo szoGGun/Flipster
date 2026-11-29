@@ -58,8 +58,14 @@ const CSS = `
 #stt .it{display:flex;align-items:center;gap:8px;min-width:220px}
 #stt .it img{width:46px;height:34px;object-fit:contain;background:var(--bg3);border-radius:3px;flex:none}
 #stt .it a{color:inherit;text-decoration:none}#stt .it a:hover{text-decoration:underline}
-#stt .stt-an{margin-left:5px;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;cursor:pointer;opacity:.4;filter:grayscale(1);vertical-align:1px;transition:opacity .12s,filter .12s}
-#stt tr:hover .stt-an,#stt .stt-an:focus-visible{opacity:.8}#stt .stt-an:hover{opacity:1;filter:none}
+#stt .it .tools{margin-left:auto;padding-left:6px;display:flex;gap:2px;align-items:center;flex:none}
+#stt .stt-ph{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;font-size:12px;line-height:1;cursor:pointer;opacity:.6;transition:opacity .12s,background .12s;vertical-align:middle}
+#stt .stt-ph:hover{opacity:1;background:rgba(102,192,244,.12)}
+#stt .stt-an,#stt .stt-insp{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;font-size:12px;line-height:1;text-decoration:none!important;cursor:pointer;opacity:.35;filter:grayscale(1);transition:opacity .12s,filter .12s,background .12s}
+#stt tr:hover .stt-an,#stt tr:hover .stt-insp,#stt .stt-an:focus-visible,#stt .stt-insp:focus-visible{opacity:.8}
+#stt .stt-an:hover,#stt .stt-insp:hover{opacity:1;filter:none;background:rgba(102,192,244,.12)}
+#stt .gi .qs a.insp{flex:none;width:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:#2a475e;font-size:13px;text-decoration:none;transition:background .12s}
+#stt .gi .qs a.insp:hover{background:#3a6a8c}
 #stt .gi .an{position:absolute;top:4px;left:60px;z-index:1;width:24px;height:24px;padding:0;border-radius:6px;background:rgba(23,29,37,.88);border:1px solid rgba(102,192,244,.28);font-size:12px;line-height:1;cursor:pointer;opacity:.45;filter:grayscale(1);transition:opacity .12s,filter .12s}
 #stt .gi:hover .an{opacity:.85}#stt .gi .an:hover{opacity:1;filter:none}
 #stt .sub{font-size:11px;color:var(--mut)}
@@ -164,6 +170,12 @@ const CSS = `
 #stt .msel-pop[hidden]{display:none}
 #stt .msel-pop div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:3px;color:#c6d4df;font-size:12px;white-space:nowrap;cursor:pointer}
 #stt .msel-pop div:hover{background:#2a475e}
+#stt .msel-pop.single div::before{display:none}
+#stt .msel-pop.single .grp-h{padding:6px 8px 2px;color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;cursor:default}
+#stt .msel-pop.single .grp-h:hover{background:none}
+#stt .msel-pop.single div.on{background:#2a475e;color:#fff}
+#stt .msel-pop.single img,#stt button.msel img{width:38px;height:16px;object-fit:contain;filter:brightness(0) invert(.78);flex:none}
+#stt button.msel img{vertical-align:-3px;margin-right:6px}
 #stt .msel-pop div::before{content:'';flex:none;width:13px;height:13px;border:1px solid #4a6a82;border-radius:2px;font-size:10px;line-height:13px;text-align:center;color:#fff}
 #stt .msel-pop div.on::before{content:'✓';background:#2a6f9c;border-color:#66c0f4}
 #stt table.flipt th{white-space:normal;line-height:1.25;vertical-align:bottom}
@@ -350,6 +362,8 @@ export function init() {
   initTips();
   // before the tabs' own handlers (capture): a click on 🔎 must not also select the row or the card it sits in
   root.addEventListener('click', (e) => {
+    const ph = e.target.closest('[data-photos]');
+    if (ph) {e.preventDefault(); e.stopPropagation(); try {showPhotos(JSON.parse(ph.dataset.photos), ph.dataset.ptitle);} catch { /* bad data: nothing to show */ } return;}
     const b = e.target.closest('[data-analyze]');
     if (!b || !analyzeFn) return;
     e.preventDefault();
@@ -593,10 +607,21 @@ export const onAnalyze = (fn) => {analyzeFn = fn;};
 /** the 🔎 button next to an item's name: opens its analysis in the "Przedmiot" tab ('' without a market name) */
 export const analyzeBtn = (hash, appid = 730, cls = 'stt-an') => (hash ? `<button type="button" class="${cls}" data-analyze="${esc(hash)}" data-app="${esc(String(appid))}" title="${esc(L('ui.analyzeItem'))}">🔎</button>` : '');
 
-export function itemCell({icon: ic, name, hash, color, appid = 730, sub = ''}) {
+/** 📷: the photos Steam rendered of one listed copy (its pattern and stickers); opens them big; '' without photos */
+export const photosBtn = (urls, title = '') => (urls?.length ? `<button type="button" class="stt-ph" data-photos="${esc(JSON.stringify(urls))}" data-ptitle="${esc(title)}" title="${esc(L('ui.photos'))}">📷</button>` : '');
+function showPhotos(urls, title) {
+  const imgs = urls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" style="width:100%;border-radius:4px;background:#0e1621"></a>`).join('');
+  ask(title || L('ui.photos'), `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px">${imgs}</div><div class="sub" style="margin-top:6px">${L('ui.photosTip')}</div>`, {ok: 'OK', cancel: null, wide: true});
+}
+
+/** "Inspect in game" (Steam's steam:// link, the browser hands it to the Steam client); '' without a link */
+export const inspectBtn = (url, cls = 'stt-insp') => (url ? `<a class="${cls}" href="${esc(url)}" title="${esc(L('ui.inspectInGame'))}" aria-label="${esc(L('ui.inspectInGame'))}">👁</a>` : '');
+
+export function itemCell({icon: ic, name, hash, color, appid = 730, sub = '', inspect = null}) {
   const url = marketUrl(appid, hash || '');
   return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ''}
-    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${analyzeBtn(hash, appid)}${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
+    <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
+    <span class="tools">${inspectBtn(inspect)}${analyzeBtn(hash, appid)}</span></div>`;
 }
 
 /** rows of a name search dropdown (.sugg): icon and name in its colour, a click hands pick(row) to data-pick as JSON */

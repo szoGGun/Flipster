@@ -679,7 +679,7 @@ function card(g) {
     const low = st?.lowest;
     const beaten = low != null && low < it.listPrice;
     return `<div class="gi listed ${sellWatch.get(it.hash) ? 'mark' : ''} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}\n${L('inventory.listedOnTheMarketYou')}">
-    <div class="qs"><button class="red" data-q="unlist" title="${L('inventory.takesTheListingOffThe')}">✕ ${L('inventory.takeOff')}</button></div>
+    <div class="qs"><button class="red" data-q="unlist" title="${L('inventory.takesTheListingOffThe')}">✕ ${L('inventory.takeOff')}</button>${ui.inspectBtn(it.inspect, 'insp')}</div>
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? ui.analyzeBtn(it.hash, it.appid || 730, 'an') : ''}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ': ' + s.name)}">`).join('')}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', {qty: g.qty})}">×${g.qty}</span>` : ''}
@@ -698,7 +698,7 @@ function card(g) {
   }
   const locked = !it.marketable && it.lock;
   return `<div class="gi ${sel.has(g.key) ? 'sel' : ''} ${locked ? 'locked' : ''} ${sellWatch.get(it.hash) ? 'mark' : ''} ${patternClass(patternFor(it.hash, it.seed))} ${hlClass(g)}" data-k="${esc(g.key)}" style="${border}" title="${esc(it.hash)}${it.nameTag ? `\nName tag: ${esc(it.nameTag)}` : ''}${it.lock ? '\n' + esc(it.lock) : ''}">
-    ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L('inventory.listOnTheMarketA')}">${L('inventory.list')}</button><button class="g" data-q="instant" title="${L('inventory.sellRightAwayToThe2')}">⚡ ${L('inventory.now')}</button></div>` : locked ? `<div class="qs"><button data-q="plan" title="${L('inventory.illListThisItemMyself')}">⏰ ${planOf(it.hash) ? L('inventory.changeTheSalePlan') : L('inventory.planASale')}</button></div>` : ''}
+    ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L('inventory.listOnTheMarketA')}">${L('inventory.list')}</button><button class="g" data-q="instant" title="${L('inventory.sellRightAwayToThe2')}">⚡ ${L('inventory.now')}</button>${ui.inspectBtn(it.inspect, 'insp')}</div>` : locked ? `<div class="qs"><button data-q="plan" title="${L('inventory.illListThisItemMyself')}">⏰ ${planOf(it.hash) ? L('inventory.changeTheSalePlan') : L('inventory.planASale')}</button>${ui.inspectBtn(it.inspect, 'insp')}</div>` : it.inspect ? `<div class="qs">${ui.inspectBtn(it.inspect, 'insp')}</div>` : ''}
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? ui.analyzeBtn(it.hash, it.appid || 730, 'an') : ''}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ': ' + s.name)}">`).join('')}</div>
     <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', {qty: g.qty})}">×${g.qty}</span>` : ''}

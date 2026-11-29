@@ -12,6 +12,7 @@ import {MIN_BUYER} from '../core/fees.js';
 import {RESEARCH_ITEMS} from './research-items.js';
 import * as research from './research.js';
 import * as stickerhunt from './stickerhunt.js';
+import * as floatfinder from './floatfinder.js';
 import {L, dec, locale} from '../core/i18n.js';
 
 const watch = store.bucket('watchlist'); // hash -> {appid, added}
@@ -148,6 +149,7 @@ export function mount(root) {
     <div class="bar">
       <button class="b" data-v="scan">📡 ${L('flip.marketScanner')}</button>
       <button class="b" data-v="stickers">🏷 ${L('flip.stickerSearch')}</button>
+      <button class="b" data-v="finder">💎 ${L('flip.floatFinder')}</button>
       <span class="sp"></span>
       <button class="b dbg" data-a="research" title="${L('flip.downloadsFromTheSteamMarket')}">⬇ ${L('flip.dataForAnalysis')}</button>
       <button class="b" data-a="stop" hidden>■ Stop</button>
@@ -181,8 +183,10 @@ export function mount(root) {
       </div></details>
       <div class="tw" id="s-table"></div>
     </section>
-    <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
+    <section data-s="stickers" hidden><div id="sh-root"></div></section>
+    <section data-s="finder" hidden><div id="ff-root"></div></section>`;
   stickerhunt.mount(root.querySelector('#sh-root'), {busy: setStop});
+  floatfinder.mount(root.querySelector('#ff-root')); // its own Stop next to Szukaj
   root.addEventListener('click', onClick);
   const goalSel = root.querySelector('#s-goal');
   const applyGoal = () => {
@@ -211,7 +215,7 @@ export function mount(root) {
   root.querySelector('#s-max').addEventListener('input', (e) => {delete e.target.dataset.auto;});
   restoreRows();
   renderScan();
-  setView(store.get('flipView', 'scan') === 'stickers' ? 'stickers' : 'scan');
+  setView(['stickers', 'finder'].includes(store.get('flipView', 'scan')) ? store.get('flipView', 'scan') : 'scan');
   syncMax();
 }
 
@@ -242,7 +246,7 @@ function onClick(e) {
   if (b.dataset.unhide) {hidden.del(b.dataset.unhide); renderScan(); return;}
   ({
     analyze,
-    stop: () => {task?.cancel(); research.cancelResearch(); stickerhunt.cancel();},
+    stop: () => {task?.cancel(); research.cancelResearch(); stickerhunt.cancel(); floatfinder.cancel();},
     wadd: async () => {const h = $('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', {h}), 'warn'); toggleWatch(r.hash, 730, true); $('#w-add').value = '';},
     wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({hash, appid: w.appid || 730})), '#w-table', true),
     scan,

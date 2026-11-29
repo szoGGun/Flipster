@@ -9,6 +9,7 @@ import * as buyorders from './features/buyorders.js';
 import * as inventory from './features/inventory.js';
 import {startSellPlans} from './features/sellplans.js';
 import {initBadges} from './features/invbadges.js';
+import * as listingbits from './features/listingbits.js';
 import * as history from './features/history.js';
 import * as flip from './features/flip.js';
 import * as cases from './features/cases.js';
@@ -79,6 +80,7 @@ function main() {
     store.set('pruneAt', Date.now());
     prices.pruneCache();
     sellsignals.prune();
+    listingbits.prune();
   };
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tidy, {timeout: 10000}) : tidy()), 15000);
   initBadges();

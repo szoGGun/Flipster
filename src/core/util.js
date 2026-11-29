@@ -69,6 +69,9 @@ export const toInput = (c) => (c == null || isNaN(c) ? '' : (c / 100).toFixed(2)
 
 export const pct = (x, digits = 1) => (x == null || !isFinite(x) ? '-' : (x * 100).toFixed(digits).replace('.', ',') + '%');
 
+/** a float with all its digits, as CSFloat shows it (the game keeps 32-bit floats: 14 decimals say all of it) */
+export const fullFloat = (f) => (f == null ? '-' : f.toFixed(14));
+
 /** "19.11, 21:00" (local), or `none` without a time */
 export const fmtWhen = (t, none = L('util.onceUnlocked')) => (t ? new Date(t).toLocaleString([], {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : none);
 /** a small share: "<0,1%", "0,4%", "12%" */
