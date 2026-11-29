@@ -2,22 +2,22 @@ import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
-import { settings } from '../core/store.js';
-import { withLock, token } from '../core/jobs.js';
-import { competitorSell, listAdvice, listAdviceFill, sellChance } from '../core/analysis.js';
-import { parsePrice, toInput, esc, icon, matchSearch, lockUntil, fmtWhen, daysTxt as fmtDays } from '../core/util.js';
-import { MIN_BUYER } from '../core/fees.js';
-import { sellMany } from './relist-engine.js';
+import {settings} from '../core/store.js';
+import {withLock, token} from '../core/jobs.js';
+import {competitorSell, listAdvice, listAdviceFill, sellChance} from '../core/analysis.js';
+import {parsePrice, toInput, esc, icon, matchSearch, lockUntil, fmtWhen, daysTxt as fmtDays} from '../core/util.js';
+import {MIN_BUYER} from '../core/fees.js';
+import {sellMany} from './relist-engine.js';
 import * as sig from './sellsignals.js';
-import { itemOrigins } from './history.js';
+import {itemOrigins} from './history.js';
 import * as research from './research.js';
-import { patternFor, patternClass } from './patternmark.js';
-import { loadFloatDb, ensureFloatDb, floatScan, floatLine, floatDialog } from './floatcheck.js';
-import { planOf, planChip, planDialog, setPlanHooks } from './sellplans.js';
-import { updateBadges } from './invbadges.js';
+import {patternFor, patternClass} from './patternmark.js';
+import {loadFloatDb, ensureFloatDb, floatScan, floatLine, floatDialog} from './floatcheck.js';
+import {planOf, planChip, planDialog, setPlanHooks} from './sellplans.js';
+import {updateBadges} from './invbadges.js';
 import * as patterndb from './patterndb.js';
 import * as markettrend from './markettrend.js';
-import { L, dec } from '../core/i18n.js';
+import {L, dec} from '../core/i18n.js';
 
 const APPS = [[730, 2, 'CS2'], [570, 2, 'Dota 2'], [440, 2, 'TF2'], [252490, 2, 'Rust'], [753, 6, L('inventory.steamCards')]];
 let el;
@@ -39,7 +39,7 @@ const wtBtn = (it) => (it.hash && (it.listed || it.marketable || it.lock) ? `<bu
 const steamOf = (it) => prices.cached(it.appid, it.hash);
 
 // ---------------------------------------------------------------- what to list it at (listAdvice in analysis.js)
-const fmtWait = (d) => (d == null ? '' : d < 1 / 24 ? L('inventory.inUnderAnHour') : d < 1 ? L('inventory.inAboutH', { d: Math.round(d * 24) }) : L('inventory.inAboutDays', { d: dec(d, 1) }));
+const fmtWait = (d) => (d == null ? '' : d < 1 / 24 ? L('inventory.inUnderAnHour') : d < 1 ? L('inventory.inAboutH', {d: Math.round(d * 24)}) : L('inventory.inAboutDays', {d: dec(d, 1)}));
 const pctOf = (c) => `${Math.round(c * 100)}%`;
 /**
  * from the listings saved at valuation (no request), or from a fresh order book `h` right before listing.
@@ -51,7 +51,7 @@ export function adviceOf(it, h = null) {
   if (!graph?.length) return null;
   const table = sig.fill(it.hash);
   if (table) {
-    const a = listAdviceFill({ table, sellGraph: graph, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => steam.receivedFromBuyer(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
+    const a = listAdviceFill({table, sellGraph: graph, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => steam.receivedFromBuyer(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut});
     if (a) return a;
   }
   const typ = sig.typical(it.hash);
@@ -68,14 +68,14 @@ export function adviceOf(it, h = null) {
 function adviceTitle(a, it) {
   const f = steam.fmt, lines = [];
   if (a.sellNow && a.instant) {
-    lines.push(L('inventory.sellRightAwayToThe', { price: f(a.instant.price), net: f(a.instant.net) }));
+    lines.push(L('inventory.sellRightAwayToThe', {price: f(a.instant.price), net: f(a.instant.net)}));
     lines.push(L('inventory.waitingForAHigherPrice'));
   } else {
-    lines.push(L('inventory.listItForYouGet', { price: f(a.price), net: f(a.net) }));
-    if (a.method === 'fill') lines.push(L('inventory.chanceItSellsWithin', { horizon: fmtDays(a.horizon), chance: pctOf(a.chance) }));
-    else if (a.rare) lines.push(L('inventory.inTheLastDaysOnly', { days: a.rare.days, n: a.rare.n, total: a.rare.total }));
-    else if (a.wait != null) lines.push(L('inventory.itShouldSell', { wait: fmtWait(a.wait) }));
-    if (a.instant) lines.push(L('inventory.rightAwayToTheBuy', { price: f(a.instant.price) }));
+    lines.push(L('inventory.listItForYouGet', {price: f(a.price), net: f(a.net)}));
+    if (a.method === 'fill') lines.push(L('inventory.chanceItSellsWithin', {horizon: fmtDays(a.horizon), chance: pctOf(a.chance)}));
+    else if (a.rare) lines.push(L('inventory.inTheLastDaysOnly', {days: a.rare.days, n: a.rare.n, total: a.rare.total}));
+    else if (a.wait != null) lines.push(L('inventory.itShouldSell', {wait: fmtWait(a.wait)}));
+    if (a.instant) lines.push(L('inventory.rightAwayToTheBuy', {price: f(a.instant.price)}));
   }
   if (a.falling) lines.push(L('inventory.thePriceUsuallyDropsAfter'));
   if (it.float != null || it.stickers?.length) lines.push(L('inventory.floatAndStickersAreNot'));
@@ -89,12 +89,12 @@ function adviceLine(it, lowest) {
   const t = esc(adviceTitle(a, it));
   return a.sellNow && a.instant
     ? `<div class="adv now" title="${t}"><span class="lb">⚡ ${L('inventory.rightAway')}</span><b>${steam.fmt(a.instant.price)}</b><span class="w">${L('inventory.toTheOrderWaitingGives')}</span></div>`
-    : `<div class="adv" title="${t}"><span class="lb">${L('inventory.listFor')}</span><b>${steam.fmt(a.price)}</b><span class="w">${a.method === 'fill' ? L('inventory.chanceWithin', { horizon: fmtDays(a.horizon), chance: pctOf(a.chance), lowChance: a.lowChance ? L('inventory.only') : '' }) : a.rare ? L('inventory.inDaysThisMuchOr', { days: a.rare.days, n: a.rare.n, total: a.rare.total }) : a.wait != null ? L('inventory.willSell', { wait: fmtWait(a.wait) }) : L('inventory.noSalesData')}</span></div>`;
+    : `<div class="adv" title="${t}"><span class="lb">${L('inventory.listFor')}</span><b>${steam.fmt(a.price)}</b><span class="w">${a.method === 'fill' ? L('inventory.chanceWithin', {horizon: fmtDays(a.horizon), chance: pctOf(a.chance), lowChance: a.lowChance ? L('inventory.only') : ''}) : a.rare ? L('inventory.inDaysThisMuchOr', {days: a.rare.days, n: a.rare.n, total: a.rare.total}) : a.wait != null ? L('inventory.willSell', {wait: fmtWait(a.wait)}) : L('inventory.noSalesData')}</span></div>`;
 }
 /** unit price (buyer) on the Steam market: the lowest listing ("-" when Steam has none) */
 export function unitPrice(it) {
   const s = steamOf(it);
-  return s?.lowest ? { v: s.lowest, src: 'steam' } : { v: null, src: null };
+  return s?.lowest ? {v: s.lowest, src: 'steam'} : {v: null, src: null};
 }
 // applied stickers / patches / charms: Steam market price of a new one
 const stickerHash = (x) => `${x.kind} | ${x.name}`;
@@ -142,27 +142,27 @@ export function mount(root) {
     <div class="grid" id="i-grid"></div>
     <div style="text-align:center;padding:10px"><button class="b" data-a="more" hidden>${L('inventory.showMore')}</button></div>`;
   root.addEventListener('click', onClick);
-  root.querySelector('#i-app').onchange = (e) => { app = e.target.value.split('_').map(Number); load(); };
-  for (const id of ['#i-q', '#i-sort', '#i-grp', '#i-worth', '#i-wt']) root.querySelector(id).addEventListener('input', () => { shown = 200; render(); });
-  root.querySelectorAll('input[name="i-mkmode"]').forEach((r) => r.addEventListener('change', (e) => { store.set('invMkMode', e.target.value); shown = 200; render(); }));
+  root.querySelector('#i-app').onchange = (e) => {app = e.target.value.split('_').map(Number); load();};
+  for (const id of ['#i-q', '#i-sort', '#i-grp', '#i-worth', '#i-wt']) root.querySelector(id).addEventListener('input', () => {shown = 200; render();});
+  root.querySelectorAll('input[name="i-mkmode"]').forEach((r) => r.addEventListener('change', (e) => {store.set('invMkMode', e.target.value); shown = 200; render();}));
   root.querySelector('#i-listed').addEventListener('input', (e) => {
     settings.invShowListed = e.target.checked;
     shown = 200;
     render();
   });
   let estT = 0;
-  steam.bus.on('estimated', () => { clearTimeout(estT); estT = setTimeout(() => el && items.length && render(), 1500); });
-  loadFloatDb().then(() => { if (items.length) render(); }); // float ranges for the float checker
-  setPlanHooks({ render: () => el && render(), reload: () => el && load() });
-  patterndb.load().then((fresh) => { if (fresh && items.length) render(); }); // the community catalog of rare seeds (💎)
+  steam.bus.on('estimated', () => {clearTimeout(estT); estT = setTimeout(() => el && items.length && render(), 1500);});
+  loadFloatDb().then(() => {if (items.length) render();}); // float ranges for the float checker
+  setPlanHooks({render: () => el && render(), reload: () => el && load()});
+  patterndb.load().then((fresh) => {if (fresh && items.length) render();}); // the community catalog of rare seeds (💎)
   // the market's last half year (the yardstick for the ↘/↗ chips), weekly, after the inventory's own requests
-  setTimeout(() => markettrend.ensure().then((fresh) => { if (fresh && items.length) render(); }), 90000);
+  setTimeout(() => markettrend.ensure().then((fresh) => {if (fresh && items.length) render();}), 90000);
   setInterval(watchTick, 10 * 60000); // 📌 "na sprzedaż": offers re-checked every 10 minutes
   load();
 }
 
 export const show = () => {};
-const redraw = () => { if (el) render(); };
+const redraw = () => {if (el) render();};
 
 
 /**
@@ -180,14 +180,14 @@ async function watchTick() {
   try {
     for (const it of list) {
       // a book fetched in the last 2 minutes (the listings tab, a valuation) is as good as a new one
-      const h = await prices.hist(it.appid, it.hash, 2 * 60000).catch((e) => { if (e.status === 429) throw e; return null; });
+      const h = await prices.hist(it.appid, it.hash, 2 * 60000).catch((e) => {if (e.status === 429) throw e; return null;});
       if (!h) continue;
       const a = adviceOf(it, h);
-      const now = { low: h.lowestSell, sellNow: !!a?.sellNow, sig: sig.signals(it, h.lowestSell).filter((x) => x.k === 'high' || x.k === 'profit').map((x) => x.label).join(', ') };
+      const now = {low: h.lowestSell, sellNow: !!a?.sellNow, sig: sig.signals(it, h.lowestSell).filter((x) => x.k === 'high' || x.k === 'profit').map((x) => x.label).join(', ')};
       const prev = watchSeen.get(it.hash);
       if (prev) {
-        if (prev.low && now.low && Math.abs(now.low / prev.low - 1) >= 0.05) ui.log(L('inventory.cheapestListingTo', { name: it.name, low: f(prev.low), low2: f(now.low), low3: now.low > prev.low ? '+' : '−', low4: Math.round(Math.abs(now.low / prev.low - 1) * 100) }), now.low > prev.low ? 'ok' : 'warn');
-        if (now.sellNow && !prev.sellNow && a?.instant) ui.log(L('inventory.buyersNowPaySellingRight', { name: it.name, price: f(a.instant.price) }), 'ok');
+        if (prev.low && now.low && Math.abs(now.low / prev.low - 1) >= 0.05) ui.log(L('inventory.cheapestListingTo', {name: it.name, low: f(prev.low), low2: f(now.low), low3: now.low > prev.low ? '+' : '−', low4: Math.round(Math.abs(now.low / prev.low - 1) * 100)}), now.low > prev.low ? 'ok' : 'warn');
+        if (now.sellNow && !prev.sellNow && a?.instant) ui.log(L('inventory.buyersNowPaySellingRight', {name: it.name, price: f(a.instant.price)}), 'ok');
         if (now.sig && now.sig !== prev.sig) ui.log(`📌 ${it.name}: ${now.sig}`, 'ok');
       }
       watchSeen.set(it.hash, now);
@@ -205,23 +205,23 @@ export const ownedCount = (hash) => (items.length ? items.filter((it) => it.hash
 let lastClicked = null;
 function onClick(e) {
   const fc = e.target.closest('[data-fc]');
-  if (fc) { e.stopPropagation(); const g = groups().find((x) => x.key === fc.dataset.fc); if (g) floatDialog(g.rep, redraw); return; }
+  if (fc) {e.stopPropagation(); const g = groups().find((x) => x.key === fc.dataset.fc); if (g) floatDialog(g.rep, redraw); return;}
   const wt = e.target.closest('[data-wt]');
   if (wt) {
     e.stopPropagation();
     const h = wt.dataset.wt;
-    if (sellWatch.get(h)) { sellWatch.del(h); watchSeen.delete(h); } else { sellWatch.set(h, { at: Date.now() }); watchTick(); }
+    if (sellWatch.get(h)) {sellWatch.del(h); watchSeen.delete(h);} else {sellWatch.set(h, {at: Date.now()}); watchTick();}
     render();
     return;
   }
   // the saved inventory (still loading the fresh one): copies may be sold or moved by now, nothing is listed from it
   const waitFresh = () => ui.log(L('inventory.oneMomentTheInventoryIs'), 'warn');
   const qs = e.target.closest('[data-q]');
-  if (qs && fromCache) { e.stopPropagation(); return waitFresh(); }
+  if (qs && fromCache) {e.stopPropagation(); return waitFresh();}
   if (qs) {
     e.stopPropagation();
     const k = qs.closest('.gi').dataset.k;
-    if (qs.dataset.q === 'plan') { const g = groups().find((x) => x.key === k); if (g) planDialog(g).catch((er) => ui.log(er.message, 'err')); return; }
+    if (qs.dataset.q === 'plan') {const g = groups().find((x) => x.key === k); if (g) planDialog(g).catch((er) => ui.log(er.message, 'err')); return;}
     qs.dataset.q === 'unlist' ? unlist(k) : quickSell(k, qs.dataset.q);
     return;
   }
@@ -244,15 +244,15 @@ function onClick(e) {
   ({
     reload: load,
     prices: fetchPrices,
-    stop: () => { task?.cancel(); priceTask?.cancel(); },
-    more: () => { shown += 200; render(); },
-    selall: () => { if (fromCache) return waitFresh(); visible().filter((g) => !g.rep.listed).forEach((g) => sel.add(g.key)); render(); },
-    selnone: () => { sel.clear(); render(); },
+    stop: () => {task?.cancel(); priceTask?.cancel();},
+    more: () => {shown += 200; render();},
+    selall: () => {if (fromCache) return waitFresh(); visible().filter((g) => !g.rep.listed).forEach((g) => sel.add(g.key)); render();},
+    selnone: () => {sel.clear(); render();},
     research: () => {
       // the selected cards, or everything you own that has a market (in the inventory, locked, listed)
       const gs = sel.size ? groups().filter((g) => sel.has(g.key)) : groups();
-      const list = gs.filter((g) => g.rep.marketable || g.rep.lock || g.rep.listed).map((g) => ({ hash: g.hash, appid: g.rep.appid }));
-      research.exportResearch(list, sel.size ? L('inventory.selectedInTheInventory') : L('inventory.fromYourInventoryAlsoListed'), { onBusy: (b) => (el.querySelector('[data-a="stop"]').hidden = !b) });
+      const list = gs.filter((g) => g.rep.marketable || g.rep.lock || g.rep.listed).map((g) => ({hash: g.hash, appid: g.rep.appid}));
+      research.exportResearch(list, sel.size ? L('inventory.selectedInTheInventory') : L('inventory.fromYourInventoryAlsoListed'), {onBusy: (b) => (el.querySelector('[data-a="stop"]').hidden = !b)});
     },
     sell: () => fromCache ? waitFresh() : sellDialog([...sel].map((k) => groups().find((g) => g.key === k)).filter(Boolean)),
   })[a]?.();
@@ -274,7 +274,7 @@ async function load() {
   if (saved?.items.length) {
     items = saved.items;
     items.forEach((it, i) => (it.idx = i));
-    fromCache = { at: saved.at };
+    fromCache = {at: saved.at};
     sel.clear();
     mergeListed();
     render();
@@ -295,8 +295,8 @@ async function load() {
     loading = false;
     fromCache = null;
     sel.clear();
-    ui.log(L('inventory.inventoryItems', { items: items.length }));
-    listedP.then(() => { if (stale(gen)) return; if (listed.length) ui.log(L('inventory.inventoryOnTheMarket', { listed: listed.length })); render(); if (listed.length) autoPrice(); });
+    ui.log(L('inventory.inventoryItems', {items: items.length}));
+    listedP.then(() => {if (stale(gen)) return; if (listed.length) ui.log(L('inventory.inventoryOnTheMarket', {listed: listed.length})); render(); if (listed.length) autoPrice();});
     render();
     watchTick(); // 📌 items: where their offers stand now (changes are logged from the next round on)
     autoPrice();
@@ -304,7 +304,7 @@ async function load() {
     if (stale(gen)) return;
     loading = false;
     // the saved inventory stays on screen, marked as not refreshed
-    if (fromCache) { fromCache.err = e.message; ui.log(L('inventory.couldntRefreshTheInventory') + e.message, 'warn'); render(); autoPrice(); return; } // the prices don't depend on it
+    if (fromCache) {fromCache.err = e.message; ui.log(L('inventory.couldntRefreshTheInventory') + e.message, 'warn'); render(); autoPrice(); return;} // the prices don't depend on it
     ui.clearRows(el.querySelector('#i-grid'));
     el.querySelector('#i-grid').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
   }
@@ -325,8 +325,8 @@ async function loadAllContexts(a = app) {
   const seen = new Set(main.map((i) => i.assetid));
   for (const c of extra) {
     try {
-      for (const it of await steam.inventory(undefined, 730, c)) if (!seen.has(it.assetid)) { seen.add(it.assetid); main.push(it); }
-    } catch (e) { console.warn(`[Flipster] context ${c}: ${e.message}`); }
+      for (const it of await steam.inventory(undefined, 730, c)) if (!seen.has(it.assetid)) {seen.add(it.assetid); main.push(it);}
+    } catch (e) {console.warn(`[Flipster] context ${c}: ${e.message}`);}
   }
   return main;
 }
@@ -334,11 +334,11 @@ async function loadAllContexts(a = app) {
 /** my active market listings for the selected game, as inventory-like items */
 async function loadListed(a = app, gen = loadGen) {
   try {
-    const { listings } = await steam.myListings();
+    const {listings} = await steam.myListings();
     if (stale(gen)) return;
     listed = listings
       .filter((l) => +l.appid === a[0] && +l.contextid === a[1])
-      .map((l, i) => ({ ...l.item, listed: true, listingid: l.listingid, listPrice: l.buyer, listRecv: l.recv, listedAt: l.created, amount: l.amount, idx: -1 - i }));
+      .map((l, i) => ({...l.item, listed: true, listingid: l.listingid, listPrice: l.buyer, listRecv: l.recv, listedAt: l.created, amount: l.amount, idx: -1 - i}));
   } catch (e) {
     if (stale(gen)) return;
     listed = [];
@@ -375,13 +375,13 @@ function mergeListed() {
 let pricing = null; // {done, total}
 let priceTask = null;
 const marketableList = () => [...new Map([...items.filter((it) => it.hash && (it.marketable || it.lock)), ...listed].map((it) => [it.hash, it])).values()]
-  .map((it) => ({ appid: it.appid, hash: it.hash, v: steamOf(it)?.lowest || 0 }))
+  .map((it) => ({appid: it.appid, hash: it.hash, v: steamOf(it)?.lowest || 0}))
   .sort((a, b) => b.v - a.v) // most valuable first (by the last known price), so the total is useful early
   // then the stickers on your skins (for the "naklejki ~" estimate)
-  .concat([...new Set(items.flatMap((it) => (it.stickers || []).map(stickerHash)))].map((hash) => ({ appid: 730, hash, v: 0 })));
+  .concat([...new Set(items.flatMap((it) => (it.stickers || []).map(stickerHash)))].map((hash) => ({appid: 730, hash, v: 0})));
 
 /** price everything without a lowest price younger than 6 h, in the background */
-async function autoPrice({ force = false, list = marketableList() } = {}) {
+async function autoPrice({force = false, list = marketableList()} = {}) {
   priceTask?.cancel();
   const tk = (priceTask = token());
   el.querySelector('[data-a="stop"]').hidden = false;
@@ -390,26 +390,26 @@ async function autoPrice({ force = false, list = marketableList() } = {}) {
     force,
     isCancelled: () => tk.cancelled,
     onEach: (hash, low, err, done, total) => {
-      pricing = { done, total };
+      pricing = {done, total};
       if (err && err.status !== 429) console.warn('[Flipster]', hash, err.message);
       if (err?.status === 429) ui.log(L('inventory.steamIsLimitingRequestsValuation'), 'warn');
-      if (Date.now() - lastRender > 1500 || done === total) { lastRender = Date.now(); render(); updateBadges(); }
+      if (Date.now() - lastRender > 1500 || done === total) {lastRender = Date.now(); render(); updateBadges();}
     },
   });
-  if (n && !tk.cancelled) ui.log(L('inventory.valuedItemsSteamPrices', { n }), 'ok');
+  if (n && !tk.cancelled) ui.log(L('inventory.valuedItemsSteamPrices', {n}), 'ok');
   pricing = null;
   if (priceTask === tk) el.querySelector('[data-a="stop"]').hidden = true;
   render();
   // price histories for the "drogo teraz" / "cena spada" signals (only sellable items worth more than the fees)
   if (!tk.cancelled) {
-    const want = [...items.filter((it) => (it.marketable || it.lock) && (steamOf(it)?.lowest || 0) >= 20)].map((it) => ({ hash: it.hash, appid: it.appid || 730 }));
+    const want = [...items.filter((it) => (it.marketable || it.lock) && (steamOf(it)?.lowest || 0) >= 20)].map((it) => ({hash: it.hash, appid: it.appid || 730}));
     let last = 0;
-    sig.ensure(want, { isCancelled: () => tk.cancelled, onEach: () => { if (Date.now() - last > 2000) { last = Date.now(); render(); } } }).then(() => { render(); return ensureFloatDb(); }).then(() => floatScan([...items, ...listed], tk, redraw));
+    sig.ensure(want, {isCancelled: () => tk.cancelled, onEach: () => {if (Date.now() - last > 2000) {last = Date.now(); render();}}}).then(() => {render(); return ensureFloatDb();}).then(() => floatScan([...items, ...listed], tk, redraw));
   }
 }
 
 /** the day a lock ends (local), or the raw text when Steam's wording can't be read */
-const lockDay = (it) => { const t = lockUntil(it.lock); if (t == null) return it.lock || 'x'; const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const lockDay = (it) => {const t = lockUntil(it.lock); if (t == null) return it.lock || 'x'; const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;};
 /**
  * group identical items (same hash, no float/stickers/name tag), and only those that cost you the same and unlock the
  * same day (bought at 0,92 and at 1,14, or locked until different days, are different cards); listed items are
@@ -426,7 +426,7 @@ function groups() {
       ? (grp && !unique ? `lg:${it.hash}|${it.listPrice}` : 'l:' + it.listingid)
       : (grp && !unique ? `g:${it.hash}|${originOf(it)?.cost ?? '?'}|${it.marketable ? '' : lockDay(it)}` : 'a:' + it.assetid);
     let g = map.get(key);
-    if (!g) { g = { key, hash: it.hash, rep: it, items: [], qty: 0 }; map.set(key, g); out.push(g); }
+    if (!g) {g = {key, hash: it.hash, rep: it, items: [], qty: 0}; map.set(key, g); out.push(g);}
     g.items.push(it);
     g.qty += it.amount;
   }
@@ -451,7 +451,7 @@ function visible(worthOnly = el.querySelector('#i-worth').checked, all = groups(
     stickers: (g) => -stickerValue(g.rep),
     new: (g) => g.rep.idx,
   }[s];
-  gs.sort((a, b) => { const x = by(a), y = by(b); return typeof x === 'string' ? x.localeCompare(y) : x - y; });
+  gs.sort((a, b) => {const x = by(a), y = by(b); return typeof x === 'string' ? x.localeCompare(y) : x - y;});
   return gs;
 }
 
@@ -459,8 +459,8 @@ function visible(worthOnly = el.querySelector('#i-worth').checked, all = groups(
 let focus = null; // {hash, cost, t, until}: the item to show after the next render (waits for the inventory to load)
 let hl = null; // {keys:Set, until}: highlighted cards
 /** show the Ekwipunek card(s) of an item: switches the game if needed, makes the filters show it, scrolls to it */
-export function focusItem(hash, { appid = 730, cost = null, t = null } = {}) {
-  focus = { hash, cost, t, until: Date.now() + 30000 };
+export function focusItem(hash, {appid = 730, cost = null, t = null} = {}) {
+  focus = {hash, cost, t, until: Date.now() + 30000};
   const opt = APPS.find(([a]) => a === appid);
   if (opt && app[0] !== appid) {
     app = [opt[0], opt[1]];
@@ -482,7 +482,7 @@ function prepFocus() {
     mine = groups().filter((g) => g.hash === f.hash);
   }
   if (!mine.length) {
-    if (Date.now() > f.until) { focus = null; ui.log(L('inventory.inventoryCouldntFindMaybeYou', { hash: f.hash }), 'warn'); }
+    if (Date.now() > f.until) {focus = null; ui.log(L('inventory.inventoryCouldntFindMaybeYou', {hash: f.hash}), 'warn');}
     return null;
   }
   focus = null;
@@ -501,7 +501,7 @@ function prepFocus() {
   let best, keys;
   if (f.t != null) {
     // one purchase: the copy that came from it (its origin is the acquisition closest in time, same price first)
-    const dist = (g) => { const o = originOf(g.rep); return o?.t == null ? Infinity : Math.abs(o.t - f.t) + (f.cost != null && o.cost !== f.cost ? 86400000 : 0); };
+    const dist = (g) => {const o = originOf(g.rep); return o?.t == null ? Infinity : Math.abs(o.t - f.t) + (f.cost != null && o.cost !== f.cost ? 86400000 : 0);};
     best = [...shownMine].sort((a, b) => dist(a) - dist(b))[0];
     keys = best ? [best.key] : [];
   } else {
@@ -513,14 +513,14 @@ function prepFocus() {
   if (!best) return null;
   const i = vis.indexOf(best);
   if (i >= shown) shown = i + 50;
-  hl = { keys: new Set(keys), main: best.key, until: Date.now() + 8000 };
-  setTimeout(() => { if (hl && Date.now() >= hl.until) { hl = null; render(); } }, 8100);
+  hl = {keys: new Set(keys), main: best.key, until: Date.now() + 8000};
+  setTimeout(() => {if (hl && Date.now() >= hl.until) {hl = null; render();}}, 8100);
   return best.key;
 }
 const hlClass = (g) => (hl && Date.now() < hl.until && hl.keys.has(g.key) ? (g.key === hl.main ? 'hl main' : 'hl') : '');
 
 function render() {
-  try { origins = itemOrigins(); } catch (e) { console.warn('[Flipster] item origins', e); }
+  try {origins = itemOrigins();} catch (e) {console.warn('[Flipster] item origins', e);}
   const fx = focus && !loading && items.length ? prepFocus() : null;
   const all = groups();
   const vis = visible(undefined, all);
@@ -538,7 +538,7 @@ function render() {
     const low = steamOf(it)?.lowest;
     if (it.marketable) {
       nNow += it.amount;
-      if (low) { tNow += low * it.amount; rNow += steam.receivedFromBuyer(low) * it.amount; }
+      if (low) {tNow += low * it.amount; rNow += steam.receivedFromBuyer(low) * it.amount;}
     } else {
       nLocked += it.amount;
       if (low) tLocked += low * it.amount;
@@ -565,7 +565,7 @@ function render() {
     <div class="card"><div class="k">${L('inventory.sellableNow')}</div><div class="v">${steam.fmt(tNow)}</div><div class="sub">${nNow} ${L('inventory.pcs')} · ${L('inventory.youGet')} ~${steam.fmt(rNow)}</div></div>
     ${lCnt ? `<div class="card"><div class="k">${L('inventory.onTheMarket2')}</div><div class="v">${steam.fmt(lSum)}</div><div class="sub">${lCnt} ${L('inventory.pcs')} · ${L('inventory.youGet')} ${steam.fmt(lRecv)}${lBeaten ? ` · <span class="err">${lBeaten} ${L('inventory.undercut')}</span>` : ''}</div></div>` : ''}
     <div class="card"><div class="k">${L('inventory.selected')}</div><div class="v">${selG.reduce((s, g) => s + g.qty, 0)}</div><div class="sub">${steam.fmt(selVal)}</div></div>`;
-  el.querySelector('#i-sel').textContent = selG.length ? L('inventory.selectedEntries', { selG: selG.length, selVal: steam.fmt(selVal) }) : L('inventory.clickItemsToSelectThem');
+  el.querySelector('#i-sel').textContent = selG.length ? L('inventory.selectedEntries', {selG: selG.length, selVal: steam.fmt(selVal)}) : L('inventory.clickItemsToSelectThem');
   const grid = el.querySelector('#i-grid');
   // the saved inventory on screen while the fresh one loads: said so, selling off until it's here
   const note = el.querySelector('#i-stale');
@@ -577,17 +577,17 @@ function render() {
   });
   if (fromCache) {
     note.innerHTML = fromCache.err
-      ? `<span class="warn">${L('inventory.couldntRefreshTheInventory2', { err: esc(fromCache.err) })}</span> ${L('inventory.showingTheStateFromSelling', { at: esc(fmtWhen(fromCache.at)) })} <button class="b s" data-a="reload">${L('inventory.tryAgain')}</button>`
-      : `<span class="spin" style="width:10px;height:10px"></span>${L('inventory.showingTheInventoryFromRefreshing', { at: esc(fmtWhen(fromCache.at)) })}`;
+      ? `<span class="warn">${L('inventory.couldntRefreshTheInventory2', {err: esc(fromCache.err)})}</span> ${L('inventory.showingTheStateFromSelling', {at: esc(fmtWhen(fromCache.at))})} <button class="b s" data-a="reload">${L('inventory.tryAgain')}</button>`
+      : `<span class="spin" style="width:10px;height:10px"></span>${L('inventory.showingTheInventoryFromRefreshing', {at: esc(fmtWhen(fromCache.at))})}`;
   }
-  if (!vis.length) { ui.clearRows(grid); grid.innerHTML = loading ? `<div class="empty" style="padding:60px 0"><span class="spin"></span>${L('inventory.loadingTheInventory')}</div>` : `<div class="empty">${items.length || listed.length ? L('inventory.noItemsInThisView') : L('inventory.noItems')}</div>`; return; }
+  if (!vis.length) {ui.clearRows(grid); grid.innerHTML = loading ? `<div class="empty" style="padding:60px 0"><span class="spin"></span>${L('inventory.loadingTheInventory')}</div>` : `<div class="empty">${items.length || listed.length ? L('inventory.noItemsInThisView') : L('inventory.noItems')}</div>`; return;}
   // only the cards that changed (a full redraw reloaded up to 200 images on every valuation step); the saved inventory
   // has its own keys, so its greyed-out buttons don't survive into the fresh one
-  ui.patchRows(grid, vis.slice(0, shown).map((g) => ({ key: `${fromCache ? 'saved' : 'live'}|${g.key}`, html: card(g) })));
+  ui.patchRows(grid, vis.slice(0, shown).map((g) => ({key: `${fromCache ? 'saved' : 'live'}|${g.key}`, html: card(g)})));
   // the saved inventory: the card buttons are there, greyed out, until the fresh one comes
-  if (fromCache) grid.querySelectorAll('.qs button').forEach((b) => { b.disabled = true; b.title = L('inventory.availableWhenTheInventoryHas2'); });
+  if (fromCache) grid.querySelectorAll('.qs button').forEach((b) => {b.disabled = true; b.title = L('inventory.availableWhenTheInventoryHas2');});
   el.querySelector('[data-a="more"]').hidden = vis.length <= shown;
-  if (fx) grid.querySelector(`[data-k="${CSS.escape(fx)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (fx) grid.querySelector(`[data-k="${CSS.escape(fx)}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'});
 }
 
 /** "kupiony 12.11.2024 · 2,10 zł", "ze skrzyni Gamma Case · 14,08 zł", "z wymiany od X · ~3,20 zł" */
@@ -595,7 +595,7 @@ let origins = new Map();
 // by asset; listed items (other asset ids while on the market) fall back to the newest acquisition of that item
 // Steam items (cards, backgrounds, emoticons): Flipster reads the inventory history for CS2 only, so their drops aren't
 // seen; with no unsold purchase left in the market history, a copy you own is a drop from playing (cost 0)
-const STEAM_DROP = { src: 'drop', t: null, detail: `Steam: ${L('inventory.aGameDrop')}`, cost: 0, guess: true };
+const STEAM_DROP = {src: 'drop', t: null, detail: `Steam: ${L('inventory.aGameDrop')}`, cost: 0, guess: true};
 const originOf = (it) => origins.get(it.assetid) || origins.get('h:' + it.hash) || (String(it.appid) === '753' && origins.size ? STEAM_DROP : null);
 /** what an inventory-history event that just "gave" you an item was (Steam's English description → Polish) */
 function dropLabel(desc = '') {
@@ -608,7 +608,7 @@ function dropLabel(desc = '') {
   return desc || L('inventory.received');
 }
 /** the origin codes (kept in Polish, they are compared in history.js) as they read to you */
-const srcName = (s) => ({ kupiony: L('inventory.bought'), 'ze skrzyni': L('inventory.fromACase'), 'z terminala': L('inventory.fromATerminal'), 'z wymiany': L('inventory.fromATrade'), 'z kontraktu': L('inventory.fromAContract') }[s] || s);
+const srcName = (s) => ({kupiony: L('inventory.bought'), 'ze skrzyni': L('inventory.fromACase'), 'z terminala': L('inventory.fromATerminal'), 'z wymiany': L('inventory.fromATrade'), 'z kontraktu': L('inventory.fromAContract')}[s] || s);
 // items every player gets with the game: stock weapons (only in the inventory when they got a name tag / sticker)
 // and the default music kits
 const isDefault = (it) => it.rarity === 'Rarity_Default' || /^Music Kit \| Valve, (CS:GO|CS2)$/.test(it.hash || '') || (!it.marketable && !it.lock && it.hash && !it.hash.includes('|') && /^(★ )?(AK-47|M4A4|M4A1-S|AWP|Glock-18|USP-S|P2000|Desert Eagle|Knife|C4 Explosive|Zeus x27|.*Knife)$/.test(it.hash));
@@ -620,11 +620,11 @@ function originLine(g) {
   const cost = o.cost != null ? steam.fmt(o.cost) : o.wait ? '…' : '?';
   const what = o.src === 'drop' ? esc(dropLabel(o.detail)) : `${srcName(o.src)}${o.detail ? ' ' + esc(o.detail) : ''}`;
   const title = {
-    kupiony: L('inventory.boughtOnTheMarketFor', { date, cost }),
-    'ze skrzyni': L('inventory.droppedFromACaseCost', { detail: o.detail, date, cost }),
-    'z terminala': L('inventory.boughtInTheTerminalCost', { detail: o.detail, date, cost }),
-    'z wymiany': L('inventory.fromATradeCostThe', { detail: o.detail, date, cost, gave: (o.gave || []).join(', ') || L('inventory.nothingAGift') }),
-    'z kontraktu': L('inventory.fromAContractCostThe', { date, cost }),
+    kupiony: L('inventory.boughtOnTheMarketFor', {date, cost}),
+    'ze skrzyni': L('inventory.droppedFromACaseCost', {detail: o.detail, date, cost}),
+    'z terminala': L('inventory.boughtInTheTerminalCost', {detail: o.detail, date, cost}),
+    'z wymiany': L('inventory.fromATradeCostThe', {detail: o.detail, date, cost, gave: (o.gave || []).join(', ') || L('inventory.nothingAGift')}),
+    'z kontraktu': L('inventory.fromAContractCostThe', {date, cost}),
     drop: o.guess ? L('inventory.steamTradingCardsBackgroundsAnd') : `${o.detail} (${date})`,
   }[o.src] || '';
   return `<div class="src" title="${esc(title)}">${what}</div>`;
@@ -638,16 +638,16 @@ function profitOf(g, now) {
   const o = originOf(g.rep);
   if (!o || o.cost == null || !now) return null;
   const net = steam.receivedFromBuyer(now);
-  return { v: net - o.cost, pct: o.cost > 0 ? net / o.cost - 1 : null, approx: !((o.src === 'kupiony' && !o.approx) || o.cost === 0) };
+  return {v: net - o.cost, pct: o.cost > 0 ? net / o.cost - 1 : null, approx: !((o.src === 'kupiony' && !o.approx) || o.cost === 0)};
 }
 /** a grouped card shows the whole group: the amounts × the number of units, the unit amount in a line under it */
 const unitLine = (g, v) => (g.qty > 1 && v != null ? `<span class="sub">${g.qty} × ${steam.fmt(v)}</span>` : '');
-const forAll = (g) => (g.qty > 1 ? L('inventory.forAllUnits', { qty: g.qty }) : '');
+const forAll = (g) => (g.qty > 1 ? L('inventory.forAllUnits', {qty: g.qty}) : '');
 function profitTag(g, now, what = L('inventory.sellingAtTheLowestPrice')) {
   const p = profitOf(g, now);
   if (!p) return '';
   const sign = p.v >= 0 ? '+' : '−';
-  return `<div class="pl ${p.v >= 0 ? 'pos' : 'neg'}" title="${L('inventory.whatYouGetWhenMinus', { what, g: forAll(g), approx: p.approx ? L('inventory.estimatedCost') : '' })}${g.qty > 1 ? `\n${L('inventory.perUnit')}: ${sign}${steam.fmt(Math.abs(p.v))}` : ''}"><span class="lb">${L('inventory.result')}${p.approx ? ' ok.' : ''}</span><b>${sign}${steam.fmt(Math.abs(p.v * g.qty))}${p.pct != null ? ` <span class="sub">(${sign}${Math.round(Math.abs(p.pct) * 100)}%)</span>` : ''}</b></div>`;
+  return `<div class="pl ${p.v >= 0 ? 'pos' : 'neg'}" title="${L('inventory.whatYouGetWhenMinus', {what, g: forAll(g), approx: p.approx ? L('inventory.estimatedCost') : ''})}${g.qty > 1 ? `\n${L('inventory.perUnit')}: ${sign}${steam.fmt(Math.abs(p.v))}` : ''}"><span class="lb">${L('inventory.result')}${p.approx ? ' ok.' : ''}</span><b>${sign}${steam.fmt(Math.abs(p.v * g.qty))}${p.pct != null ? ` <span class="sub">(${sign}${Math.round(Math.abs(p.pct) * 100)}%)</span>` : ''}</b></div>`;
 }
 
 function costTag(g, now) {
@@ -657,7 +657,7 @@ function costTag(g, now) {
   if (o.cost == null) return `<div title="${o.wait ? L('inventory.workingOutTheCost') : L('inventory.couldntWorkOutTheCost')}"><span class="lb">${L('inventory.cost')}</span><b class="mut">${o.wait ? '…' : '?'}</b></div>`;
   const net = now ? steam.receivedFromBuyer(now) : null;
   const cls = free || net == null ? '' : net >= o.cost ? 'pos' : 'neg';
-  return `<div title="${L('inventory.whatItCostYou')}${o.src === 'kupiony' && !o.approx ? '' : o.approx ? L('inventory.estimatedThisPurchaseIsNot') : L('inventory.estimated')}${forAll(g)}${net != null && !free ? L('inventory.todayYoudGet', { net: steam.fmt(net * g.qty) }) : ''}"><span class="lb">${L('inventory.cost')}${(o.src === 'kupiony' && !o.approx) || free ? '' : ' ok.'}</span><b class="${cls}">${free ? L('inventory.free') : steam.fmt(o.cost * g.qty)}</b>${free ? '' : unitLine(g, o.cost)}</div>`;
+  return `<div title="${L('inventory.whatItCostYou')}${o.src === 'kupiony' && !o.approx ? '' : o.approx ? L('inventory.estimatedThisPurchaseIsNot') : L('inventory.estimated')}${forAll(g)}${net != null && !free ? L('inventory.todayYoudGet', {net: steam.fmt(net * g.qty)}) : ''}"><span class="lb">${L('inventory.cost')}${(o.src === 'kupiony' && !o.approx) || free ? '' : ' ok.'}</span><b class="${cls}">${free ? L('inventory.free') : steam.fmt(o.cost * g.qty)}</b>${free ? '' : unitLine(g, o.cost)}</div>`;
 }
 
 /** "Tradable/Marketable After Nov 19, 2026 (8:00:00) GMT" → "19.11 09:00" (local time) */
@@ -682,12 +682,12 @@ function card(g) {
     <div class="qs"><button class="red" data-q="unlist" title="${L('inventory.takesTheListingOffThe')}">✕ ${L('inventory.takeOff')}</button></div>
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? ui.analyzeBtn(it.hash, it.appid || 730, 'an') : ''}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ': ' + s.name)}">`).join('')}</div>
-    <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', { qty: g.qty })}">×${g.qty}</span>` : ''}
+    <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', {qty: g.qty})}">×${g.qty}</span>` : ''}
     <div class="n" style="color:#${esc(it.color || 'c6d4df')}">${esc(it.name)}</div>
     <div class="meta">${nameTag}${it.float != null ? `<div class="fl"><i style="left:${(it.float * 100).toFixed(1)}%"></i></div>${floatLine(it, g.key)}` : ''}</div>
     <div class="foot">
       <div class="sub warn">🛒 ${L('inventory.onTheMarketFor')} <b>${steam.fmt(it.listPrice)}</b></div>
-      <div class="sub ${beaten ? 'err' : low != null ? 'ok' : ''}">${low == null ? L('inventory.checkingTheMarket') : beaten ? L('inventory.undercutCheapest', { low: steam.fmt(low) }) : L('inventory.yoursIsTheCheapest')}</div>
+      <div class="sub ${beaten ? 'err' : low != null ? 'ok' : ''}">${low == null ? L('inventory.checkingTheMarket') : beaten ? L('inventory.undercutCheapest', {low: steam.fmt(low)}) : L('inventory.yoursIsTheCheapest')}</div>
       <div class="pv">
         <div title="${L('inventory.whatYouGetAfterThe')}"><span class="lb">${L('inventory.youGet2')}</span><b>${steam.fmt(steam.receivedFromBuyer(it.listPrice) * g.qty)}</b><span class="sub">${low != null ? `${L('inventory.market')} ${steam.fmt(low * g.qty)}` : ''}</span>${unitLine(g, steam.receivedFromBuyer(it.listPrice))}</div>
         ${costTag(g, it.listPrice)}${profitTag(g, it.listPrice, L('inventory.sellingAtYourListingPrice'))}
@@ -701,12 +701,12 @@ function card(g) {
     ${it.marketable ? `<div class="qs"><button data-q="lowest" title="${L('inventory.listOnTheMarketA')}">${L('inventory.list')}</button><button class="g" data-q="instant" title="${L('inventory.sellRightAwayToThe2')}">⚡ ${L('inventory.now')}</button></div>` : locked ? `<div class="qs"><button data-q="plan" title="${L('inventory.illListThisItemMyself')}">⏰ ${planOf(it.hash) ? L('inventory.changeTheSalePlan') : L('inventory.planASale')}</button></div>` : ''}
     ${mk}${wtBtn(it)}${it.hash && (it.listed || it.marketable || it.lock) ? ui.analyzeBtn(it.hash, it.appid || 730, 'an') : ''}
     <div class="st">${it.stickers.slice(0, 5).map((s) => `<img src="${esc(s.img)}" title="${esc(s.kind + ': ' + s.name)}">`).join('')}</div>
-    <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', { qty: g.qty })}">×${g.qty}</span>` : ''}
+    <img class="m" loading="lazy" src="${icon(it.icon, '128fx96f')}">${g.qty > 1 ? `<span class="qty" title="${L('inventory.identicalUnitsInThisGroup', {qty: g.qty})}">×${g.qty}</span>` : ''}
     <div class="n" style="color:#${esc(it.color || 'c6d4df')}">${esc(it.name)}</div>
     <div class="meta">${nameTag}${it.float != null ? `<div class="fl"><i style="left:${(it.float * 100).toFixed(1)}%"></i></div>${floatLine(it, g.key)}` : ''}</div>
     <div class="foot">
     ${!it.marketable && !it.lock ? '' : `<div class="pv">
-      <div title="${esc(`${L('inventory.youGetWhatYouGet')}${st?.volume != null ? L('inventory.sellPer24h', { volume: st.volume }) : ''}${sig.trendNote(it) ? `\n\n${sig.trendNote(it)}` : ''}${g.qty > 1 ? L('inventory.forAllUnitsTogetherThe', { qty: g.qty }) : ''}`)}"><span class="lb">${L('inventory.youGet2')}</span><b>${up.v ? steam.fmt(steam.receivedFromBuyer(up.v) * g.qty) : '-'}</b><span class="sub">${up.v ? `${L('inventory.market')} ${steam.fmt(up.v * g.qty)}` : ''}</span>${up.v ? unitLine(g, steam.receivedFromBuyer(up.v)) : ''}</div>
+      <div title="${esc(`${L('inventory.youGetWhatYouGet')}${st?.volume != null ? L('inventory.sellPer24h', {volume: st.volume}) : ''}${sig.trendNote(it) ? `\n\n${sig.trendNote(it)}` : ''}${g.qty > 1 ? L('inventory.forAllUnitsTogetherThe', {qty: g.qty}) : ''}`)}"><span class="lb">${L('inventory.youGet2')}</span><b>${up.v ? steam.fmt(steam.receivedFromBuyer(up.v) * g.qty) : '-'}</b><span class="sub">${up.v ? `${L('inventory.market')} ${steam.fmt(up.v * g.qty)}` : ''}</span>${up.v ? unitLine(g, steam.receivedFromBuyer(up.v)) : ''}</div>
       ${costTag(g, up.v)}${profitTag(g, up.v)}
     </div>`}
     ${adviceLine(it, up.v)}
@@ -743,10 +743,10 @@ ${L('inventory.appliedOnesUsuallyRaiseThe')}`)}">${L('inventory.stickers2')} ~${
 /** button: refresh prices now, selected items, or all marketable when nothing is selected */
 async function fetchPrices() {
   const base = sel.size ? groups().filter((g) => sel.has(g.key)) : groups();
-  const list = [...new Map(base.filter((g) => g.rep.marketable).map((g) => [g.hash, g.rep])).values()].map((it) => ({ appid: it.appid, hash: it.hash }));
+  const list = [...new Map(base.filter((g) => g.rep.marketable).map((g) => [g.hash, g.rep])).values()].map((it) => ({appid: it.appid, hash: it.hash}));
   if (!list.length) return ui.log(L('inventory.noSellableItems'), 'warn');
-  ui.log(L('inventory.refreshingSteamPricesForItems', { list: list.length, min: Math.max(1, Math.ceil((list.length * 1.2) / 60)) }));
-  await autoPrice({ force: true, list });
+  ui.log(L('inventory.refreshingSteamPricesForItems', {list: list.length, min: Math.max(1, Math.ceil((list.length * 1.2) / 60))}));
+  await autoPrice({force: true, list});
 }
 
 
@@ -754,33 +754,33 @@ async function fetchPrices() {
 async function priceFor(g, mode, fixed) {
   const it = g.rep;
   const rule = sellRules.get(it.hash) || {};
-  if (mode === 'fixed') return { price: fixed, note: '' };
-  if (mode === 'saved') return rule.target != null ? { price: rule.target, note: L('inventory.saved') } : { price: null, note: L('inventory.noSavedPrice') };
+  if (mode === 'fixed') return {price: fixed, note: ''};
+  if (mode === 'saved') return rule.target != null ? {price: rule.target, note: L('inventory.saved')} : {price: null, note: L('inventory.noSavedPrice')};
   const h = await prices.hist(it.appid, it.hash);
   if (mode === 'advice') {
     const a = adviceOf(it, h);
-    if (!a) return { price: rule.target ?? null, note: L('inventory.noListingsOnTheMarket') };
+    if (!a) return {price: rule.target ?? null, note: L('inventory.noListingsOnTheMarket')};
     let p = a.price;
-    let note = a.method === 'fill' ? L('inventory.chanceToSellWithinFrom', { horizon: fmtDays(a.horizon), chance: pctOf(a.chance) })
-      : !a.rate ? L('inventory.aCentBelowTheCheapest', { cheapest: steam.fmt(a.cheapest) })
-      : a.rare ? L('inventory.inDaysOnlyOfUnits', { days: a.rare.days, n: a.rare.n, total: a.rare.total })
-      : a.ahead ? L('inventory.shouldSellCheaperListingsAhead', { wait: fmtWait(a.wait), ahead: a.ahead })
-        : L('inventory.aCentBelowTheCheapest2', { cheapest: steam.fmt(a.cheapest) });
-    if (a.sellNow && a.instant) note += L('inventory.sellingRightAwayToThe', { price: steam.fmt(a.instant.price) });
+    let note = a.method === 'fill' ? L('inventory.chanceToSellWithinFrom', {horizon: fmtDays(a.horizon), chance: pctOf(a.chance)})
+      : !a.rate ? L('inventory.aCentBelowTheCheapest', {cheapest: steam.fmt(a.cheapest)})
+      : a.rare ? L('inventory.inDaysOnlyOfUnits', {days: a.rare.days, n: a.rare.n, total: a.rare.total})
+      : a.ahead ? L('inventory.shouldSellCheaperListingsAhead', {wait: fmtWait(a.wait), ahead: a.ahead})
+        : L('inventory.aCentBelowTheCheapest2', {cheapest: steam.fmt(a.cheapest)});
+    if (a.sellNow && a.instant) note += L('inventory.sellingRightAwayToThe', {price: steam.fmt(a.instant.price)});
     if (a.dumped) note += L('inventory.theCheapestListingsAreClearly');
-    if (rule.min != null && p < rule.min) { p = rule.min; note += L('inventory.raisedToTheMinimum'); }
-    return { price: p, note };
+    if (rule.min != null && p < rule.min) {p = rule.min; note += L('inventory.raisedToTheMinimum');}
+    return {price: p, note};
   }
   if (mode === 'instant') {
-    if (!h.highestBuy) return { price: null, note: L('inventory.noBuyOrders') };
-    return { price: h.highestBuy, note: L('inventory.highestOrderPcs', { buyGraph: h.buyGraph[0]?.[1] ?? '?' }) };
+    if (!h.highestBuy) return {price: null, note: L('inventory.noBuyOrders')};
+    return {price: h.highestBuy, note: L('inventory.highestOrderPcs', {buyGraph: h.buyGraph[0]?.[1] ?? '?'})};
   }
   const comp = competitorSell(h.sellGraph, {}, settings.ignoreBelow ?? 2, sig.skipChooser(g.hash)); // a few cheap listings in front, when waiting for them to go pays
-  if (comp == null) return { price: rule.target ?? null, note: L('inventory.noListingsOnTheMarket') };
+  if (comp == null) return {price: rule.target ?? null, note: L('inventory.noListingsOnTheMarket')};
   let p = comp - settings.undercut;
   let note = `${L('inventory.lowest')} ${steam.fmt(comp)}`;
-  if (rule.min != null && p < rule.min) { p = rule.min; note += L('inventory.raisedToTheMinimum'); }
-  return { price: Math.max(MIN_BUYER, p), note };
+  if (rule.min != null && p < rule.min) {p = rule.min; note += L('inventory.raisedToTheMinimum');}
+  return {price: Math.max(MIN_BUYER, p), note};
 }
 
 /**
@@ -799,28 +799,28 @@ async function listDialog(g) {
   const quick = a?.quick ?? (cheapest ? Math.max(MIN_BUYER, cheapest - settings.undercut) : null);
   const f = steam.fmt;
   const presets = [];
-  if (a?.sellNow && a.instant) presets.push({ p: a.instant.price, label: L('inventory.suggested'), sub: L('inventory.rightAwayToTheBuy2') });
-  else if (a) presets.push({ p: a.price, label: L('inventory.suggested'), sub: a.method === 'fill' ? L('inventory.chanceWithin2', { N: fmtDays(N), chance: pctOf(a.chance) }) : a.rare ? L('inventory.inDaysThisMuchOr', { days: a.rare.days, n: a.rare.n, total: a.rare.total }) : a.wait != null ? L('inventory.willSell', { wait: fmtWait(a.wait) }) : '' });
-  if (quick && quick !== a?.price) presets.push({ p: quick, label: L('inventory.fastest'), sub: L('inventory.aCentUnderTheCheapest', { cheapest: f(cheapest) }) });
-  if (h.highestBuy && !presets.some((x) => x.p === h.highestBuy)) presets.push({ p: h.highestBuy, label: `⚡ ${L('inventory.rightAway')}`, sub: L('inventory.toTheHighestBuyOrder') });
-  if (rule.target != null && !presets.some((x) => x.p === rule.target)) presets.push({ p: rule.target, label: L('inventory.saved2'), sub: L('inventory.yourTargetPrice') });
+  if (a?.sellNow && a.instant) presets.push({p: a.instant.price, label: L('inventory.suggested'), sub: L('inventory.rightAwayToTheBuy2')});
+  else if (a) presets.push({p: a.price, label: L('inventory.suggested'), sub: a.method === 'fill' ? L('inventory.chanceWithin2', {N: fmtDays(N), chance: pctOf(a.chance)}) : a.rare ? L('inventory.inDaysThisMuchOr', {days: a.rare.days, n: a.rare.n, total: a.rare.total}) : a.wait != null ? L('inventory.willSell', {wait: fmtWait(a.wait)}) : ''});
+  if (quick && quick !== a?.price) presets.push({p: quick, label: L('inventory.fastest'), sub: L('inventory.aCentUnderTheCheapest', {cheapest: f(cheapest)})});
+  if (h.highestBuy && !presets.some((x) => x.p === h.highestBuy)) presets.push({p: h.highestBuy, label: `⚡ ${L('inventory.rightAway')}`, sub: L('inventory.toTheHighestBuyOrder')});
+  if (rule.target != null && !presets.some((x) => x.p === rule.target)) presets.push({p: rule.target, label: L('inventory.saved2'), sub: L('inventory.yourTargetPrice')});
   const ref = unitPrice(it).v || cheapest;
   const info = (m) => {
     const box = m.querySelector('#ls-info');
     const v = parsePrice(m.querySelector('#ls-price').value);
-    if (isNaN(v) || v < MIN_BUYER) { box.innerHTML = L('inventory.enterThePriceTheBuyer'); return; }
+    if (isNaN(v) || v < MIN_BUYER) {box.innerHTML = L('inventory.enterThePriceTheBuyer'); return;}
     const recv = steam.receivedFromBuyer(v);
     const listed = steam.buyerFromReceived(recv); // what Steam will really show
-    const msgs = [L('inventory.youGet3', { recv: f(recv), qty: g.qty > 1 ? L('inventory.perUnitInTotal', { recv: f(recv * g.qty) }) : '' })];
+    const msgs = [L('inventory.youGet3', {recv: f(recv), qty: g.qty > 1 ? L('inventory.perUnitInTotal', {recv: f(recv * g.qty)}) : ''})];
     const pr = profitOf(g, listed);
     if (pr) msgs.push(`${L('inventory.resultAgainstTheCost')}${pr.approx ? L('inventory.estimatedCost') : ''}: <b class="${pr.v >= 0 ? 'ok' : 'err'}">${pr.v >= 0 ? '+' : '−'}${f(Math.abs(pr.v))}${pr.pct != null ? ` (${pr.v >= 0 ? '+' : '−'}${Math.round(Math.abs(pr.pct) * 100)}%)` : ''}</b>${g.qty > 1 ? L('inventory.perUnit2') : ''}`);
-    if (listed !== v) msgs.push(`<span class="warn">${L('inventory.doesntExistOnSteamThe', { v: f(v), listed: f(listed) })}</span>`);
+    if (listed !== v) msgs.push(`<span class="warn">${L('inventory.doesntExistOnSteamThe', {v: f(v), listed: f(listed)})}</span>`);
     const c = table && N ? sellChance(table, N, listed, h.sellGraph) : null;
-    if (c != null) msgs.push(`${L('inventory.chanceToSellWithin', { N: fmtDays(N) })}: <b class="${c >= 0.5 ? 'ok' : c >= 0.25 ? 'warn' : 'err'}">${pctOf(c)}</b> <span class="sub">${L('inventory.fromTheItemsHistory')}</span>`);
+    if (c != null) msgs.push(`${L('inventory.chanceToSellWithin', {N: fmtDays(N)})}: <b class="${c >= 0.5 ? 'ok' : c >= 0.25 ? 'warn' : 'err'}">${pctOf(c)}</b> <span class="sub">${L('inventory.fromTheItemsHistory')}</span>`);
     if (h.highestBuy && listed <= h.highestBuy) msgs.push(`<span class="warn">${L('inventory.notAboveTheHighestBuy')}</span>`);
-    else if (quick && listed < quick) msgs.push(`<span class="warn">${L('inventory.cheaperThanNeededToBe', { cheapest: f(cheapest) })}</span>`);
-    if (rule.min != null && listed < rule.min) msgs.push(`<span class="warn">${L('inventory.belowYourMinimum', { min: f(rule.min) })}</span>`);
-    if (ref && listed < ref * 0.75) msgs.push(`<span class="err">${L('inventory.belowTheLowestPriceOn', { listed: Math.round((1 - listed / ref) * 100) })}</span>`);
+    else if (quick && listed < quick) msgs.push(`<span class="warn">${L('inventory.cheaperThanNeededToBe', {cheapest: f(cheapest)})}</span>`);
+    if (rule.min != null && listed < rule.min) msgs.push(`<span class="warn">${L('inventory.belowYourMinimum', {min: f(rule.min)})}</span>`);
+    if (ref && listed < ref * 0.75) msgs.push(`<span class="err">${L('inventory.belowTheLowestPriceOn', {listed: Math.round((1 - listed / ref) * 100)})}</span>`);
     box.innerHTML = msgs.join('<br>');
   };
   const html = `${esc(it.name)}${g.qty > 1 ? ` <b>×${g.qty}</b>` : ''}
@@ -833,8 +833,8 @@ async function listDialog(g) {
     onOpen: (m) => {
       const inp = m.querySelector('#ls-price');
       inp.addEventListener('input', () => info(m));
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') m.querySelector('[data-r="1"]').click(); });
-      m.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { inp.value = toInput(+b.dataset.set); info(m); inp.focus(); }));
+      inp.addEventListener('keydown', (e) => {if (e.key === 'Enter') m.querySelector('[data-r="1"]').click();});
+      m.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {inp.value = toInput(+b.dataset.set); info(m); inp.focus();}));
       info(m);
       inp.focus();
       inp.select();
@@ -842,7 +842,7 @@ async function listDialog(g) {
   });
   if (price === false) return;
   if (isNaN(price) || price < MIN_BUYER) return ui.log(L('inventory.invalidPriceNothingListed'), 'warn');
-  await sell([{ g, price }]);
+  await sell([{g, price}]);
 }
 
 
@@ -851,16 +851,16 @@ async function quickSell(key, mode) {
   if (!g) return;
   try {
     if (mode !== 'instant') return await listDialog(g);
-    const { price, note } = await priceFor(g, 'instant');
+    const {price, note} = await priceFor(g, 'instant');
     if (!price) return ui.log(`${g.hash}: ${note}`, 'warn');
     const recv = steam.receivedFromBuyer(price);
     const ref = unitPrice(g.rep).v;
-    const warn = ref && price < ref * 0.75 ? `<br><span class="err">${L('inventory.carefulBelowTheLowestPrice', { price: Math.round((1 - price / ref) * 100) })}</span>` : '';
+    const warn = ref && price < ref * 0.75 ? `<br><span class="err">${L('inventory.carefulBelowTheLowestPrice', {price: Math.round((1 - price / ref) * 100)})}</span>` : '';
     const ok = await ui.ask(mode === 'instant' ? L('inventory.sellImmediately') : L('inventory.quickSale'),
-      `${esc(g.rep.name)}${g.qty > 1 ? ` ×${g.qty}` : ''}<br>${L('inventory.price2')}: <b>${steam.fmt(price)}</b> (${esc(note)})<br>${L('inventory.youGet4')}: <b>${steam.fmt(recv * g.qty)}</b>${warn}`, { ok: L('inventory.list') });
+      `${esc(g.rep.name)}${g.qty > 1 ? ` ×${g.qty}` : ''}<br>${L('inventory.price2')}: <b>${steam.fmt(price)}</b> (${esc(note)})<br>${L('inventory.youGet4')}: <b>${steam.fmt(recv * g.qty)}</b>${warn}`, {ok: L('inventory.list')});
     if (!ok) return;
-    await sell([{ g, price }]);
-  } catch (e) { ui.log(`${g.hash}: ${e.message}`, 'err'); }
+    await sell([{g, price}]);
+  } catch (e) {ui.log(`${g.hash}: ${e.message}`, 'err');}
 }
 
 async function sellDialog(gs) {
@@ -868,18 +868,18 @@ async function sellDialog(gs) {
   if (!gs.length) return ui.log(L('inventory.selectSellableItems'), 'warn');
   const okMode = await ui.ask(L('inventory.bulkSale'), `
     <div style="display:flex;flex-direction:column;gap:8px">
-      <label><input type="radio" name="sm" value="advice" checked> ${L('inventory.suggestedTheHighestPriceThat', { maxWaitDays: settings.maxWaitDays ?? 2 })}</label>
-      <label><input type="radio" name="sm" value="lowest"> ${L('inventory.lowestPriceUndercutNotBelow', { undercut: steam.fmt(settings.undercut) })}</label>
+      <label><input type="radio" name="sm" value="advice" checked> ${L('inventory.suggestedTheHighestPriceThat', {maxWaitDays: settings.maxWaitDays ?? 2})}</label>
+      <label><input type="radio" name="sm" value="lowest"> ${L('inventory.lowestPriceUndercutNotBelow', {undercut: steam.fmt(settings.undercut)})}</label>
       <label><input type="radio" name="sm" value="instant"> ${L('inventory.immediatelyToTheHighestBuy')}</label>
       <label><input type="radio" name="sm" value="saved"> ${L('inventory.savedTargetPrices')}</label>
       <label><input type="radio" name="sm" value="fixed"> ${L('inventory.fixedPrice')}: <input class="p" id="sm-fixed"></label>
-      <div class="sub">${L('inventory.entriesInTheNextStep', { gs: gs.length })}</div>
+      <div class="sub">${L('inventory.entriesInTheNextStep', {gs: gs.length})}</div>
     </div>`, {
     ok: L('inventory.next'),
-    collect: (m) => ({ mode: m.querySelector('input[name="sm"]:checked')?.value || 'advice', fixed: parsePrice(m.querySelector('#sm-fixed')?.value) }),
+    collect: (m) => ({mode: m.querySelector('input[name="sm"]:checked')?.value || 'advice', fixed: parsePrice(m.querySelector('#sm-fixed')?.value)}),
   });
   if (!okMode) return;
-  const { mode, fixed } = okMode;
+  const {mode, fixed} = okMode;
   if (mode === 'fixed' && isNaN(fixed)) return ui.log(L('inventory.enterAFixedPrice'), 'warn');
 
   task = token();
@@ -888,7 +888,7 @@ async function sellDialog(gs) {
   for (const g of gs) {
     if (task.cancelled) break;
     ui.progress(++i, gs.length);
-    try { plan.push({ g, ...(await priceFor(g, mode, fixed)) }); } catch (e) { plan.push({ g, price: null, note: e.message }); if (e.status === 429) break; }
+    try {plan.push({g, ...(await priceFor(g, mode, fixed))});} catch (e) {plan.push({g, price: null, note: e.message}); if (e.status === 429) break;}
   }
   ui.progress(0);
   const table = `<div style="max-height:50vh;overflow:auto"><table><tr><th>${L('inventory.item')}</th><th>${L('inventory.price2')}</th><th>${L('inventory.youGet4')}</th></tr>${plan.map((p, j) => `
@@ -900,19 +900,19 @@ async function sellDialog(gs) {
     wide: true,
     collect: (m) => [...m.querySelectorAll('input[data-j]')].map((inp) => {
       const v = inp.value.trim() ? parsePrice(inp.value) : null;
-      return { j: +inp.dataset.j, v: v == null || isNaN(v) ? null : Math.max(MIN_BUYER, v) };
+      return {j: +inp.dataset.j, v: v == null || isNaN(v) ? null : Math.max(MIN_BUYER, v)};
     }),
   });
   if (!edited) return;
-  for (const { j, v } of edited) plan[j].price = v;
+  for (const {j, v} of edited) plan[j].price = v;
   const final = plan.filter((p) => p.price);
-  const ref = final.filter((p) => { const u = unitPrice(p.g.rep).v; return u && p.price < u * 0.75; });
-  if (ref.length && !(await ui.ask(L('inventory.carefulLowPrices'), L('inventory.entriesHaveAPriceOver', { ref: ref.length }), { ok: L('inventory.yesList'), danger: true }))) return;
+  const ref = final.filter((p) => {const u = unitPrice(p.g.rep).v; return u && p.price < u * 0.75;});
+  if (ref.length && !(await ui.ask(L('inventory.carefulLowPrices'), L('inventory.entriesHaveAPriceOver', {ref: ref.length}), {ok: L('inventory.yesList'), danger: true}))) return;
   await sell(final);
 }
 
 async function sell(plan) {
-  const jobs = plan.flatMap(({ g, price }) => g.items.map((it) => ({ item: it, price, amount: it.amount })));
+  const jobs = plan.flatMap(({g, price}) => g.items.map((it) => ({item: it, price, amount: it.amount})));
   task = token();
   await withLock('sell', async () => {
     const r = await sellMany(jobs, {
@@ -920,8 +920,8 @@ async function sell(plan) {
       isCancelled: () => task.cancelled,
       onStatus: () => {},
     });
-    ui.log(L('inventory.saleListedErrors', { ok: r.ok, failed: r.failed }), r.failed ? 'warn' : 'ok');
-    if (r.confirm) ui.log(L('inventory.listingsWaitForConfirmationIn', { confirm: r.confirm }), 'warn');
+    ui.log(L('inventory.saleListedErrors', {ok: r.ok, failed: r.failed}), r.failed ? 'warn' : 'ok');
+    if (r.confirm) ui.log(L('inventory.listingsWaitForConfirmationIn', {confirm: r.confirm}), 'warn');
   });
   const sold = new Set(jobs.map((j) => j.item.assetid));
   items = items.filter((it) => !sold.has(it.assetid));
@@ -936,12 +936,12 @@ async function unlist(key) {
   const g = groups().find((x) => x.key === key);
   if (!g) return;
   const n = g.items.length;
-  const ok = await ui.ask(L('inventory.takeOffTheMarket'), `${esc(g.rep.name)}${g.rep.nameTag ? ` (“${esc(g.rep.nameTag)}”)` : ''}${n > 1 ? L('inventory.listings', { n }) : ''} ${L('inventory.for2')} ${steam.fmt(g.rep.listPrice)}.<br>${L('inventory.theItemReturnsToThe')}`, { ok: L('inventory.takeOff'), danger: true });
+  const ok = await ui.ask(L('inventory.takeOffTheMarket'), `${esc(g.rep.name)}${g.rep.nameTag ? ` (“${esc(g.rep.nameTag)}”)` : ''}${n > 1 ? L('inventory.listings', {n}) : ''} ${L('inventory.for2')} ${steam.fmt(g.rep.listPrice)}.<br>${L('inventory.theItemReturnsToThe')}`, {ok: L('inventory.takeOff'), danger: true});
   if (!ok) return;
   await withLock('unlist', async () => {
     for (const it of g.items) {
       const r = await steam.removeListing(it.listingid);
-      ui.log(r.ok ? L('inventory.takenOffTheMarket', { name: it.name }) : L('inventory.couldntTakeOffHttp', { name: it.name, status: r.status }), r.ok ? 'ok' : 'err');
+      ui.log(r.ok ? L('inventory.takenOffTheMarket', {name: it.name}) : L('inventory.couldntTakeOffHttp', {name: it.name, status: r.status}), r.ok ? 'ok' : 'err');
     }
   });
   load(); // reload both inventory (item came back) and listings

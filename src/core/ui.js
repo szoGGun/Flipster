@@ -1,9 +1,9 @@
-import { esc, displayName } from './util.js';
-import { variantTags } from './analysis.js';
+import {esc, displayName} from './util.js';
+import {variantTags} from './analysis.js';
 import * as store from './store.js';
-import { TIPS } from './tips.js';
-import { MARK, TILE } from './logo.js';
-import { L } from './i18n.js';
+import {TIPS} from './tips.js';
+import {MARK, TILE} from './logo.js';
+import {L} from './i18n.js';
 
 const CSS = `
 #stt-fab{position:fixed;left:70px;bottom:20px;z-index:99990;display:flex;gap:6px;align-items:center;background:#171d25;border:1px solid #2a475e;border-radius:6px;padding:4px 4px 4px 10px;box-shadow:0 4px 14px #000a;font:13px "Motiva Sans",Arial,sans-serif;color:#c6d4df}
@@ -344,9 +344,9 @@ export function init() {
   progEl = root.querySelector('.prog i');
   initLogResize();
   applyPrefs();
-  ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+  ov.addEventListener('mousedown', (e) => {if (e.target === ov) close();});
   root.querySelector('[data-x]').onclick = close;
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden && !root.querySelector('.modal')) close(); });
+  document.addEventListener('keydown', (e) => {if (e.key === 'Escape' && !ov.hidden && !root.querySelector('.modal')) close();});
   initTips();
   // before the tabs' own handlers (capture): a click on 🔎 must not also select the row or the card it sits in
   root.addEventListener('click', (e) => {
@@ -392,7 +392,7 @@ function initTips() {
       if (lb.querySelector('.stt-i')) continue;
       const t = [...lb.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
       const text = t && TIPS[t.textContent.trim()];
-      if (text) { const w = document.createElement('span'); w.className = 'lt'; t.replaceWith(w); w.append(t, icon(text)); }
+      if (text) {const w = document.createElement('span'); w.className = 'lt'; t.replaceWith(w); w.append(t, icon(text));}
     }
   };
   const showFor = (icon) => {
@@ -407,7 +407,7 @@ function initTips() {
     tip.style.left = `${left}px`;
     tip.style.top = `${Math.max(8, top)}px`;
   };
-  const hide = () => { tip.hidden = true; pinned?.classList.remove('on'); pinned = null; };
+  const hide = () => {tip.hidden = true; pinned?.classList.remove('on'); pinned = null;};
 
   // once per frame, and not for the log / status lines (a scan logs every second, the whole panel was searched each time)
   let queued = false;
@@ -415,12 +415,12 @@ function initTips() {
   new MutationObserver((ms) => {
     if (queued || ms.every((m) => quiet(m.target))) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; decorate(); });
-  }).observe(root, { childList: true, subtree: true });
-  root.addEventListener('mouseover', (e) => { const i = e.target.closest('.stt-i'); if (i && !pinned) showFor(i); });
-  root.addEventListener('mouseout', (e) => { if (e.target.closest('.stt-i') && !pinned) tip.hidden = true; });
-  root.addEventListener('focusin', (e) => { const i = e.target.closest('.stt-i'); if (i) showFor(i); });
-  root.addEventListener('focusout', (e) => { if (e.target.closest('.stt-i') && !pinned) tip.hidden = true; });
+    requestAnimationFrame(() => {queued = false; decorate();});
+  }).observe(root, {childList: true, subtree: true});
+  root.addEventListener('mouseover', (e) => {const i = e.target.closest('.stt-i'); if (i && !pinned) showFor(i);});
+  root.addEventListener('mouseout', (e) => {if (e.target.closest('.stt-i') && !pinned) tip.hidden = true;});
+  root.addEventListener('focusin', (e) => {const i = e.target.closest('.stt-i'); if (i) showFor(i);});
+  root.addEventListener('focusout', (e) => {if (e.target.closest('.stt-i') && !pinned) tip.hidden = true;});
   // click pins the tooltip (useful on touch screens); click elsewhere or scroll closes it
   document.addEventListener('click', (e) => {
     const i = e.target.closest?.('#stt .stt-i');
@@ -433,7 +433,7 @@ function initTips() {
       showFor(i);
     } else if (pinned) hide();
   }, true);
-  root.querySelector('.body').addEventListener('scroll', hide, { passive: true });
+  root.querySelector('.body').addEventListener('scroll', hide, {passive: true});
 }
 
 export function tab(def) {
@@ -453,13 +453,13 @@ export function tab(def) {
   const el = document.createElement('div');
   el.className = 'tab';
   body.appendChild(el);
-  tabs.push({ ...def, btn: b, el, mounted: false });
+  tabs.push({...def, btn: b, el, mounted: false});
 }
 
 export function show(id, arg) {
   const t = tabs.find((x) => x.id === id) || tabs[0];
   if (!t) return;
-  tabs.forEach((x) => { x.btn.classList.toggle('on', x === t); x.el.classList.toggle('on', x === t); });
+  tabs.forEach((x) => {x.btn.classList.toggle('on', x === t); x.el.classList.toggle('on', x === t);});
   mountTab(t.id);
   current = t;
   store.set('lastTab', t.id);
@@ -468,7 +468,7 @@ export function show(id, arg) {
 /** build a tab without showing it (its lists load in the background, e.g. for the notification checks); true if it was built now */
 export function mountTab(id) {
   const t = tabs.find((x) => x.id === id);
-  if (t && !t.mounted) { t.mounted = true; t.mount(t.el); return true; }
+  if (t && !t.mounted) {t.mounted = true; t.mount(t.el); return true;}
   return false;
 }
 
@@ -505,7 +505,7 @@ function initLogResize() {
     const y0 = e.clientY, h0 = logEl.offsetHeight;
     bar.classList.add('drag');
     const move = (ev) => set(h0 + (y0 - ev.clientY), false);
-    const up = () => { bar.classList.remove('drag'); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); set(logEl.offsetHeight); };
+    const up = () => {bar.classList.remove('drag'); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); set(logEl.offsetHeight);};
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   });
@@ -555,7 +555,7 @@ export function fab(on, text = '') {
 /** in-page confirm (native confirm() is ugly and blocking) */
 /** collect(modalEl) runs before the modal is removed; its result is returned instead of `true` */
 /** onOpen(modal): wire live behaviour into the dialog's own inputs (runs once it is on the page) */
-export function ask(title, html, { ok = 'OK', cancel = L('ui.cancel'), danger = false, collect = null, wide = false, onOpen = null } = {}) {
+export function ask(title, html, {ok = 'OK', cancel = L('ui.cancel'), danger = false, collect = null, wide = false, onOpen = null} = {}) {
   return new Promise((resolve) => {
     const m = document.createElement('div');
     m.className = 'modal';
@@ -589,11 +589,11 @@ export function marketUrl(appid = 730, hash = '') {
 // ---------------------------------------------------------------- 🔎 the item analysis from anywhere
 let analyzeFn = null;
 /** who opens the analysis of an item (flip.openAnalysis), set once by main */
-export const onAnalyze = (fn) => { analyzeFn = fn; };
+export const onAnalyze = (fn) => {analyzeFn = fn;};
 /** the 🔎 button next to an item's name: opens its analysis in the "Przedmiot" tab ('' without a market name) */
 export const analyzeBtn = (hash, appid = 730, cls = 'stt-an') => (hash ? `<button type="button" class="${cls}" data-analyze="${esc(hash)}" data-app="${esc(String(appid))}" title="${esc(L('ui.analyzeItem'))}">🔎</button>` : '');
 
-export function itemCell({ icon: ic, name, hash, color, appid = 730, sub = '' }) {
+export function itemCell({icon: ic, name, hash, color, appid = 730, sub = ''}) {
   const url = marketUrl(appid, hash || '');
   return `<div class="it">${ic ? `<img loading="lazy" src="https://community.cloudflare.steamstatic.com/economy/image/${esc(ic)}/62fx62f">` : ''}
     <div><a href="${esc(url)}" target="_blank" style="color:#${esc(color || 'c6d4df')}">${esc(displayName(hash, name))}</a>${analyzeBtn(hash, appid)}${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
@@ -608,24 +608,24 @@ export const suggestRows = (results, pick) => results.map((x) => `<div data-pick
  * (and reload its images) because one row got new data. Anything else writing to the body calls clearRows first.
  */
 const patched = new WeakMap();
-export function clearRows(tb) { patched.delete(tb); }
+export function clearRows(tb) {patched.delete(tb);}
 export function patchRows(tb, list) {
   const count = new Map();
-  const blocks = list.map((b) => { const n = count.get(b.key) || 0; count.set(b.key, n + 1); return n ? { ...b, key: `${b.key}#${n}` } : b; });
+  const blocks = list.map((b) => {const n = count.get(b.key) || 0; count.set(b.key, n + 1); return n ? {...b, key: `${b.key}#${n}`} : b;});
   if (!patched.has(tb)) tb.textContent = '';
   const old = patched.get(tb) || new Map(), next = new Map();
   const tpl = document.createElement('template');
-  for (const { key, html } of blocks) {
+  for (const {key, html} of blocks) {
     const o = old.get(key);
-    if (o?.html === html) { next.set(key, o); continue; }
+    if (o?.html === html) {next.set(key, o); continue;}
     tpl.innerHTML = html;
     const nodes = [...tpl.content.children];
-    if (o) { o.nodes[0].before(...nodes); o.nodes.forEach((n) => n.remove()); }
-    next.set(key, { html, nodes });
+    if (o) {o.nodes[0].before(...nodes); o.nodes.forEach((n) => n.remove());}
+    next.set(key, {html, nodes});
   }
   for (const [k, o] of old) if (!next.has(k)) o.nodes.forEach((n) => n.remove());
   let at = tb.firstElementChild;
-  for (const { key } of blocks) for (const n of next.get(key).nodes) { if (n === at) at = at.nextElementSibling; else tb.insertBefore(n, at); }
+  for (const {key} of blocks) for (const n of next.get(key).nodes) {if (n === at) at = at.nextElementSibling; else tb.insertBefore(n, at);}
   patched.set(tb, next);
 }
 
@@ -633,9 +633,9 @@ export function patchRows(tb, list) {
 export function sorter(defaultKey, defaultDir = -1) {
   let key = defaultKey, dir = defaultDir;
   return {
-    get key() { return key; },
-    set(k, d = -1) { key = k; dir = d; },
-    click(k) { if (k === key) dir = -dir; else { key = k; dir = -1; } },
+    get key() {return key;},
+    set(k, d = -1) {key = k; dir = d;},
+    click(k) {if (k === key) dir = -dir; else {key = k; dir = -1;}},
     apply(rows, getters) {
       const g = getters[key];
       if (!g) return rows;

@@ -3,7 +3,7 @@
 import * as steam from '../core/steam.js';
 import * as store from '../core/store.js';
 import * as ui from '../core/ui.js';
-import { L } from '../core/i18n.js';
+import {L} from '../core/i18n.js';
 
 // One history per game, each in its own store: CS2 (730, used everywhere) and, since 2026-11-20, every other game you
 // traded on the market (753 = Steam's own items: cards, backgrounds, emoticons; 252490 = Rust…), used only for where an
@@ -17,9 +17,9 @@ const mems = new Map(); // app → { v, at }
 const data = (app = 730) => {
   let m = mems.get(app);
   if (!m || Date.now() - m.at > 30000) {
-    let v = store.get(keyOf(app), { events: [] });
-    if (v.fmt) { v = { ...v, events: (v.events || []).filter((e) => !/#\d+$/.test(e.id)) }; delete v.fmt; store.set(keyOf(app), v); }
-    m = { v, at: Date.now() };
+    let v = store.get(keyOf(app), {events: []});
+    if (v.fmt) {v = {...v, events: (v.events || []).filter((e) => !/#\d+$/.test(e.id))}; delete v.fmt; store.set(keyOf(app), v);}
+    m = {v, at: Date.now()};
     mems.set(app, m);
   }
   return m.v;
@@ -27,7 +27,7 @@ const data = (app = 730) => {
 const kinded = new Map();
 const eventsOf = (app) => {
   const ev = data(app).events || [];
-  if (kinded.get(app) !== ev) { for (const e of ev) { e.kind = kind(e.desc); e.app = +app; } kinded.set(app, ev); }
+  if (kinded.get(app) !== ev) {for (const e of ev) {e.kind = kind(e.desc); e.app = +app;} kinded.set(app, ev);}
   return ev;
 };
 /** the CS2 inventory history, newest first */
@@ -41,7 +41,7 @@ export function allOf(apps = []) {
 }
 export const syncedAt = (app = 730) => data(app).syncedAt || 0;
 
-const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const MONTHS = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
 /** "13 Nov, 2026" + "3:41pm" → ms (local time) */
 export function parseDate(dateTxt = '', timeTxt = '') {
   const m = dateTxt.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})/) || dateTxt.match(/([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/);
@@ -81,7 +81,7 @@ export function parsePage(d) {
     const descEl = row.querySelector('.tradehistory_event_description');
     const desc = descEl?.textContent.replace(/\s+/g, ' ').trim() || '';
     const pa = descEl?.querySelector('a[href*="steamcommunity.com/id/"], a[href*="steamcommunity.com/profiles/"]');
-    const partner = pa ? { name: pa.textContent.trim(), href: pa.href || pa.getAttribute('href') } : null;
+    const partner = pa ? {name: pa.textContent.trim(), href: pa.href || pa.getAttribute('href')} : null;
     const links = [...row.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).filter((h) => /trade|receipt/i.test(h) && !/profiles|\/id\//.test(h));
     const plus = [], minus = [];
     for (const grp of row.querySelectorAll('.tradehistory_items')) {
@@ -98,7 +98,7 @@ export function parsePage(d) {
       (sign === '-' || sign === '−' ? minus : plus).push(...items);
     }
     const first = (minus[0] || plus[0])?.name || '';
-    out.push({ id: `${t}|${desc}|${minus.length}|${plus.length}|${first}`, t, desc, kind: kind(desc), plus, minus, partner, links });
+    out.push({id: `${t}|${desc}|${minus.length}|${plus.length}|${first}`, t, desc, kind: kind(desc), plus, minus, partner, links});
   }
   return out;
 }
@@ -117,8 +117,8 @@ async function fetchPage(cursor, app = 730) {
  * (first sync interrupted, rate limit, older data never fetched), keep going back from where the last run
  * stopped (`tail` cursor) until Steam has no more pages. `full` = re-read everything. app: 730 (CS2) or 753 (Steam).
  */
-export async function sync({ full = false, isCancelled = () => false, onProgress = () => {}, app = 730 } = {}) {
-  const saved = store.get(keyOf(app), { events: [] });
+export async function sync({full = false, isCancelled = () => false, onProgress = () => {}, app = 730} = {}) {
+  const saved = store.get(keyOf(app), {events: []});
   mems.delete(app);
   const known = new Set(full ? [] : saved.events.map((e) => e.id));
   const complete = !full && saved.complete;
@@ -135,34 +135,34 @@ export async function sync({ full = false, isCancelled = () => false, onProgress
     pages++;
     let hitKnown = false;
     for (const e of evs) {
-      if (known.has(e.id)) { hitKnown = true; continue; }
+      if (known.has(e.id)) {hitKnown = true; continue;}
       fresh.push(e);
     }
     if (!d.cursor || !evs.length) reachedEnd = true;
     // older part already being walked (or jumped to) → remember where to resume
     if (!complete && (jumped || !saved.tail)) tail = d.cursor || null;
-    save(fresh, saved.events, { tail, complete: reachedEnd }, app);
+    save(fresh, saved.events, {tail, complete: reachedEnd}, app);
     onProgress(fresh.length, pages, oldestT(app));
     if (reachedEnd) break;
     if (hitKnown && !jumped) {
       if (complete) break; // caught up with the newest known event and the past is complete
       // jump straight to where the previous (unfinished) run stopped
-      if (saved.tail) { cursor = saved.tail; jumped = true; continue; }
+      if (saved.tail) {cursor = saved.tail; jumped = true; continue;}
     }
     cursor = d.cursor;
   }
-  save(fresh, saved.events, { tail, complete: reachedEnd || complete, done: true }, app);
+  save(fresh, saved.events, {tail, complete: reachedEnd || complete, done: true}, app);
   return fresh.length;
 }
 
-function save(fresh, old, { tail, complete, done = false }, app = 730) {
+function save(fresh, old, {tail, complete, done = false}, app = 730) {
   const seen = new Set();
   const events = [...fresh, ...old].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.t - a.t).slice(0, MAX);
-  const v = { events, tail: complete ? null : tail, complete: !!complete, syncedAt: done ? Date.now() : data(app).syncedAt || Date.now() };
+  const v = {events, tail: complete ? null : tail, complete: !!complete, syncedAt: done ? Date.now() : data(app).syncedAt || Date.now()};
   store.set(keyOf(app), v);
-  mems.set(app, { v, at: Date.now() });
+  mems.set(app, {v, at: Date.now()});
 }
-const oldestT = (app = 730) => { const ev = eventsOf(app); return ev.length ? ev[ev.length - 1].t : null; };
+const oldestT = (app = 730) => {const ev = eventsOf(app); return ev.length ? ev[ev.length - 1].t : null;};
 export const isComplete = (app = 730) => !!data(app).complete;
 export const oldest = oldestT;
 
@@ -170,7 +170,7 @@ export const oldest = oldestT;
 export function fateOf(hash) {
   const e = all().find((x) => x.minus.some((i) => i.hash === hash));
   if (!e) return null;
-  return { ...e, gotFor: e.plus };
+  return {...e, gotFor: e.plus};
 }
 
 // ---------------------------------------------------------------- does the trade partner still have it?
@@ -188,15 +188,15 @@ export const ownerState = (href, hash) => ownerCache.get(href + '|' + hash) || n
 /** 'has' | 'no' | 'private' | 'error' */
 export async function checkOwner(href, hash) {
   const key = href + '|' + hash;
-  ownerCache.set(key, { state: 'checking' });
+  ownerCache.set(key, {state: 'checking'});
   try {
     const id = await steamIdOf(href);
     if (!id) throw new Error(L('invhistory.profileNotRecognised'));
-    const inv = await steam.inventory(id, 730, 2, { maxAgeMin: 60 });
+    const inv = await steam.inventory(id, 730, 2, {maxAgeMin: 60});
     const n = inv.filter((i) => i.hash === hash).length;
-    ownerCache.set(key, { state: n ? 'has' : 'no', n, at: Date.now() });
+    ownerCache.set(key, {state: n ? 'has' : 'no', n, at: Date.now()});
   } catch (e) {
-    ownerCache.set(key, { state: e.status === 403 ? 'private' : 'error', msg: e.message, at: Date.now() });
+    ownerCache.set(key, {state: e.status === 403 ? 'private' : 'error', msg: e.message, at: Date.now()});
   }
   return ownerCache.get(key);
 }

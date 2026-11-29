@@ -1,7 +1,7 @@
 import * as esbuild from 'esbuild';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 // the Tampermonkey icon: PNGs rendered from src/assets/logo (16 px design at 32 px, 48 px design at 64 px)
@@ -35,10 +35,10 @@ const opts = {
   format: 'iife',
   target: 'chrome110',
   outfile: 'dist/flipster.user.js',
-  banner: { js: banner },
+  banner: {js: banner},
   legalComments: 'none',
-  define: { __BUILD__: JSON.stringify(BUILD) },
-  loader: { '.svg': 'text' }, // the logo is inlined as SVG markup
+  define: {__BUILD__: JSON.stringify(BUILD)},
+  loader: {'.svg': 'text'}, // the logo is inlined as SVG markup
   logLevel: 'info',
 };
 

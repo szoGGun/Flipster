@@ -2,7 +2,7 @@
 // Kept in IndexedDB, so it survives page reloads and is shared by every steamcommunity.com tab, with a memory layer
 // in front. Only public market data belongs here, never your own listings, buy orders, inventory or balance:
 // acting on a stale copy of those would relist or buy at the wrong price.
-import { settings } from './store.js';
+import {settings} from './store.js';
 
 const DB = 'flipster-cache', STORE = 'kv';
 const MAX_MIN = 60; // nothing here is worth keeping longer
@@ -19,9 +19,9 @@ function open() {
       if (typeof indexedDB === 'undefined') return resolve(null);
       const rq = indexedDB.open(DB, 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
-      rq.onsuccess = () => { const d = rq.result; d.onversionchange = () => d.close(); prune(d); resolve(d); };
+      rq.onsuccess = () => {const d = rq.result; d.onversionchange = () => d.close(); prune(d); resolve(d);};
       rq.onerror = rq.onblocked = () => resolve(null);
-    } catch { resolve(null); } // private mode, blocked storage: the memory layer still works
+    } catch {resolve(null);} // private mode, blocked storage: the memory layer still works
   }));
 }
 const tx = (d, mode, fn) => new Promise((resolve) => {
@@ -30,14 +30,14 @@ const tx = (d, mode, fn) => new Promise((resolve) => {
     const rq = fn(t.objectStore(STORE));
     t.oncomplete = () => resolve(rq?.result);
     t.onerror = t.onabort = () => resolve(undefined);
-  } catch { resolve(undefined); }
+  } catch {resolve(undefined);}
 });
 // entries older than the longest possible lifetime are deleted when the database is first opened on a page
 function prune(d) {
   try {
     const lim = Date.now() - MAX_MIN * 60000;
     const rq = d.transaction(STORE, 'readwrite').objectStore(STORE).openCursor();
-    rq.onsuccess = () => { const c = rq.result; if (!c) return; if (!(c.value?.at > lim)) c.delete(); c.continue(); };
+    rq.onsuccess = () => {const c = rq.result; if (!c) return; if (!(c.value?.at > lim)) c.delete(); c.continue();};
   } catch { /* optional */ }
 }
 
@@ -57,7 +57,7 @@ export async function get(key, maxAgeMs) {
 const MEM_MAX = 300; // a scan without a limit walks thousands of items, the tab keeps only the newest in memory
 let puts = 0;
 export function put(key, v) {
-  const e = { at: Date.now(), v };
+  const e = {at: Date.now(), v};
   mem.delete(key);
   mem.set(key, e);
   while (mem.size > MEM_MAX) mem.delete(mem.keys().next().value);

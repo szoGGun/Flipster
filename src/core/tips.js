@@ -2,7 +2,7 @@
 // current language. Plain language for anyone (no "median", "FIFO", "order book"): what the number means and what
 // it's for, two or three short sentences. "\n" starts a new paragraph (ui.js shows an empty line between).
 // The user dislikes long dashes, → arrows and colons used as a dash stand-in: write normal sentences.
-import { getLang } from './i18n.js';
+import {getLang} from './i18n.js';
 
 // [English title, Polish title, English text, Polish text]
 const ROWS = [

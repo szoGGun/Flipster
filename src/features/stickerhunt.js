@@ -7,14 +7,14 @@ import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
-import { token } from '../core/jobs.js';
-import { parsePrice, toInput, esc, pct, matchSearch, sleep } from '../core/util.js';
+import {token} from '../core/jobs.js';
+import {parsePrice, toInput, esc, pct, matchSearch, sleep} from '../core/util.js';
 import * as casedb from './casedb.js';
-import { L } from '../core/i18n.js';
+import {L} from '../core/i18n.js';
 
 const KINDS = {
-  sticker: { type: 'CSGO_Tool_Sticker', acc: 'accessory_CSGO_Tool_Sticker', prefix: 'Sticker | ' },
-  charm: { type: 'CSGO_Tool_Keychain', acc: 'accessory_CSGO_Tool_Keychain', prefix: 'Charm | ' },
+  sticker: {type: 'CSGO_Tool_Sticker', acc: 'accessory_CSGO_Tool_Sticker', prefix: 'Sticker | '},
+  charm: {type: 'CSGO_Tool_Keychain', acc: 'accessory_CSGO_Tool_Keychain', prefix: 'Charm | '},
 };
 // the new search merges an item's variants into one row: Katowice 2014 came back as 16 teams, the Holo and Foil
 // stickers hidden under the paper ones (2026-11-29), and asking each rarity on its own gave the same 16 rows. The
@@ -33,7 +33,7 @@ let done = false; // the whole search walked and every offer priced
 
 export const cancel = () => task?.cancel();
 
-export function mount(root, { busy } = {}) {
+export function mount(root, {busy} = {}) {
   el = root;
   onBusy = busy || onBusy;
   const s = store.get('stickerHunt', {});
@@ -62,18 +62,18 @@ export function mount(root, { busy } = {}) {
       #sh-table .acc-l .sub{margin-left:4px}
     </style>`;
   root.querySelector('#sh-kind').value = s.kind === 'charm' ? 'charm' : 'sticker';
-  root.querySelector('#sh-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+  root.querySelector('#sh-q').addEventListener('keydown', (e) => {if (e.key === 'Enter') search();});
   // the extra limit only hides rows: no new request
-  root.querySelector('#sh-xmax').addEventListener('input', () => { store.set('stickerHunt', form()); page = 0; render(); });
+  root.querySelector('#sh-xmax').addEventListener('input', () => {store.set('stickerHunt', form()); page = 0; render();});
   root.addEventListener('click', (e) => {
     const th = e.target.closest('th[data-shs]');
-    if (th) { sort.click(th.dataset.shs); page = 0; render(); return; }
+    if (th) {sort.click(th.dataset.shs); page = 0; render(); return;}
     const pg = e.target.closest('[data-shpg]');
-    if (pg) { page = +pg.dataset.shpg; render(); el.querySelector('#sh-table').scrollIntoView({ block: 'start' }); return; }
+    if (pg) {page = +pg.dataset.shpg; render(); el.querySelector('#sh-table').scrollIntoView({block: 'start'}); return;}
     const a = e.target.closest('[data-sh]')?.dataset.sh;
     if (a === 'go') search();
     // after Stop the list stays: "resume" goes on from where it ended
-    if (a === 'more') { if (!task || task.cancelled) task = token(); more(task); }
+    if (a === 'more') {if (!task || task.cancelled) task = token(); more(task);}
   });
 }
 
@@ -85,7 +85,7 @@ const form = () => ({
   xmax: parsePrice(el.querySelector('#sh-xmax').value) || 0,
   nosv: el.querySelector('#sh-nosv').checked,
 });
-const info = (t) => { el.querySelector('#sh-info').textContent = t; };
+const info = (t) => {el.querySelector('#sh-info').textContent = t;};
 
 /**
  * The sticker / charm names (English market names) a typed text means: one exact name (Polish or English), else every
@@ -98,7 +98,7 @@ async function findNames(text, kind, isCancelled = () => false) {
   // the account's language first (Polish names), then English when that found nothing
   for (const lang of [steam.uiLanguage(), 'english']) {
     for (let start = 0; start < 300 && !isCancelled(); start += 100) {
-      const d = await steam.marketSearchPage({ appid: 730, strQuery: text, start, filters: { Type: [K.type] } }, lang);
+      const d = await steam.marketSearchPage({appid: 730, strQuery: text, start, filters: {Type: [K.type]}}, lang);
       const res = d?.results || [];
       for (const r of res) {
         if (!r.hash_name?.startsWith(K.prefix)) continue;
@@ -115,7 +115,7 @@ async function findNames(text, kind, isCancelled = () => false) {
     const db = await casedb.load().catch(() => null);
     for (const cap of Object.values(db?.caps || {})) {
       if (cap.kind !== 'Sticker') continue;
-      for (const [n] of cap.items) { const h = K.prefix + n; if (!out.has(h) && matchSearch(h, text)) out.set(h, h); }
+      for (const [n] of cap.items) {const h = K.prefix + n; if (!out.has(h) && matchSearch(h, text)) out.set(h, h);}
     }
   }
   return [...out.keys()];
@@ -147,20 +147,20 @@ async function search() {
   render();
   onBusy(true);
   try {
-    info(L('stickerhunt.findingNames', { q: f.q }));
+    info(L('stickerhunt.findingNames', {q: f.q}));
     names = await findNames(f.q, f.kind, () => tk.cancelled);
     if (tk.cancelled) return;
-    if (!names.length) { info(L('stickerhunt.noNames', { q: f.q })); return; }
+    if (!names.length) {info(L('stickerhunt.noNames', {q: f.q})); return;}
     const K = KINDS[f.kind];
-    const filters = f.nosv ? { Quality: NO_SOUVENIR } : {};
-    const price = f.min || f.max ? { eCurrency: steam.wallet().currency, ...(f.min ? { unMin: f.min } : {}), ...(f.max ? { unMax: f.max } : {}) } : null;
+    const filters = f.nosv ? {Quality: NO_SOUVENIR} : {};
+    const price = f.min || f.max ? {eCurrency: steam.wallet().currency, ...(f.min ? {unMin: f.min} : {}), ...(f.max ? {unMax: f.max} : {})} : null;
     for (let i = 0; i < names.length; i += CHUNK) {
       const part = names.slice(i, i + CHUNK);
-      chunks.push({ qp: { appid: 730, accessoryFilters: { [K.acc]: part }, filters, ...(price ? { price } : {}) }, at: 0, total: null, more: true });
+      chunks.push({qp: {appid: 730, accessoryFilters: {[K.acc]: part}, filters, ...(price ? {price} : {})}, at: 0, total: null, more: true});
     }
     await more(tk);
   } catch (e) {
-    ui.log(L('stickerhunt.error', { e: e.message }), 'err');
+    ui.log(L('stickerhunt.error', {e: e.message}), 'err');
   } finally {
     if (task === tk) onBusy(false);
   }
@@ -175,28 +175,28 @@ async function more(tk = task) {
   try {
     const seen = new Set(rows.map((r) => r.id));
     for (const c of chunks) while (c.more && !tk.cancelled) {
-      const ask = () => steam.searchDescriptions({ ...c.qp, start: c.at });
+      const ask = () => steam.searchDescriptions({...c.qp, start: c.at});
       let d = await ask();
       // Steam stays silent for a while now and then: longer pauses (the countdown in the info line), then on by itself
       for (const secs of SILENT_WAIT) {
         if (d || tk.cancelled) break;
-        for (let s = secs; s > 0 && !tk.cancelled; s--) { info(L('stickerhunt.waitingForSteam', { secs: s })); await sleep(1000); }
+        for (let s = secs; s > 0 && !tk.cancelled; s--) {info(L('stickerhunt.waitingForSteam', {secs: s})); await sleep(1000);}
         if (!tk.cancelled) d = await ask();
       }
       if (tk.cancelled) break;
       // silent even after that: not the end of the list, stopped where it is ("Wznów" goes on)
-      if (!d) { ui.log(L('stickerhunt.noAnswer'), 'warn'); tk.cancel(); break; }
+      if (!d) {ui.log(L('stickerhunt.noAnswer'), 'warn'); tk.cancel(); break;}
       const ls = d?.listings || [];
       c.total = d?.total_count ?? c.total ?? 0;
       c.at += ls.length;
       c.more = !!d?.more && ls.length > 0;
-      for (const x of ls) { const r = parseListing(x); if (r?.hash && !seen.has(r.id)) { seen.add(r.id); rows.push(r); } }
+      for (const x of ls) {const r = parseListing(x); if (r?.hash && !seen.has(r.id)) {seen.add(r.id); rows.push(r);}}
       render();
     }
     await valueAll(tk);
-    if (!tk.cancelled && !left && !chunks.some((c) => c.more)) { done = true; announce(); }
+    if (!tk.cancelled && !left && !chunks.some((c) => c.more)) {done = true; announce();}
   } catch (e) {
-    ui.log(L('stickerhunt.error', { e: e.message }), 'err');
+    ui.log(L('stickerhunt.error', {e: e.message}), 'err');
   } finally {
     if (task === tk) onBusy(false);
     render();
@@ -210,13 +210,13 @@ async function more(tk = task) {
 function announce() {
   const shares = rows.map((r) => figures(r).share).filter((x) => x != null);
   const best = shares.length ? Math.min(...shares) : null;
-  const msg = L('stickerhunt.doneMsg', { n: rows.length, best: best != null ? pct(best, 0) : '-' });
+  const msg = L('stickerhunt.doneMsg', {n: rows.length, best: best != null ? pct(best, 0) : '-'});
   ui.log(msg, 'ok');
-  ui.ask(L('stickerhunt.doneTitle'), esc(msg), { ok: 'OK', cancel: null });
+  ui.ask(L('stickerhunt.doneTitle'), esc(msg), {ok: 'OK', cancel: null});
   if (document.hidden) {
     const title = document.title;
     document.title = `✔ ${L('stickerhunt.doneTitle')}`;
-    document.addEventListener('visibilitychange', () => { document.title = title; }, { once: true });
+    document.addEventListener('visibilitychange', () => {document.title = title;}, {once: true});
   }
 }
 
@@ -231,11 +231,11 @@ async function valueAll(tk) {
       const b = await prices.hist(730, h, BOOK_AGE);
       books.set(h, b?.lowestSell ?? null);
     } catch (e) {
-      if (e.status === 429) { ui.log(L('stickerhunt.rateLimited'), 'warn'); break; }
+      if (e.status === 429) {ui.log(L('stickerhunt.rateLimited'), 'warn'); break;}
       books.set(h, null);
     }
     left--;
-    if (Date.now() - last > 800) { last = Date.now(); render(); }
+    if (Date.now() - last > 800) {last = Date.now(); render();}
   }
   if (!tk.cancelled) left = 0; // stopped: what's left is priced on "Resume"
 }
@@ -251,7 +251,7 @@ function figures(r) {
   const value = vals.reduce((s, v) => s + (v > 0 ? v : 0), 0);
   const priced = vals.every((v) => v !== undefined);
   const extra = plain > 0 ? Math.max(0, r.price - plain) : null;
-  return { plain, value, priced, extra, share: extra != null && priced && value > 0 ? extra / value : null };
+  return {plain, value, priced, extra, share: extra != null && priced && value > 0 ? extra / value : null};
 }
 
 function render() {
@@ -259,19 +259,19 @@ function render() {
   const box = el.querySelector('#sh-table');
   el.querySelector('[data-sh="more"]').hidden = !(task?.cancelled && (chunks.some((c) => c.more) || left));
   const xmax = parsePrice(el.querySelector('#sh-xmax').value) || 0;
-  const all = rows.map((r) => ({ r, f: figures(r) }));
-  const shown = xmax ? all.filter(({ f }) => f.extra == null || f.extra <= xmax) : all;
+  const all = rows.map((r) => ({r, f: figures(r)}));
+  const shown = xmax ? all.filter(({f}) => f.extra == null || f.extra <= xmax) : all;
   const total = chunks.reduce((s, c) => s + (c.total || 0), 0);
   if (names.length && chunks.length) {
     // the matching names in the tooltip, the line itself only says how far it got
     el.querySelector('#sh-info').title = names.map((n) => n.replace(/^(Sticker|Charm) \| /, '')).join('\n');
-    const parts = [L('stickerhunt.shown', { shown: rows.length, total }), L('stickerhunt.namesCount', { n: names.length })];
-    if (all.length > shown.length) parts.push(L('stickerhunt.hiddenByLimit', { n: all.length - shown.length }));
-    if (left) parts.push(L('stickerhunt.pricing', { left }));
+    const parts = [L('stickerhunt.shown', {shown: rows.length, total}), L('stickerhunt.namesCount', {n: names.length})];
+    if (all.length > shown.length) parts.push(L('stickerhunt.hiddenByLimit', {n: all.length - shown.length}));
+    if (left) parts.push(L('stickerhunt.pricing', {left}));
     if (done) parts.push(`✔ ${L('stickerhunt.doneShort')}`);
     info(parts.join(' · '));
   }
-  if (!rows.length) { pager(1, 0); box.innerHTML = chunks.length && !chunks.some((c) => c.more) ? `<div class="empty">${L('stickerhunt.none')}</div>` : ''; return; }
+  if (!rows.length) {pager(1, 0); box.innerHTML = chunks.length && !chunks.some((c) => c.more) ? `<div class="empty">${L('stickerhunt.none')}</div>` : ''; return;}
   const want = new Set(names);
   const sorted = sort.apply(shown, {
     name: (x) => x.r.name, price: (x) => x.r.price, plain: (x) => (x.f.plain > 0 ? x.f.plain : null), extra: (x) => x.f.extra,
@@ -286,19 +286,19 @@ function render() {
   const th = (k, label, tip = '', num = true) => `<th data-shs="${k}"${num ? ' class="n"' : ''}${tip ? ` title="${esc(tip)}"` : ''}>${label}${sort.arrow(k)}</th>`;
   box.innerHTML = `<table><thead><tr>${th('name', L('stickerhunt.item'), '', false)}${th('price', L('stickerhunt.price'))}${th('plain', L('stickerhunt.plain'), L('stickerhunt.plainTip'))}
     ${th('extra', L('stickerhunt.extra'), L('stickerhunt.extraTip'))}<th>${L('stickerhunt.accessories')}</th>${th('value', L('stickerhunt.value'), L('stickerhunt.valueTip'))}
-    ${th('share', L('stickerhunt.share'), L('stickerhunt.shareTip'))}</tr></thead><tbody>${list.map(({ r, f }) => {
+    ${th('share', L('stickerhunt.share'), L('stickerhunt.shareTip'))}</tr></thead><tbody>${list.map(({r, f}) => {
     const sub = [r.float != null ? `float ${r.float.toFixed(4)}` : '', r.seed != null ? `seed ${r.seed}` : ''].filter(Boolean).join(' · ');
     // the same sticker several times (and as scraped): one line with ×n
     const counts = new Map();
-    for (const a of r.acc) { const k = `${a.hash}|${scraped(a) ? Math.round(a.wear * 100) : ''}`; const c = counts.get(k); if (c) c.n++; else counts.set(k, { a, n: 1 }); }
-    const acc = [...counts.values()].map(({ a, n }) => {
+    for (const a of r.acc) {const k = `${a.hash}|${scraped(a) ? Math.round(a.wear * 100) : ''}`; const c = counts.get(k); if (c) c.n++; else counts.set(k, {a, n: 1});}
+    const acc = [...counts.values()].map(({a, n}) => {
       const nm = `${want.has(a.hash) ? `<b>${short(a.hash)}</b>` : short(a.hash)}${n > 1 ? ` ×${n}` : ''}`;
       return scraped(a)
-        ? `<div style="opacity:.6" title="${esc(L('stickerhunt.scrapedTip'))}">${nm}<span class="sub">${L('stickerhunt.scraped', { p: pct(a.wear, 0) })}</span></div>`
+        ? `<div style="opacity:.6" title="${esc(L('stickerhunt.scrapedTip'))}">${nm}<span class="sub">${L('stickerhunt.scraped', {p: pct(a.wear, 0)})}</span></div>`
         : `<div>${nm}<span class="sub">${money(books.get(a.hash))}</span></div>`;
     }).join('');
     const cls = f.share == null ? '' : f.share <= 0.2 ? 'pos' : f.share >= 0.6 ? 'neg' : '';
-    return `<tr><td>${ui.itemCell({ hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub })}</td><td class="n"><b>${steam.fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
+    return `<tr><td>${ui.itemCell({hash: r.hash, name: r.name, icon: r.icon, color: r.color, appid: 730, sub})}</td><td class="n"><b>${steam.fmt(r.price)}</b></td><td class="n">${money(f.plain)}</td>
       <td class="n">${f.extra == null ? '<span class="sub">…</span>' : steam.fmt(f.extra)}</td><td class="acc-l">${acc || '-'}</td><td class="n">${f.priced ? money(f.value) : '<span class="sub">…</span>'}</td>
       <td class="n ${cls}">${f.share == null ? '-' : pct(f.share, 0)}</td></tr>`;
   }).join('')}</tbody></table>`;
@@ -307,7 +307,7 @@ function render() {
 /** ‹ 1 2 … 7 8 9 … 20 › and "51-100 of 1014" */
 function pager(n, total) {
   const box = el.querySelector('#sh-pg');
-  if (n <= 1) { box.innerHTML = ''; return; }
+  if (n <= 1) {box.innerHTML = ''; return;}
   const nums = [...new Set([0, 1, page - 2, page - 1, page, page + 1, page + 2, n - 2, n - 1])].filter((i) => i >= 0 && i < n).sort((a, b) => a - b);
   let html = `<button class="b" data-shpg="${page - 1}" ${page ? '' : 'disabled'}>‹</button>`;
   nums.forEach((i, j) => {
@@ -315,6 +315,6 @@ function pager(n, total) {
     html += `<button class="b ${i === page ? 'go' : ''}" data-shpg="${i}">${i + 1}</button>`;
   });
   html += `<button class="b" data-shpg="${page + 1}" ${page < n - 1 ? '' : 'disabled'}>›</button>`;
-  html += `<span class="sub" style="margin-left:8px">${L('stickerhunt.range', { from: page * PER_PAGE + 1, to: Math.min(total, (page + 1) * PER_PAGE), total })}</span>`;
+  html += `<span class="sub" style="margin-left:8px">${L('stickerhunt.range', {from: page * PER_PAGE + 1, to: Math.min(total, (page + 1) * PER_PAGE), total})}</span>`;
   box.innerHTML = html;
 }

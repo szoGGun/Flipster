@@ -4,8 +4,8 @@
 import * as store from '../core/store.js';
 import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
-import { parsePrice } from '../core/util.js';
-import { L } from '../core/i18n.js';
+import {parsePrice} from '../core/util.js';
+import {L} from '../core/i18n.js';
 
 const KEY = 'storeHist';
 const URL0 = 'https://store.steampowered.com/account/history/?l=english';
@@ -23,7 +23,7 @@ function gmReq(opts) {
   });
 }
 
-const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
 /** "13 Nov, 2026" / "Nov 13, 2026" → local noon of that day (Steam shows no time) */
 function parseDay(s) {
   const m = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})/) || s.match(/([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/);
@@ -47,26 +47,26 @@ export function parseRows(html) {
     const total = parsePrice(totalTxt.replace(/[^\d.,-]/g, ''));
     const cur = /zł|pln/i.test(totalTxt) ? 'PLN' : /€|eur/i.test(totalTxt) ? 'EUR' : /\$|usd/i.test(totalTxt) ? 'USD' : /£/.test(totalTxt) ? 'GBP' : null;
     if (!t || isNaN(total)) continue;
-    out.push({ id: `${t}|${items}|${type}|${total}`, t, items, lines, type, total, cur, refund: /refund/i.test(type) });
+    out.push({id: `${t}|${items}|${type}|${total}`, t, items, lines, type, total, cur, refund: /refund/i.test(type)});
   }
   return out;
 }
 
 /** fetch the whole history (first page + "load more" pages) */
-export async function sync({ onProgress = () => {} } = {}) {
-  const r = await gmReq({ method: 'GET', url: URL0 });
+export async function sync({onProgress = () => {}} = {}) {
+  const r = await gmReq({method: 'GET', url: URL0});
   const html = r.responseText;
   if (!/wallet_history_table|wallet_table_row/.test(html)) throw new Error(L('storehist.iCantSeeThePurchase'));
   const sessionid = html.match(/g_sessionID\s*=\s*"([^"]+)"/)?.[1];
   let rows = parseRows(html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/)?.[1] || html);
-  let cursor = (() => { try { return JSON.parse(html.match(/g_historyCursor\s*=\s*(\{[^;]*\})/)?.[1] || 'null'); } catch { return null; } })();
+  let cursor = (() => {try {return JSON.parse(html.match(/g_historyCursor\s*=\s*(\{[^;]*\})/)?.[1] || 'null');} catch {return null;}})();
   let pages = 1;
   while (cursor && sessionid && pages < 60) {
-    const body = new URLSearchParams({ sessionid, l: 'english' });
+    const body = new URLSearchParams({sessionid, l: 'english'});
     for (const [k, v] of Object.entries(cursor)) body.set(`cursor[${k}]`, v);
-    const res = await gmReq({ method: 'POST', url: 'https://store.steampowered.com/account/AjaxLoadMoreHistory/?l=english', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, data: body.toString() });
+    const res = await gmReq({method: 'POST', url: 'https://store.steampowered.com/account/AjaxLoadMoreHistory/?l=english', headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'}, data: body.toString()});
     let d;
-    try { d = JSON.parse(res.responseText); } catch { break; }
+    try {d = JSON.parse(res.responseText);} catch {break;}
     if (!d?.html) break;
     rows.push(...parseRows(d.html));
     cursor = d.cursor || null;
@@ -75,8 +75,8 @@ export async function sync({ onProgress = () => {} } = {}) {
   }
   const fetched = [...new Map(rows.map((x) => [x.id, x])).values()];
   // stopped before the last page, or an empty table: the purchases saved earlier stay
-  const uniq = cursor || !fetched.length ? [...new Map([...(store.get(KEY, { rows: [] }).rows || []), ...fetched].map((x) => [x.id, x])).values()] : fetched;
-  store.set(KEY, { at: Date.now(), rows: uniq });
+  const uniq = cursor || !fetched.length ? [...new Map([...(store.get(KEY, {rows: []}).rows || []), ...fetched].map((x) => [x.id, x])).values()] : fetched;
+  store.set(KEY, {at: Date.now(), rows: uniq});
   mem = null;
   return uniq;
 }
@@ -85,7 +85,7 @@ export const isCS = (x) => /counter-strike/i.test(x.items) && /in-game|purchase|
 // kept in memory: every case opening asks about its day (a copy of the whole history from GM storage each time);
 // re-read after 30 s, another tab may have synced
 let mem = null, memAt = 0;
-const data = () => (mem && Date.now() - memAt < 30000 ? mem : ((memAt = Date.now()), (mem = store.get(KEY, { rows: [], at: 0 }))));
+const data = () => (mem && Date.now() - memAt < 30000 ? mem : ((memAt = Date.now()), (mem = store.get(KEY, {rows: [], at: 0}))));
 export const all = () => data().rows || [];
 export const syncedAt = () => data().at || 0;
 
@@ -117,15 +117,15 @@ export function keyPaid(ts, used, expect, conv = null) {
   if (named) {
     const qty = Number(named.items.match(/(\d+)\s*x\b/i)?.[1]) || (expect ? Math.max(1, Math.round(amt(named) / expect)) : 1);
     if (qty <= 1) used.add(named.id);
-    return { price: Math.round(amt(named) / qty), row: named, how: 'nazwa' };
+    return {price: Math.round(amt(named) / qty), row: named, how: 'nazwa'};
   }
   if (!expect) return null;
   const near = (x) => amt(x) >= expect * 0.8 && amt(x) <= expect * 1.2;
   const single = day.filter(near).sort(order)[0];
-  if (single) { used.add(single.id); return { price: amt(single), row: single, how: 'kwota' }; }
+  if (single) {used.add(single.id); return {price: amt(single), row: single, how: 'kwota'};}
   // several keys in one purchase
-  const multi = day.find((x) => { const q = Math.round(amt(x) / expect); return q >= 2 && q <= 20 && Math.abs(amt(x) / q - expect) <= expect * 0.2; });
-  if (multi) return { price: Math.round(amt(multi) / Math.round(amt(multi) / expect)), row: multi, how: 'kwota' };
+  const multi = day.find((x) => {const q = Math.round(amt(x) / expect); return q >= 2 && q <= 20 && Math.abs(amt(x) / q - expect) <= expect * 0.2;});
+  if (multi) return {price: Math.round(amt(multi) / Math.round(amt(multi) / expect)), row: multi, how: 'kwota'};
   return null;
 }
 
@@ -134,7 +134,7 @@ export function keyPurchases(expectAt) {
   return all().filter((x) => isCS(x) && (isKeyRow(x) || (expectAt && nearKey(x, expectAt(x.t))))).map((x) => {
     const e = expectAt?.(x.t);
     const qty = Number(x.items.match(/(\d+)\s*x\b/i)?.[1]) || (e ? Math.max(1, Math.round(x.total / e)) : 1);
-    return { t: x.t, price: Math.round(x.total / qty), cur: x.cur };
+    return {t: x.t, price: Math.round(x.total / qty), cur: x.cur};
   });
 }
 /** price of the key you bought closest in time to ts, in the wallet currency */
@@ -158,7 +158,7 @@ export function terminalPaid(ts, itemName, used, keyExpect, conv = null) {
   const pick = byName || cands.sort(order)[0];
   if (!pick) return null;
   used.add(pick.id);
-  return { price: amountOf(pick, conv), row: pick };
+  return {price: amountOf(pick, conv), row: pick};
 }
 
 /**
@@ -174,17 +174,17 @@ export function itemPaid(ts, name, conv = null) {
     .sort((a, b) => Math.abs(a.t - ts) - Math.abs(b.t - ts))[0];
   if (!row) return null;
   const qty = Number(row.items.match(/(\d+)\s*x\b/i)?.[1]) || 1;
-  return { price: Math.round(amountOf(row, conv) / qty), row };
+  return {price: Math.round(amountOf(row, conv) / qty), row};
 }
 
 export async function ensure(onDone) {
   if (Date.now() - syncedAt() < 3600000) return;
   try {
     const rows = await sync();
-    ui.log(L('storehist.steamPurchaseHistoryEntriesCs2', { rows: rows.length, isCS: rows.filter(isCS).length }), 'ok');
+    ui.log(L('storehist.steamPurchaseHistoryEntriesCs2', {rows: rows.length, isCS: rows.filter(isCS).length}), 'ok');
     onDone?.();
   } catch (e) {
-    store.set(KEY, { ...store.get(KEY, { rows: [] }), at: Date.now() - 3000000 }); // retry in ~10 min
+    store.set(KEY, {...store.get(KEY, {rows: []}), at: Date.now() - 3000000}); // retry in ~10 min
     mem = null;
     ui.log(L('storehist.steamPurchaseHistory') + e.message, 'warn');
   }

@@ -29,7 +29,7 @@ export function set(key, val) {
 }
 
 export function del(key) {
-  try { hasGM() ? GM_deleteValue(key) : localStorage.removeItem('stt_' + key); } catch { /* ignore */ }
+  try {hasGM() ? GM_deleteValue(key) : localStorage.removeItem('stt_' + key);} catch { /* ignore */ }
   buckets.get(key)?.drop();
 }
 
@@ -41,10 +41,10 @@ const SHARED = new Set(['settings', 'sellPlans', 'sellRules', 'buyRules', 'invSe
 const SHARED_MS = 2000;
 // Caches that change all the time and only this tab needs right away (prices, price histories, estimates): written
 // at most every few seconds, and when the page is left
-const LAZY = { prices: 5000, sellHist: 5000, estPrices: 5000, mktFloats: 5000, caseQ: 5000 };
+const LAZY = {prices: 5000, sellHist: 5000, estPrices: 5000, mktFloats: 5000, caseQ: 5000};
 const lazyFlush = new Set();
 if (typeof window !== 'undefined') {
-  const flushAll = () => { for (const f of [...lazyFlush]) f(); };
+  const flushAll = () => {for (const f of [...lazyFlush]) f();};
   window.addEventListener('pagehide', flushAll);
   window.addEventListener('beforeunload', flushAll);
 }
@@ -59,12 +59,12 @@ export function bucket(key, def = {}) {
   const shared = SHARED.has(key), lazyMs = LAZY[key] || 0;
   let cache = null, at = 0, timer = 0;
   // (a fresh default each time: the cache object gets filled, it must not become the default)
-  const read = () => { cache = get(key, null) ?? structuredClone(def); at = Date.now(); return cache; };
+  const read = () => {cache = get(key, null) ?? structuredClone(def); at = Date.now(); return cache;};
   const load = () => (cache && !(shared && Date.now() - at > SHARED_MS) ? cache : read());
   // a change: shared ones on top of the latest saved copy
   const edit = () => (shared ? read() : load());
-  const stop = () => { clearTimeout(timer); timer = 0; lazyFlush.delete(flush); };
-  const flush = () => { if (!timer) return; stop(); write(key, cache); };
+  const stop = () => {clearTimeout(timer); timer = 0; lazyFlush.delete(flush);};
+  const flush = () => {if (!timer) return; stop(); write(key, cache);};
   const save = () => {
     at = Date.now();
     if (!lazyMs) return write(key, cache);
@@ -75,14 +75,14 @@ export function bucket(key, def = {}) {
   const b = {
     all: () => load(),
     get: (k) => load()[k],
-    set(k, v) { edit()[k] = v; save(); },
-    patch(k, v) { const c = edit(); c[k] = { ...(c[k] || {}), ...v }; save(); return c[k]; },
-    del(k) { const c = edit(); if (!(k in c)) return; delete c[k]; save(); },
-    replace(obj) { cache = obj; save(); },
-    reload() { flush(); return read(); },
+    set(k, v) {edit()[k] = v; save();},
+    patch(k, v) {const c = edit(); c[k] = {...(c[k] || {}), ...v}; save(); return c[k];},
+    del(k) {const c = edit(); if (!(k in c)) return; delete c[k]; save();},
+    replace(obj) {cache = obj; save();},
+    reload() {flush(); return read();},
     flush,
     /** the saved value was replaced from outside: forget the copy in memory (and a change not written yet) */
-    drop() { stop(); cache = null; },
+    drop() {stop(); cache = null;},
   };
   buckets.set(key, b);
   return b;
@@ -114,6 +114,6 @@ export const settings = (() => {
   const b = bucket('settings', {});
   return new Proxy({}, {
     get: (_, k) => b.all()[k] ?? DEFAULT_SETTINGS[k],
-    set: (_, k, v) => { b.set(k, v); return true; },
+    set: (_, k, v) => {b.set(k, v); return true;},
   });
 })();

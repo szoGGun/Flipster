@@ -1,24 +1,24 @@
 import * as ui from '../core/ui.js';
-import { profitChart } from '../core/pricechart.js';
-import { monthsHtml } from './monthstable.js';
+import {profitChart} from '../core/pricechart.js';
+import {monthsHtml} from './monthstable.js';
 import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
-import { token } from '../core/jobs.js';
-import { fifoPnL, inventoryMoves, tradeYearFixes, wholeHistory, parseMyHistoryHtml } from '../core/analysis.js';
-import { esc, pct, toInput, timeAgo, parsePrice, matchSearch, lockUntil, displayName, downloadText } from '../core/util.js';
+import {token} from '../core/jobs.js';
+import {fifoPnL, inventoryMoves, tradeYearFixes, wholeHistory, parseMyHistoryHtml} from '../core/analysis.js';
+import {esc, pct, toInput, timeAgo, parsePrice, matchSearch, lockUntil, displayName, downloadText} from '../core/util.js';
 import * as ih from './invhistory.js';
 import * as sh from './storehist.js';
-import { focusItem } from './inventory.js';
-import { patternKey } from '../core/patterns.js';
-import { patternFor, patternChip } from './patternmark.js';
+import {focusItem} from './inventory.js';
+import {patternKey} from '../core/patterns.js';
+import {patternFor, patternChip} from './patternmark.js';
 import * as patterndb from './patterndb.js';
-import { cachedDb } from './casedb.js';
-import { CUR_NAME, CUR_ID, rateFor, ratePending, histRate, storeConv, ensureNbp, onRates } from './fx.js';
-import { L, locale } from '../core/i18n.js';
+import {cachedDb} from './casedb.js';
+import {CUR_NAME, CUR_ID, rateFor, ratePending, histRate, storeConv, ensureNbp, onRates} from './fx.js';
+import {L, locale} from '../core/i18n.js';
 
 /** the event kinds are stored as Polish codes (they are data); this is how they read to you */
-const kindName = (k) => ({ wymiana: L('history.trade'), rynek: L('history.market'), skrzynia: L('history.case'), kontrakt: L('history.contract'), naklejka: L('history.sticker'), otrzymane: L('history.received'), inne: L('history.other') }[k] || k);
+const kindName = (k) => ({wymiana: L('history.trade'), rynek: L('history.market'), skrzynia: L('history.case'), kontrakt: L('history.contract'), naklejka: L('history.sticker'), otrzymane: L('history.received'), inne: L('history.other')}[k] || k);
 
 let el;
 let task;
@@ -28,7 +28,7 @@ const sort = ui.sorter('result');
 const txSort = ui.sorter('t');
 let view = store.get('histView', 'tx'); // 'tx' = list of transactions, 'item' = grouped per item
 const PER_PAGE = 50;
-const pages = { tx: 0, ih: 0, cs: 0 };
+const pages = {tx: 0, ih: 0, cs: 0};
 /** rows of the current page (page clamped to the list) */
 function pageOf(key, list) {
   const n = Math.max(1, Math.ceil(list.length / PER_PAGE));
@@ -40,7 +40,7 @@ function renderPager(key, total) {
   const box = el.querySelector('#' + key + '-pg');
   if (!box) return;
   const n = Math.ceil(total / PER_PAGE);
-  if (n <= 1) { box.innerHTML = ''; return; }
+  if (n <= 1) {box.innerHTML = ''; return;}
   const p = pages[key];
   const nums = [...new Set([0, 1, p - 2, p - 1, p, p + 1, p + 2, n - 2, n - 1])].filter((i) => i >= 0 && i < n).sort((a, b) => a - b);
   let html = `<button class="b" data-pg="${key}" data-to="${p - 1}" ${p ? '' : 'disabled'}>‹</button>`;
@@ -86,7 +86,7 @@ async function loadAnchors() {
     if (!evs.length) break;
   }
   pts.sort((a, b) => a[0] - b[0]);
-  const a = { exact, pts };
+  const a = {exact, pts};
   store.set('histAnchors', a);
   return a;
 }
@@ -103,7 +103,7 @@ function makeDateOf(anchors, top) {
     const [x0, t0] = pts[i - 1], [x1, t1] = pts[i];
     return x1 === x0 ? t0 : t0 + ((pid - x0) / (x1 - x0)) * (t1 - t0);
   };
-  return ({ listingid, purchaseid, month, day, guess }) => {
+  return ({listingid, purchaseid, month, day, guess}) => {
     const ex = anchors.exact[`${listingid}_${purchaseid}`];
     if (ex) return ex;
     const est = approx(Number(purchaseid));
@@ -114,7 +114,7 @@ function makeDateOf(anchors, top) {
       const t = new Date(y, month, day, 12, 0).getTime();
       if (t > Date.now() + 86400000) continue;
       const dd = Math.abs(t - est);
-      if (dd < bestD) { bestD = dd; best = t; }
+      if (dd < bestD) {bestD = dd; best = t;}
     }
     return best;
   };
@@ -134,7 +134,7 @@ const estTried = new Set();
 // HTTP 500, remember them for a week instead of asking again on every render
 const estFail = store.bucket('estFail'); // hash -> time of the failure
 // earlier builds asked about Steam Community items under the game's appid and marked them as failed → retry once
-if (!store.get('estFailMig1', false)) { for (const h of Object.keys(estFail.all())) if (/^\d+-/.test(h)) estFail.del(h); store.set('estFailMig1', true); }
+if (!store.get('estFailMig1', false)) {for (const h of Object.keys(estFail.all())) if (/^\d+-/.test(h)) estFail.del(h); store.set('estFailMig1', true);}
 const noMarket = (hash) => /^Graffiti \|/.test(hash) || Date.now() - (estFail.get(hash) || 0) < 7 * 86400000;
 function estimate(appid, hash, ts) {
   // "63380-Lenin" (a Sniper Elite V2 trading card), "730-:csgoct:" (a CS:GO emoticon): Steam Community items,
@@ -161,7 +161,7 @@ function estimate(appid, hash, ts) {
       render();
       renderInv();
       steam.bus.emit('estimated');
-    }).catch((e) => { if (e.status === 500 || e.status === 400 || e.code === 'noHistory') estFail.set(hash, Date.now()); else console.warn('[Flipster] price estimate', hash, e.message); (pendingEst.get(hash) || []).forEach((t) => estTried.add(`${hash}|${Math.floor(t / 3600000)}`)); })
+    }).catch((e) => {if (e.status === 500 || e.status === 400 || e.code === 'noHistory') estFail.set(hash, Date.now()); else console.warn('[Flipster] price estimate', hash, e.message); (pendingEst.get(hash) || []).forEach((t) => estTried.add(`${hash}|${Math.floor(t / 3600000)}`));})
       .finally(() => estLoading.delete(hash));
   }
   (pendingEst.get(hash) || pendingEst.set(hash, new Set()).get(hash)).add(ts);
@@ -175,17 +175,17 @@ const pendingEst = new Map();
  * earliest inventory-history times in order (the market history has the older ones; identical rows, so which copy
  * gets which minute doesn't matter). Rows that already have a real time are left as they are. Copies, not the saved rows.
  */
-const numCmp = new Intl.Collator(undefined, { numeric: true }).compare;
+const numCmp = new Intl.Collator(undefined, {numeric: true}).compare;
 function marketTimed() {
   // the row id is the key of the saved object, not a field of the row
-  const market = Object.entries(loadTrades()).map(([key, t]) => ({ ...t, key }));
-  const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
-  const noon = (t) => { const d = new Date(t); return d.getHours() === 12 && !d.getMinutes() && !d.getSeconds() && !d.getMilliseconds(); };
+  const market = Object.entries(loadTrades()).map(([key, t]) => ({...t, key}));
+  const day = (t) => {const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;};
+  const noon = (t) => {const d = new Date(t); return d.getHours() === 12 && !d.getMinutes() && !d.getSeconds() && !d.getMilliseconds();};
   // a date-only purchase saved in the wrong year goes to the year the inventory history has it in
   const dated = market.filter((t) => t.type === 'buy' && noon(t.t) && ih.isComplete(+t.appid || 730)).sort((a, b) => numCmp(String(a.key), String(b.key)));
   if (dated.length) {
     const bought = [];
-    for (const e of allEvents()) if (e.kind === 'rynek' && /purchased/i.test(e.desc)) for (const it of e.plus) if (it.hash) bought.push({ hash: it.hash, t: e.t });
+    for (const e of allEvents()) if (e.kind === 'rynek' && /purchased/i.test(e.desc)) for (const it of e.plus) if (it.hash) bought.push({hash: it.hash, t: e.t});
     const fixes = tradeYearFixes(dated, bought);
     for (const t of dated) if (fixes.has(t.key)) t.t = fixes.get(t.key);
   }
@@ -194,20 +194,20 @@ function marketTimed() {
     if (e.kind !== 'rynek') continue;
     const buy = /purchased/i.test(e.desc), sell = /sold/i.test(e.desc);
     if (!buy && !sell) continue;
-    for (const it of buy ? e.plus : e.minus) if (it.hash) { const k = `${buy ? 'buy' : 'sell'}|${it.hash}|${day(e.t)}`; (times.get(k) || times.set(k, []).get(k)).push(e.t); }
+    for (const it of buy ? e.plus : e.minus) if (it.hash) {const k = `${buy ? 'buy' : 'sell'}|${it.hash}|${day(e.t)}`; (times.get(k) || times.set(k, []).get(k)).push(e.t);}
   }
   const rows = new Map();
-  for (const t of market) if (noon(t.t)) { const k = `${t.type}|${t.hash}|${day(t.t)}`; (rows.get(k) || rows.set(k, []).get(k)).push(t); }
+  for (const t of market) if (noon(t.t)) {const k = `${t.type}|${t.hash}|${day(t.t)}`; (rows.get(k) || rows.set(k, []).get(k)).push(t);}
   const exact = new Map(); // market row key -> time
   for (const [k, rs] of rows) {
     const ts = (times.get(k) || []).sort((a, b) => a - b);
     if (!ts.length) continue;
     rs.sort((a, b) => numCmp(String(a.key), String(b.key))); // row ids grow with time
-    rs.forEach((r, i) => { if (i < ts.length) exact.set(r.key, ts[i]); });
+    rs.forEach((r, i) => {if (i < ts.length) exact.set(r.key, ts[i]);});
   }
   for (const t of market) if (exact.has(t.key)) t.t = exact.get(t.key);
   // a sale known only by its day comes after what arrived that day
-  for (const t of market) if (t.type === 'sell' && noon(t.t)) { const d = new Date(t.t); d.setHours(23, 59, 59, 0); t.at = d.getTime(); }
+  for (const t of market) if (t.type === 'sell' && noon(t.t)) {const d = new Date(t.t); d.setHours(23, 59, 59, 0); t.at = d.getTime();}
   return market;
 }
 
@@ -216,11 +216,11 @@ function invHistoryTrades(marketTrades) {
   // Steam's market history has only a date per row (kept at 12:00), the inventory history the exact time: a purchase
   // at 21:45 is NOT newer than the market history just because 21:45 > 12:00. Per item, side and day, the first N
   // inventory-history events are the N rows the market history already has, only the rest are added (estimated).
-  const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+  const day = (t) => {const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;};
   const newestMarket = marketTrades.reduce((m, t) => Math.max(m, t.t), 0);
   const newestDay = newestMarket ? day(newestMarket) : null;
   const have = new Map();
-  for (const t of marketTrades) { const k = `${t.type}|${t.hash}|${day(t.t)}`; have.set(k, (have.get(k) || 0) + (t.amount || 1)); }
+  for (const t of marketTrades) {const k = `${t.type}|${t.hash}|${day(t.t)}`; have.set(k, (have.get(k) || 0) + (t.amount || 1));}
   // the market history fetched after an event has that event (with its real price): only later ones can be missing.
   // Without a sync time (data from older versions): per day, as before.
   const syncedAt = store.get('tradesSyncedAt', 0);
@@ -233,14 +233,14 @@ function invHistoryTrades(marketTrades) {
     if (!buy && !sell) continue;
     (buy ? e.plus : e.minus).forEach((it, i) => {
       if (!it.hash) return;
-      if (!meta.get(it.hash) && it.icon) meta.set(it.hash, { name: it.name, icon: it.icon, color: it.color, appid: '730' });
-      cand.push({ key: `ih|${e.id}|${i}`, t: e.t, type: buy ? 'buy' : 'sell', hash: it.hash, appid: '730', amount: 1, price: null, cur: null, estimated: true });
+      if (!meta.get(it.hash) && it.icon) meta.set(it.hash, {name: it.name, icon: it.icon, color: it.color, appid: '730'});
+      cand.push({key: `ih|${e.id}|${i}`, t: e.t, type: buy ? 'buy' : 'sell', hash: it.hash, appid: '730', amount: 1, price: null, cur: null, estimated: true});
     });
   }
   cand.sort((a, b) => a.t - b.t);
   if (syncedAt) return cand;
   const used = new Map();
-  return cand.filter((c) => { const k = `${c.type}|${c.hash}|${day(c.t)}`; const u = used.get(k) || 0; used.set(k, u + 1); return u >= (have.get(k) || 0); });
+  return cand.filter((c) => {const k = `${c.type}|${c.hash}|${day(c.t)}`; const u = used.get(k) || 0; used.set(k, u + 1); return u >= (have.get(k) || 0);});
 }
 
 /** trades with prices converted to the wallet currency; unconvertible ones are skipped (counted) */
@@ -251,16 +251,16 @@ function converted(list) {
   for (const t of list) {
     if (t.estimated) {
       const p = estimate(t.appid, t.hash, t.t);
-      if (p == null) { pending++; continue; }
+      if (p == null) {pending++; continue;}
       // buy: what the buyer paid; sell: what the seller received (after fees)
-      out.push({ ...t, price: t.type === 'buy' ? p : steam.receivedFromBuyer(p) });
+      out.push({...t, price: t.type === 'buy' ? p : steam.receivedFromBuyer(p)});
       continue;
     }
-    const { r, src } = histRate(t.cur, t.t);
-    if (r == null) { pending++; continue; }
-    out.push(r === 1 ? t : { ...t, price: Math.round(t.price * r), fx: t.cur, fxSrc: src, orig: t.price });
+    const {r, src} = histRate(t.cur, t.t);
+    if (r == null) {pending++; continue;}
+    out.push(r === 1 ? t : {...t, price: Math.round(t.price * r), fx: t.cur, fxSrc: src, orig: t.price});
   }
-  return { list: out, pending };
+  return {list: out, pending};
 }
 
 /** inventory cache entries of the logged-in account (one per app/context) */
@@ -271,7 +271,7 @@ function myInvCaches() {
   const me = steam.ctx().steamId;
   const cache = store.get('invcache', {});
   const v = Object.keys(cache).filter((k) => k.startsWith(me + '|')).map((k) => cache[k]);
-  invMemo = { at: Date.now(), v };
+  invMemo = {at: Date.now(), v};
   return v;
 }
 // The case openings feed three views (their tab, the transactions, the inventory's origins): computed once and reused
@@ -279,18 +279,18 @@ function myInvCaches() {
 // exchange rates, a terminal amount typed in) → invalidate()
 let coMemo = null;
 function cases() {
-  if (!coMemo || Date.now() - coMemo.at > 3000) coMemo = { at: Date.now(), v: caseOpenings() };
+  if (!coMemo || Date.now() - coMemo.at > 3000) coMemo = {at: Date.now(), v: caseOpenings()};
   return coMemo.v;
 }
 /** market rows with their exact times + the newer trades only the inventory history has, shared the same way */
 let ttMemo = null;
 function timedTrades() {
-  if (!ttMemo || Date.now() - ttMemo.at > 3000) { const market = marketTimed(); ttMemo = { at: Date.now(), market, all: [...market, ...invHistoryTrades(market)] }; }
+  if (!ttMemo || Date.now() - ttMemo.at > 3000) {const market = marketTimed(); ttMemo = {at: Date.now(), market, all: [...market, ...invHistoryTrades(market)]};}
   return ttMemo;
 }
-function invalidate() { coMemo = null; originsMemo = null; invMemo = null; ttMemo = null; }
+function invalidate() {coMemo = null; originsMemo = null; invMemo = null; ttMemo = null;}
 // a new exchange rate changes every converted amount (also before this tab is opened: cases.js asks for the key price)
-onRates(() => { invalidate(); render(); });
+onRates(() => {invalidate(); render();});
 /** your inventory items from the cache (all contexts) */
 const ownedItems = () => myInvCaches().flatMap((c) => c.items || []);
 /**
@@ -302,28 +302,28 @@ const arrivedAt = (until) => until - 7 * 86400000 - 30 * 60000;
 function exportHistory() {
   const iso = (t) => (t ? new Date(t).toISOString() : null);
   const timed = new Map(marketTimed().map((t) => [t.key, t.t]));
-  const market = Object.entries(loadTrades()).map(([key, t]) => ({ key, ...t, iso: iso(t.t), tExact: timed.get(key) !== t.t ? timed.get(key) : undefined }));
+  const market = Object.entries(loadTrades()).map(([key, t]) => ({key, ...t, iso: iso(t.t), tExact: timed.get(key) !== t.t ? timed.get(key) : undefined}));
   const item = (i) => i.hash || i.name;
-  const inv = ih.all().map((e) => ({ id: e.id, t: e.t, iso: iso(e.t), desc: e.desc, kind: e.kind, partner: e.partner?.name || null, minus: (e.minus || []).map(item), plus: (e.plus || []).map(item) }));
+  const inv = ih.all().map((e) => ({id: e.id, t: e.t, iso: iso(e.t), desc: e.desc, kind: e.kind, partner: e.partner?.name || null, minus: (e.minus || []).map(item), plus: (e.plus || []).map(item)}));
   let opens = [];
   try {
-    opens = caseOpenings().rows.map((r) => ({ t: r.e.t, iso: iso(r.e.t), id: r.e.id, unseal: r.e.unseal || null, terminal: !!r.terminal, case: r.caseIt?.hash || r.caseIt?.name || null, caseSrc: r.caseSrc, caseCost: r.caseCost, key: r.keyIt?.hash || null, keyCost: r.keyCost, paid: r.paid ?? null, drops: r.drops.map((d) => d.hash || d.name), cost: r.cost, value: r.value }));
-  } catch (e) { opens = [{ error: e.message }]; }
+    opens = caseOpenings().rows.map((r) => ({t: r.e.t, iso: iso(r.e.t), id: r.e.id, unseal: r.e.unseal || null, terminal: !!r.terminal, case: r.caseIt?.hash || r.caseIt?.name || null, caseSrc: r.caseSrc, caseCost: r.caseCost, key: r.keyIt?.hash || null, keyCost: r.keyCost, paid: r.paid ?? null, drops: r.drops.map((d) => d.hash || d.name), cost: r.cost, value: r.value}));
+  } catch (e) {opens = [{error: e.message}];}
   // + where Flipster thinks each copy came from (to check the origins, e.g. Steam cards: drop vs bought)
   let orig = new Map();
-  try { orig = itemOrigins(); } catch { /* history not synced */ }
-  const originOut = (o) => (o ? { src: o.src, iso: iso(o.t), cost: o.cost ?? null, detail: o.detail || '' } : null);
-  const owned = ownedItems().map((it) => ({ assetid: it.assetid, contextid: it.contextid, hash: it.hash, lock: it.lock || null, marketable: !!it.marketable, amount: it.amount || 1, origin: originOut(orig.get(it.assetid) || orig.get('h:' + it.hash)) }));
+  try {orig = itemOrigins();} catch { /* history not synced */ }
+  const originOut = (o) => (o ? {src: o.src, iso: iso(o.t), cost: o.cost ?? null, detail: o.detail || ''} : null);
+  const owned = ownedItems().map((it) => ({assetid: it.assetid, contextid: it.contextid, hash: it.hash, lock: it.lock || null, marketable: !!it.marketable, amount: it.amount || 1, origin: originOut(orig.get(it.assetid) || orig.get('h:' + it.hash))}));
   // the other games' histories (Steam's own items: drops, booster packs, badge crafting; Rust…)
-  const steamInv = otherApps().flatMap((app) => ih.allOf([app]).map((e) => ({ app, t: e.t, iso: iso(e.t), desc: e.desc, kind: e.kind, minus: (e.minus || []).map(item), plus: (e.plus || []).map(item) })));
+  const steamInv = otherApps().flatMap((app) => ih.allOf([app]).map((e) => ({app, t: e.t, iso: iso(e.t), desc: e.desc, kind: e.kind, minus: (e.minus || []).map(item), plus: (e.plus || []).map(item)})));
   const data = {
     exported: iso(Date.now()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     marketSyncedAt: iso(store.get('tradesSyncedAt', 0)), invHistorySyncedAt: iso(ih.syncedAt()), invHistoryComplete: ih.isComplete(),
-    counts: { market: market.length, invHistory: inv.length, otherGamesHistory: steamInv.length, caseOpenings: opens.length, owned: owned.length },
+    counts: {market: market.length, invHistory: inv.length, otherGamesHistory: steamInv.length, caseOpenings: opens.length, owned: owned.length},
     market, invHistory: inv, otherGamesHistory: steamInv, caseOpenings: opens, owned,
   };
   downloadText(`flipster-historia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'application/json');
-  ui.log(L('history.historySavedTheDataFor', { market: market.length, inv: inv.length, opens: opens.length, owned: owned.length }), 'ok');
+  ui.log(L('history.historySavedTheDataFor', {market: market.length, inv: inv.length, opens: opens.length, owned: owned.length}), 'ok');
 }
 /** how many of each item I actually own now (hash → count); null when the inventory was never loaded */
 function ownedNow() {
@@ -337,7 +337,7 @@ function ownedNow() {
 function ownedNotBought() {
   const m = new Map();
   let origins;
-  try { origins = itemOrigins(); } catch { return m; }
+  try {origins = itemOrigins();} catch {return m;}
   for (const it of ownedItems()) {
     const o = origins.get(it.assetid);
     if (o && o.src !== 'kupiony') m.set(it.hash, (m.get(it.hash) || 0) + (it.amount || 1));
@@ -408,46 +408,46 @@ export function mount(root) {
 `;
   root.addEventListener('click', (e) => {
     const iv = e.target.closest('[data-inv]');
-    if (iv) { e.preventDefault(); ui.show('inv'); focusItem(iv.dataset.inv, { appid: +iv.dataset.app || 730, cost: iv.dataset.cost ? +iv.dataset.cost : null, t: iv.dataset.t ? +iv.dataset.t : null }); return; }
+    if (iv) {e.preventDefault(); ui.show('inv'); focusItem(iv.dataset.inv, {appid: +iv.dataset.app || 730, cost: iv.dataset.cost ? +iv.dataset.cost : null, t: iv.dataset.t ? +iv.dataset.t : null}); return;}
     const tg = e.target.closest('[data-txg]');
-    if (tg) { e.preventDefault(); const k = tg.dataset.txg; txOpen.has(k) ? txOpen.delete(k) : txOpen.add(k); render(true); return; }
+    if (tg) {e.preventDefault(); const k = tg.dataset.txg; txOpen.has(k) ? txOpen.delete(k) : txOpen.add(k); render(true); return;}
     const ob = e.target.closest('[data-owner]');
     if (ob) {
-      ih.checkOwner(ob.dataset.owner, ob.dataset.hash).then(() => { render(); renderInv(); });
+      ih.checkOwner(ob.dataset.owner, ob.dataset.hash).then(() => {render(); renderInv();});
       render(); renderInv();
       return;
     }
     const pg = e.target.closest('[data-pg]');
     if (pg) {
       pages[pg.dataset.pg] = Math.max(0, +pg.dataset.to);
-      ({ tx: () => render(true), ih: () => renderInv(true), cs: renderCases })[pg.dataset.pg]();
-      el.querySelector('#' + pg.dataset.pg + '-h')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      ({tx: () => render(true), ih: () => renderInv(true), cs: renderCases})[pg.dataset.pg]();
+      el.querySelector('#' + pg.dataset.pg + '-h')?.scrollIntoView({block: 'start', behavior: 'smooth'});
       return;
     }
     const ht = e.target.closest('[data-ht]');
-    if (ht) { store.set('histTab', ht.dataset.ht); applyTab(); return; }
+    if (ht) {store.set('histTab', ht.dataset.ht); applyTab(); return;}
     const th = e.target.closest('th[data-sort]');
-    if (th) { if (!th.closest('#h-tbl')) return; (view === 'tx' ? txSort : sort).click(th.dataset.sort); render(true); return; }
+    if (th) {if (!th.closest('#h-tbl')) return; (view === 'tx' ? txSort : sort).click(th.dataset.sort); render(true); return;}
     const a = e.target.closest('button')?.dataset.a;
-    ({ months: () => { store.set('histMonths', !store.get('histMonths', false)); render(true); }, dump: exportHistory, syncall: () => syncAll(false), fullall: () => syncAll(true), stop: () => { task?.cancel(); ihTask?.cancel(); }, chartbal: () => { store.set('histChartBal', !store.get('histChartBal', false)); drawChart(); }, chart: () => { store.set('histChart', !store.get('histChart', false)); if (chartZoom) { chartZoom = null; render(true); } else drawChart(); }, chartreset: () => { chartZoom = null; pages.tx = 0; render(true); } })[a]?.();
+    ({months: () => {store.set('histMonths', !store.get('histMonths', false)); render(true);}, dump: exportHistory, syncall: () => syncAll(false), fullall: () => syncAll(true), stop: () => {task?.cancel(); ihTask?.cancel();}, chartbal: () => {store.set('histChartBal', !store.get('histChartBal', false)); drawChart();}, chart: () => {store.set('histChart', !store.get('histChart', false)); if (chartZoom) {chartZoom = null; render(true);} else drawChart();}, chartreset: () => {chartZoom = null; pages.tx = 0; render(true);}})[a]?.();
   });
   period = store.get('histPeriod', 0);
   root.querySelector('#h-per').value = String(period);
   game = store.get('histGame', 'all');
   if (![...root.querySelector('#h-game').options].some((o) => o.value === game)) game = 'all'; // e.g. the old "inne gry"
   root.querySelector('#h-game').value = game;
-  root.querySelector('#h-game').onchange = (e) => { game = e.target.value; store.set('histGame', game); pages.tx = pages.ih = 0; render(true); renderInv(true); };
-  root.querySelector('#h-per').onchange = (e) => { chartZoom = null; period = +e.target.value; store.set('histPeriod', period); pages.tx = pages.ih = pages.cs = 0; render(); renderInv(); };
+  root.querySelector('#h-game').onchange = (e) => {game = e.target.value; store.set('histGame', game); pages.tx = pages.ih = 0; render(true); renderInv(true);};
+  root.querySelector('#h-per').onchange = (e) => {chartZoom = null; period = +e.target.value; store.set('histPeriod', period); pages.tx = pages.ih = pages.cs = 0; render(); renderInv();};
   let qT = 0;
-  root.querySelector('#h-q').oninput = () => { clearTimeout(qT); qT = setTimeout(() => { pages.tx = 0; render(true); }, 150); };
+  root.querySelector('#h-q').oninput = () => {clearTimeout(qT); qT = setTimeout(() => {pages.tx = 0; render(true);}, 150);};
   applyTab();
   // table headers stick right under the (sticky) top bar while scrolling
   const topBar = root.querySelector(':scope > .bar');
   if (topBar && window.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--bar-h', topBar.offsetHeight + 'px')).observe(topBar);
   root.querySelector('#h-view').value = view;
-  root.querySelector('#h-grp').onchange = (e) => { store.set('histGroup', e.target.checked); pages.tx = 0; render(true); };
-  root.querySelector('#h-view').onchange = (e) => { view = e.target.value; store.set('histView', view); pages.tx = 0; render(); };
-  root.querySelector('#ih-kind').onchange = () => { pages.ih = 0; renderInv(true); };
+  root.querySelector('#h-grp').onchange = (e) => {store.set('histGroup', e.target.checked); pages.tx = 0; render(true);};
+  root.querySelector('#h-view').onchange = (e) => {view = e.target.value; store.set('histView', view); pages.tx = 0; render();};
+  root.querySelector('#ih-kind').onchange = () => {pages.ih = 0; renderInv(true);};
   root.addEventListener('change', (e) => {
     const inp = e.target.closest?.('[data-termpaid]');
     if (!inp) return;
@@ -459,12 +459,12 @@ export function mount(root) {
     render(); renderInv();
   });
   let iqT = 0;
-  root.querySelector('#ih-q').oninput = () => { clearTimeout(iqT); iqT = setTimeout(() => { pages.ih = 0; renderInv(true); }, 150); };
-  if (ih.all().length && store.get('invhistFmt', 1) < 2) { store.set('invhistFmt', 2); setTimeout(() => syncInv(true), 3000); }
+  root.querySelector('#ih-q').oninput = () => {clearTimeout(iqT); iqT = setTimeout(() => {pages.ih = 0; renderInv(true);}, 150);};
+  if (ih.all().length && store.get('invhistFmt', 1) < 2) {store.set('invhistFmt', 2); setTimeout(() => syncInv(true), 3000);}
   else if (!ih.isComplete() || otherApps().some((a) => !ih.isComplete(a)) || Date.now() - ih.syncedAt() > 3600000) setTimeout(() => syncInv(false), 3000);
   store.del('keyPrice'); // leftover of the removed manual key price setting
-  patterndb.load().then((fresh) => { if (fresh) render(); }); // 💎 known pattern seeds on past trades
-  setTimeout(() => sh.ensure(() => { invalidate(); render(); renderInv(); }), 4000);
+  patterndb.load().then((fresh) => {if (fresh) render();}); // 💎 known pattern seeds on past trades
+  setTimeout(() => sh.ensure(() => {invalidate(); render(); renderInv();}), 4000);
   render();
   // trades saved by older versions (no currency; fmt 4: wrong years on trades newer than 2023) → one full re-sync
   const trades = Object.values(loadTrades());
@@ -477,7 +477,7 @@ export function mount(root) {
   if (Date.now() - last > 3600000) sync(false, true);
 }
 
-export const show = () => { render(); renderInv(); };
+export const show = () => {render(); renderInv();};
 
 // one run of each history at a time: two at once fetched the same pages twice (2026-11-20, the Steam items' history:
 // "+1512" logged twice 6 s apart). A second call while one runs is skipped.
@@ -485,13 +485,13 @@ let mBusy = false, ihBusy = false, sBusy = false, chainBusy = false;
 const anyBusy = () => mBusy || ihBusy || sBusy || chainBusy;
 /** the sync buttons are greyed out while any history sync runs (the automatic ones on opening the tab too) */
 const syncUi = () => el?.querySelectorAll('[data-a="syncall"], [data-a="fullall"]').forEach((b) => (b.disabled = anyBusy()));
-const once = (busy, set, fn) => async (...a) => { if (busy()) return; set(true); syncUi(); try { return await fn(...a); } finally { set(false); syncUi(); } };
+const once = (busy, set, fn) => async (...a) => {if (busy()) return; set(true); syncUi(); try {return await fn(...a);} finally {set(false); syncUi();}};
 const sync = once(() => mBusy, (v) => (mBusy = v), syncMarket);
 /** the three histories one after another: market, inventory (CS2 + Steam items), store purchases; full = market and inventory from scratch */
 async function syncAll(full) {
   const busyMsg = L('history.historyASyncIsAlready');
   if (anyBusy()) return ui.log(busyMsg, 'warn');
-  if (full && !(await ui.ask(L('history.fullSync'), L('history.illDownloadTheWholeMarket'), { ok: L('history.downloadEverything') }))) return;
+  if (full && !(await ui.ask(L('history.fullSync'), L('history.illDownloadTheWholeMarket'), {ok: L('history.downloadEverything')}))) return;
   // greyed out for the whole chain, not only during each part (a click in between could start it twice)
   if (anyBusy()) return ui.log(busyMsg, 'warn');
   chainBusy = true;
@@ -521,7 +521,7 @@ async function syncMarket(full, auto = false) {
   const saved = loadTrades();
   const trades = full ? {} : saved;
   // a full sync that didn't reach the end (stopped, rate limit) must not throw away what was saved before
-  const keep = () => saveTrades(full ? { ...saved, ...trades } : trades);
+  const keep = () => saveTrades(full ? {...saved, ...trades} : trades);
   const wasEmpty = !Object.keys(saved).length;
   let start = 0, total = Infinity, added = 0, steamTotal = 0;
   let dateOf = null;
@@ -547,16 +547,16 @@ async function syncMarket(full, auto = false) {
       }
       let fresh = 0;
       for (const t of page) {
-        if (!trades[t.key]) { fresh++; added++; }
+        if (!trades[t.key]) {fresh++; added++;}
         const price = t.price;
-        const mem = t.assetid ? steam.recallProps({ assetid: t.assetid, float: null }) : {};
+        const mem = t.assetid ? steam.recallProps({assetid: t.assetid, float: null}) : {};
         const fl = t.float ?? mem.float ?? null, sd = t.seed ?? mem.seed ?? null;
-        trades[t.key] = { t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, pending: t.pending || undefined, float: fl ?? undefined, seed: sd ?? undefined };
-        if (!meta.get(t.hash) && t.icon) meta.set(t.hash, { name: t.name, icon: t.icon, color: t.color, appid: t.appid });
+        trades[t.key] = {t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, pending: t.pending || undefined, float: fl ?? undefined, seed: sd ?? undefined};
+        if (!meta.get(t.hash) && t.icon) meta.set(t.hash, {name: t.name, icon: t.icon, color: t.color, appid: t.appid});
       }
       const evs = (d.results_html || '').includes('history_row_') ? 1 : 0;
       ui.progress(Math.min(start + PAGE, total), total);
-      el.querySelector('#h-info').textContent = L('history.downloadedEvents', { start: Math.min(start + PAGE, total), total });
+      el.querySelector('#h-info').textContent = L('history.downloadedEvents', {start: Math.min(start + PAGE, total), total});
       // incremental: stop when a whole page had nothing new
       if (!full && page.length && !fresh) break;
       if (!evs) break;
@@ -575,12 +575,12 @@ async function syncMarket(full, auto = false) {
       store.set('tradesSyncedAt', Date.now());
       if (txKey) store.set('tradesTxn', txKey); else store.del('tradesTxn');
       if (full || wasEmpty) store.set('tradesFmt', TRADES_FMT);
-      ui.log(L('history.historyNewTradesInTotal', { added, trades: Object.keys(trades).length }), 'ok');
+      ui.log(L('history.historyNewTradesInTotal', {added, trades: Object.keys(trades).length}), 'ok');
       // past items with a pattern seed: how many Steam still told, and which of them are a known pattern (💎)
       const all = Object.values(trades), withSeed = all.filter((x) => x.seed != null);
       const known = withSeed.filter((x) => patternFor(x.hash, x.seed));
       const knownList = `${known.length} (${[...new Set(known.map((x) => x.hash))].slice(0, 5).join(', ')}${known.length > 5 ? '…' : ''})`;
-      if (full || known.length) ui.log(L('history.historySeedKnownForOf', { withSeed: withSeed.length, all: all.length, known: known.length ? L('history.knownPattern', { knownList }) : L('history.noneIsAKnownRare') }), known.length ? 'ok' : '');
+      if (full || known.length) ui.log(L('history.historySeedKnownForOf', {withSeed: withSeed.length, all: all.length, known: known.length ? L('history.knownPattern', {knownList}) : L('history.noneIsAKnownRare')}), known.length ? 'ok' : '');
     }
   } catch (e) {
     keep();
@@ -612,18 +612,18 @@ function compute(fast = false) {
   const appOf = new Map(memo.all.map((t) => [t.hash, String(t.appid || 730)]));
   const gameOk = (hash) => game === 'all' || (appOf.get(hash) ?? '730') === game;
   const ok = (hash) => gameOk(hash) && match(hash);
-  const res = { ...memo.res, items: memo.res.items.filter((it) => ok(it.hash)), realized: memo.res.realized.filter((r) => ok(r.hash)) };
-  return { ...memo, res, all: memo.all.filter((t) => ok(t.hash)) };
+  const res = {...memo.res, items: memo.res.items.filter((it) => ok(it.hash)), realized: memo.res.realized.filter((r) => ok(r.hash))};
+  return {...memo, res, all: memo.all.filter((t) => ok(t.hash))};
 }
 /** average cost of the copies you still hold, per item (FIFO over your market history), used by the inventory */
 export function heldCosts() {
-  const { res } = memo && Date.now() - (memo.at || 0) < 60000 ? memo : computeAll();
+  const {res} = memo && Date.now() - (memo.at || 0) < 60000 ? memo : computeAll();
   const m = new Map();
   for (const it of res.items) if (it.holdQty > 0 && it.holdCost > 0) m.set(it.hash, it.holdCost / it.holdQty);
   return m;
 }
 function computeAll() {
-  const { list: conv, pending } = converted(timedTrades().all);
+  const {list: conv, pending} = converted(timedTrades().all);
   // FIFO over full history so lots bought before the period are matched correctly; filter realized by period
   const res = fifoPnL(conv, inventoryMoves(allEvents()));
   // items bought on the market but no longer owned (traded away, sold off-market) aren't "held"
@@ -644,12 +644,12 @@ function computeAll() {
   const since = period ? Date.now() - period * 86400000 : 0;
   const fxHashes = new Set(conv.filter((t) => t.fx).map((t) => t.hash));
   const estHashes = new Set(conv.filter((t) => t.estimated).map((t) => t.hash));
-  return { at: Date.now(), res, since, all: conv, pending, owned, fxHashes, estHashes };
+  return {at: Date.now(), res, since, all: conv, pending, owned, fxHashes, estHashes};
 }
 
 function render(fast = false) {
   if (!el) return;
-  const { res, all, pending, owned, fxHashes, estHashes } = compute(fast);
+  const {res, all, pending, owned, fxHashes, estHashes} = compute(fast);
   const periodSince = period ? Date.now() - period * 86400000 : 0;
   // range selected on the chart narrows the cards + table too
   const since = chartZoom ? Math.max(periodSince, chartZoom[0]) : periodSince;
@@ -669,7 +669,7 @@ function render(fast = false) {
   }
   const n = timedTrades().market.length;
   el.querySelector('#h-info').textContent = n
-    ? L('history.tradesStored', { n, pending: pending ? L('history.waitingForARateEstimated', { pending }) : '', owned: owned ? '' : L('history.openInventoryToVerifyYou') })
+    ? L('history.tradesStored', {n, pending: pending ? L('history.waitingForARateEstimated', {pending}) : '', owned: owned ? '' : L('history.openInventoryToVerifyYou')})
     : L('history.noDataClickSync');
   // drops from cases/capsules that were sold in the period: cost of the opening vs what the sale brought
   const dropInfo = new Map(); // hash -> {n, cost, value, cases:Set, unknown}
@@ -679,12 +679,12 @@ function render(fast = false) {
     const share = r.drops.length ? 1 / r.drops.length : 1;
     for (const d of r.drops) {
       if (d.kind !== 'sold' || !inR(d.saleT) || !d.hash) continue;
-      const x = dropInfo.get(d.hash) || { n: 0, cost: 0, value: 0, cases: new Set(), unknown: 0 };
+      const x = dropInfo.get(d.hash) || {n: 0, cost: 0, value: 0, cases: new Set(), unknown: 0};
       x.n++;
       if (r.caseCost == null || r.unknownPaid) x.unknown++;
-      else { x.cost += Math.round(r.cost * share); x.value += d.value; }
+      else {x.cost += Math.round(r.cost * share); x.value += d.value;}
       if (r.caseIt?.name) x.cases.add(r.caseIt.name);
-      dropTx.set(d.hash + '|' + d.saleT, { case: r.caseIt?.name || L('history.case'), cost: r.caseCost == null ? null : Math.round(r.cost * share), value: d.value });
+      dropTx.set(d.hash + '|' + d.saleT, {case: r.caseIt?.name || L('history.case'), cost: r.caseCost == null ? null : Math.round(r.cost * share), value: d.value});
       dropInfo.set(d.hash, x);
     }
   }
@@ -693,7 +693,7 @@ function render(fast = false) {
     <div class="card"><div class="k">${L('history.spentOnTheMarket')}</div><div class="v">${steam.fmt(spent)}</div></div>
     <div class="card"><div class="k">${L('history.receivedFromSales')}</div><div class="v">${steam.fmt(recv)}</div></div>
     <div class="card"><div class="k">${L('history.balance')}</div><div class="v ${recv - spent >= 0 ? 'pos' : 'neg'}">${recv - spent >= 0 ? '+' : ''}${steam.fmt(recv - spent)}</div><div class="sub">${L('history.receivedMinusSpent')}</div></div>
-    <div class="card"><div class="k">${L('history.flipProfit')}</div><div class="v ${pnl >= 0 ? 'pos' : 'neg'}">${steam.fmt(pnl)}</div><div class="sub">${L('history.flipsInProfit', { realizedP: realizedP.length, realizedP2: realizedP.length ? pct(wins / realizedP.length, 0) : '-' })}</div></div>`;
+    <div class="card"><div class="k">${L('history.flipProfit')}</div><div class="v ${pnl >= 0 ? 'pos' : 'neg'}">${steam.fmt(pnl)}</div><div class="sub">${L('history.flipsInProfit', {realizedP: realizedP.length, realizedP2: realizedP.length ? pct(wins / realizedP.length, 0) : '-'})}</div></div>`;
 
   // cumulative realized P&L chart
   let acc = 0;
@@ -708,7 +708,7 @@ function render(fast = false) {
   drawChart();
   drawMonths(res, all, inR);
 
-  if (view === 'tx') return renderTx({ res, since, until, all, dropTx });
+  if (view === 'tx') return renderTx({res, since, until, all, dropTx});
   // ---- per item: one row = "how did this item go for me" (bought → sold/held/gone → result)
   el.querySelector('#h-tbl thead').innerHTML = `<tr>
       <th data-sort="name">${L('history.item')}</th><th data-sort="bought">${L('history.bought')}</th><th data-sort="sold">${L('history.sold')}</th>
@@ -721,9 +721,9 @@ function render(fast = false) {
     const unreal = it.holdQty ? it.unreal : null;
     const result = realized + (unreal || 0);
     const base = cost + (it.holdQty ? it.holdCost : 0);
-    return { ...it, realizedP: realized, unrealP: unreal, result, roi: base ? result / base : null,
+    return {...it, realizedP: realized, unrealP: unreal, result, roi: base ? result / base : null,
       avgBuy: it.bought ? it.spent / it.bought : null, avgSell: it.sold ? it.received / it.sold : null,
-      active: tradedInPeriod };
+      active: tradedInPeriod};
   }).filter((x) => x.active);
   for (const x of per) x.todayLow = nowPrice(x.hash);
   const rows = sort.apply(per, {
@@ -748,7 +748,7 @@ function render(fast = false) {
     let nowCell;
     if (x.holdQty) {
       const val = x.todayLow != null ? steam.receivedFromBuyer(x.todayLow) * x.holdQty : null;
-      nowCell = `${L('history.youHold')} ${x.holdQty}${val != null ? `<div class="sub">${L('history.worthToYouUnit', { val: steam.fmt(val), todayLow: steam.fmt(x.todayLow) })}</div>` : `<div class="sub">${L('history.noPrice')}</div>`}`;
+      nowCell = `${L('history.youHold')} ${x.holdQty}${val != null ? `<div class="sub">${L('history.worthToYouUnit', {val: steam.fmt(val), todayLow: steam.fmt(x.todayLow)})}</div>` : `<div class="sub">${L('history.noPrice')}</div>`}`;
     } else if (x.goneQty) nowCell = goneCell(x);
     else nowCell = `<span class="sub">${L('history.allSold')}${x.todayLow != null ? ` · ${L('history.today')} ${steam.fmt(x.todayLow)}/${L('history.unit')}` : ''}</span>`;
     if (x.holdQty && x.goneQty) nowCell += goneCell(x);
@@ -760,7 +760,7 @@ function render(fast = false) {
       ? `<b>${money(x.result)}</b>${x.roi != null ? ` <span class="sub">${pct(x.roi)}</span>` : ''}${parts.length > 1 ? `<div class="sub">${parts.join(' · ')}</div>` : x.unrealP != null && x.holdQty && !x.realizedP ? `<div class="sub">${L('history.unrealised')}</div>` : ''}`
       : x.goneQty ? `<span class="sub" title="${L('history.theItemLeftTheInventory')}">${L('history.unknown')}</span>` : '<span class="sub">-</span>';
     const dropLine = di ? `<div class="sub" title="${L('history.theItemDroppedFromA')}">${L('history.dropFrom')} ${esc([...di.cases].join(', ') || L('history.aCase'))}${di.n - di.unknown ? `: ${money(di.value - di.cost)} ${L('history.vsTheOpeningCost')}` : ''}</div>` : '';
-    return `<tr><td>${ui.itemCell({ ...m, hash: x.hash, name: m.name || x.hash, appid: m.appid || 730, sub })}</td>
+    return `<tr><td>${ui.itemCell({...m, hash: x.hash, name: m.name || x.hash, appid: m.appid || 730, sub})}</td>
       <td>${buyCell}</td><td>${sellCell}${dropLine}</td><td>${nowCell}</td><td>${resCell}</td></tr>`;
   }).join('') : `<tr><td colspan="5" class="empty">${L('history.noTradesInThisPeriod')}</td></tr>`;
 }
@@ -781,16 +781,16 @@ function tradeCost(x, hash, tradeEv) {
   const outs = [], ins = [];
   for (const app of new Set(sib.map((y) => y.app || 730))) {
     const rows = sib.filter((y) => (y.app || 730) === app);
-    const tag = (i) => ({ ...i, app });
+    const tag = (i) => ({...i, app});
     outs.push(...rows.reduce((a, y) => (y.minus.length > a.length ? y.minus : a), []).map(tag));
     ins.push(...rows.reduce((a, y) => (y.plus.length > a.length ? y.plus : a), []).map(tag));
   }
-  if (!outs.length) return { cost: 0, outs };
+  if (!outs.length) return {cost: 0, outs};
   const est = (i) => (i.hash ? estimate(String(i.app || 730), i.hash, x.t) : null);
-  const gave = outs.map(est), got = ins.map(est), mine = est({ hash, app: x.app || 730 });
-  if (!gave.every((v) => v != null) || !got.every((v) => v != null) || mine == null) return { cost: null, outs };
+  const gave = outs.map(est), got = ins.map(est), mine = est({hash, app: x.app || 730});
+  if (!gave.every((v) => v != null) || !got.every((v) => v != null) || mine == null) return {cost: null, outs};
   const gs = got.reduce((a, b) => a + b, 0);
-  return { cost: gs ? Math.round(gave.reduce((a, b) => a + b, 0) * (mine / gs)) : null, outs };
+  return {cost: gs ? Math.round(gave.reduce((a, b) => a + b, 0) * (mine / gs)) : null, outs};
 }
 
 // ---------------------------------------------------------------- sales with no known origin
@@ -810,7 +810,7 @@ function casesWith(hash) {
         if (!a.includes(c)) a.push(c);
       }
     }
-    caseIdx = { at: db.at, m };
+    caseIdx = {at: db.at, m};
   }
   return caseIdx.m.get(patternKey(hash)) || [];
 }
@@ -826,7 +826,7 @@ function firstSeen(hash, sale) {
     const m = new Map();
     for (const e of ih.all()) for (const i of [...e.minus, ...e.plus]) if (i.hash) (m.get(i.hash) || m.set(i.hash, []).get(i.hash)).push(e);
     for (const a of m.values()) a.sort((p, q) => q.t - p.t);
-    seenIdx = { at, m };
+    seenIdx = {at, m};
   }
   let t = sale;
   for (const e of seenIdx.m.get(hash) || []) {
@@ -847,42 +847,42 @@ function unknownOrigin(x) {
   if (app !== '730') {
     const what = app === '753' ? L('history.steamCardBackgroundOrEmoticon') : appName(+app);
     const from = ih.oldest(+app);
-    if (!ih.syncedAt(+app)) return line(none, what, L('history.theInventoryHistoryOfIsnt', { app: appName(+app) }));
-    if (from && x.t < from) return line(none, L('history.olderThanTheHistory', { what }), L('history.soldAndTheInventoryHistory', { t: day(x.t), app: appName(+app), from: day(from) }));
-    return line(none, what, L('history.neitherTheMarketHistoryNor', { app: appName(+app), app2: app === '753' ? L('history.cardsUsuallyDropForPlaying') : '' }));
+    if (!ih.syncedAt(+app)) return line(none, what, L('history.theInventoryHistoryOfIsnt', {app: appName(+app)}));
+    if (from && x.t < from) return line(none, L('history.olderThanTheHistory', {what}), L('history.soldAndTheInventoryHistory', {t: day(x.t), app: appName(+app), from: day(from)}));
+    return line(none, what, L('history.neitherTheMarketHistoryNor', {app: appName(+app), app2: app === '753' ? L('history.cardsUsuallyDropForPlaying') : ''}));
   }
-  if (first && x.t < first) return line(none, L('history.olderThanTheInventoryHistory'), L('history.soldAndTheSteamInventory', { t: day(x.t), first: day(first) }));
+  if (first && x.t < first) return line(none, L('history.olderThanTheInventoryHistory'), L('history.soldAndTheSteamInventory', {t: day(x.t), first: day(first)}));
   const cases = casesWith(x.hash);
   const seen = firstSeen(x.hash, x.t);
   const opened = (memo?.co?.rows || []).filter((r) => r.caseIt?.hash && cases.includes(r.caseIt.hash) && r.e.t <= seen && r.e.t > seen - 14 * 86400000);
   if (opened.length) {
     const c = opened[0].caseIt.hash;
     const n = opened.filter((r) => r.caseIt.hash === c).length;
-    return line(none, L('history.probablyFromThe', { c: esc(c) }), L('history.steamDidntRecordWhereThis', { c, seen: day(seen), n, t: day(opened[0].e.t) }));
+    return line(none, L('history.probablyFromThe', {c: esc(c)}), L('history.steamDidntRecordWhereThis', {c, seen: day(seen), n, t: day(opened[0].e.t)}));
   }
-  if (cases.length) return line(none, L('history.skinFromThe', { cases: esc(cases[0]), cases2: cases.length > 1 ? L('history.andOthers') : '' }), L('history.steamDidntRecordWhereThis2', { cases: cases.join(', '), seen: day(seen) }));
-  return line(none, '', L('history.notBoughtOnTheMarket', { ih: ih.isComplete() ? '' : L('history.theInventoryHistoryIsntFully') }));
+  if (cases.length) return line(none, L('history.skinFromThe', {cases: esc(cases[0]), cases2: cases.length > 1 ? L('history.andOthers') : ''}), L('history.steamDidntRecordWhereThis2', {cases: cases.join(', '), seen: day(seen)}));
+  return line(none, '', L('history.notBoughtOnTheMarket', {ih: ih.isComplete() ? '' : L('history.theInventoryHistoryIsntFully')}));
 }
 
-function renderTx({ res, since, until = Infinity, all, dropTx }) {
+function renderTx({res, since, until = Infinity, all, dropTx}) {
   const items = new Map(res.items.map((it) => [it.hash, it]));
   // FIFO: which purchases are still unsold
   const unsoldOf = new Map();
   for (const t of all) if (t.type === 'buy') unsoldOf.set(bk(t), Math.max(0, (t.amount || 1) - (res.copies.get(bk(t))?.sold || 0)));
   // of a purchase's unsold copies, how many are gone: those FIFO saw leave, then the rest of the item's count, oldest first
   const goneOf = new Map();
-  { const left = new Map(res.items.map((it) => [it.hash, (it.goneQty || 0) - (it.gone || 0)]));
+  {const left = new Map(res.items.map((it) => [it.hash, (it.goneQty || 0) - (it.gone || 0)]));
     for (const t of [...all].sort((a, b) => a.t - b.t)) {
       if (t.type !== 'buy') continue;
       const k = bk(t), u = unsoldOf.get(k) || 0, l = left.get(t.hash) || 0;
       const seen = Math.min(u, res.copies.get(k)?.gone || 0), extra = Math.min(u - seen, l);
       if (seen + extra) goneOf.set(k, seen + extra);
       if (extra) left.set(t.hash, l - extra);
-    } }
+    }}
   // which inventory events took those copies (opened, traded, trade-up, sticker applied): per item in time order, each
   // purchase takes the next ones after it
   const fatesOf = new Map();
-  { const outs = new Map();
+  {const outs = new Map();
     for (const e of ih.all()) {
       if (e.kind === 'rynek') continue;
       for (const i of e.minus || []) if (i.hash) (outs.get(i.hash) || outs.set(i.hash, []).get(i.hash)).push(e);
@@ -894,7 +894,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
       const h = r.caseIt?.hash;
       if (!h || !/^kupiona/.test(r.caseSrc || '')) continue;
       if (!outs.has('case:' + h)) outs.set('case:' + h, []);
-      outs.get('case:' + h).push({ ...r.e, kind: 'skrzynia', _row: r });
+      outs.get('case:' + h).push({...r.e, kind: 'skrzynia', _row: r});
     }
     for (const k of outs.keys()) if (k.startsWith('case:')) outs.get(k).sort((x, y) => x.t - y.t);
     const ptr = new Map();
@@ -909,7 +909,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
       const mine = list.slice(i, i + g);
       ptr.set(ok, i + mine.length);
       if (mine.length) fatesOf.set(bk(t), mine);
-    } }
+    }}
   el.querySelector('#h-tbl thead').innerHTML = `<tr><th data-sort="t">${L('history.date')}</th><th data-sort="name">${L('history.item')}</th><th data-sort="type">${L('history.type')}</th>
     <th data-sort="price">${L('history.buySellPrice')}</th><th data-sort="today">${L('history.priceToday')}</th><th data-sort="pnl">${L('history.profitLoss')}</th></tr>`;
   // FIFO result per sale: realized entries carry the sale's key (Steam gives many sales of a day the same time, so
@@ -918,14 +918,14 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
   const pnlOf = new Map();
   for (const r of res.realized) {
     const k = r.sale;
-    const x = pnlOf.get(k) || { pnl: 0, qty: 0, cost: 0 };
+    const x = pnlOf.get(k) || {pnl: 0, qty: 0, cost: 0};
     x.pnl += r.pnl; x.qty += r.qty; x.cost += r.buy * r.qty;
     pnlOf.set(k, x);
   }
   // sales of items not bought on the market (and not a case drop already matched): the inventory-history event that
   // brought them, per item the oldest acquisition not yet used, before the sale
   const srcOfSale = new Map();
-  { const acq = new Map();
+  {const acq = new Map();
     for (const e of allEvents()) {
       if (e.kind === 'rynek') continue;
       const had = new Set((e.minus || []).map((i) => i.hash));
@@ -937,8 +937,8 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
       const k = t.hash + '|' + t.t;
       if (pnlOf.has(saleKey(t)) || dropTx.has(k)) continue;
       const list = acq.get(t.hash) || [], i = used.get(t.hash) || 0;
-      if (i < list.length && list[i].t <= t.t) { srcOfSale.set(k, list[i]); used.set(t.hash, i + 1); }
-    } }
+      if (i < list.length && list[i].t <= t.t) {srcOfSale.set(k, list[i]); used.set(t.hash, i + 1);}
+    }}
   // got for nothing: drops for playing, level / rank rewards, the Discovery Queue, gifts (not trades, cases, the store)
   const freeSrc = (e) => !['wymiana', 'kontrakt', 'skrzynia', 'naklejka'].includes(e.kind) && !/store|purchased/i.test(e.desc)
     && /gift|drop|earned|reward|level|rank|xp|discovery queue|game ?play/i.test(e.desc);
@@ -946,33 +946,33 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
   const tradeEvAll = allEvents().filter((y) => y.kind === 'wymiana');
   const srcCost = (x) => {
     const e = x.src;
-    if (freeSrc(e)) return { cost: 0, why: L('history.aDropRewardOrGift') };
+    if (freeSrc(e)) return {cost: 0, why: L('history.aDropRewardOrGift')};
     if (e.kind === 'wymiana' || e.kind === 'kontrakt') {
       const r = tradeCost(e, x.hash, tradeEvAll);
       const gave = r.outs.map((i) => i.name).join(', ');
       const day = e.kind === 'kontrakt' ? L('history.theContract') : L('history.theTrade');
-      if (r.cost === 0) return { cost: 0, why: L('history.aGiftYouGaveNothing') };
-      if (r.cost == null) return { cost: null, wait: true, why: L('history.costTheValueOfWhat', { gave, day }) };
-      return { cost: r.cost, why: L('history.costTheMarketValueOf', { gave, day, cost: steam.fmt(r.cost) }) };
+      if (r.cost === 0) return {cost: 0, why: L('history.aGiftYouGaveNothing')};
+      if (r.cost == null) return {cost: null, wait: true, why: L('history.costTheValueOfWhat', {gave, day})};
+      return {cost: r.cost, why: L('history.costTheMarketValueOf', {gave, day, cost: steam.fmt(r.cost)})};
     }
     if (/store|purchased/i.test(e.desc)) {
       const p = sh.itemPaid(e.t, x.hash, storeConv);
-      return p ? { cost: p.price, why: L('history.boughtInTheSteamStore', { price: steam.fmt(p.price), t: new Date(p.row.t).toLocaleDateString() }) }
-        : { cost: null, why: L('history.boughtInTheSteamStore2') };
+      return p ? {cost: p.price, why: L('history.boughtInTheSteamStore', {price: steam.fmt(p.price), t: new Date(p.row.t).toLocaleDateString()})}
+        : {cost: null, why: L('history.boughtInTheSteamStore2')};
     }
-    return { cost: null, why: L('history.costUnknownThisEventDoesnt') };
+    return {cost: null, why: L('history.costUnknownThisEventDoesnt')};
   };
   const srcLabel = (e) => {
     const d = new Date(e.t).toLocaleDateString();
-    if (e.kind === 'naklejka') return L('history.takenOffAnItem', { d });
-    if (e.kind === 'wymiana') return L('history.fromATrade', { d, href: e.partner?.href ? L('history.with', { e: partnerLink(e) }) : '' });
-    if (e.kind === 'kontrakt') return L('history.fromAContract', { d });
-    if (e.kind === 'skrzynia') return L('history.fromACaseCapsule', { d });
-    if (/gift/i.test(e.desc)) return L('history.gift', { d });
-    if (/discovery queue/i.test(e.desc)) return L('history.forTheStoreDiscoveryQueue', { d });
-    if (/game ?play time/i.test(e.desc)) return L('history.dropForPlaying', { d });
-    if (/store|purchased/i.test(e.desc)) return L('history.fromTheSteamStore', { d });
-    if (/drop|earned|reward|level|rank|xp/i.test(e.desc)) return L('history.dropForPlaying2', { d });
+    if (e.kind === 'naklejka') return L('history.takenOffAnItem', {d});
+    if (e.kind === 'wymiana') return L('history.fromATrade', {d, href: e.partner?.href ? L('history.with', {e: partnerLink(e)}) : ''});
+    if (e.kind === 'kontrakt') return L('history.fromAContract', {d});
+    if (e.kind === 'skrzynia') return L('history.fromACaseCapsule', {d});
+    if (/gift/i.test(e.desc)) return L('history.gift', {d});
+    if (/discovery queue/i.test(e.desc)) return L('history.forTheStoreDiscoveryQueue', {d});
+    if (/game ?play time/i.test(e.desc)) return L('history.dropForPlaying', {d});
+    if (/store|purchased/i.test(e.desc)) return L('history.fromTheSteamStore', {d});
+    if (/drop|earned|reward|level|rank|xp/i.test(e.desc)) return L('history.dropForPlaying2', {d});
     return `${esc(e.desc)} ${d}`;
   };
   const tx = all.filter((t) => t.t >= since && t.t <= until).map((t) => {
@@ -988,7 +988,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
     const now = low == null ? null : t.type === 'sell' ? steam.receivedFromBuyer(low) : low;
     // plus = good for you: a buy that's worth more today, a sale that got more than today's price would
     const today = now == null || !t.price ? null : ((now - t.price) / t.price) * (t.type === 'sell' ? -1 : 1);
-    return { ...t, q, m, drop, pnl, low, now, today, unsold: t.type === 'buy' ? unsoldOf.get(bk(t)) ?? 0 : 0, gone: t.type === 'buy' ? goneOf.get(bk(t)) ?? 0 : 0, fates: t.type === 'buy' ? fatesOf.get(bk(t)) || null : null, src: t.type === 'sell' && !m && !drop ? srcOfSale.get(k) || null : null };
+    return {...t, q, m, drop, pnl, low, now, today, unsold: t.type === 'buy' ? unsoldOf.get(bk(t)) ?? 0 : 0, gone: t.type === 'buy' ? goneOf.get(bk(t)) ?? 0 : 0, fates: t.type === 'buy' ? fatesOf.get(bk(t)) || null : null, src: t.type === 'sell' && !m && !drop ? srcOfSale.get(k) || null : null};
   });
   const rows = txSort.apply(tx, {
     t: (x) => x.t, name: (x) => x.hash, type: (x) => x.type, price: (x) => x.price * x.q, today: (x) => (x.price ? x.today : null), pnl: (x) => x.pnl,
@@ -1005,15 +1005,15 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
   const grouped = store.get('histGroup', true);
   for (const x of rows) {
     const k = grouped ? gkey(x) : x.key || `${x.hash}|${x.t}|${Math.random()}`, g = byKey.get(k);
-    if (g) { g.n += x.q; g.unsold += x.unsold || 0; g.gone += x.gone || 0; if (x.fates) g.fates = [...(g.fates || []), ...x.fates]; if (g.pnl != null && x.pnl != null) g.pnl += x.pnl; g.t0 = Math.min(g.t0, x.t); g.t1 = Math.max(g.t1, x.t); g.items.push(x); continue; }
-    const ng = { k, x, n: x.q, unsold: x.unsold || 0, gone: x.gone || 0, fates: x.fates || null, pnl: x.pnl, t0: x.t, t1: x.t, items: [x] };
+    if (g) {g.n += x.q; g.unsold += x.unsold || 0; g.gone += x.gone || 0; if (x.fates) g.fates = [...(g.fates || []), ...x.fates]; if (g.pnl != null && x.pnl != null) g.pnl += x.pnl; g.t0 = Math.min(g.t0, x.t); g.t1 = Math.max(g.t1, x.t); g.items.push(x); continue;}
+    const ng = {k, x, n: x.q, unsold: x.unsold || 0, gone: x.gone || 0, fates: x.fates || null, pnl: x.pnl, t0: x.t, t1: x.t, items: [x]};
     byKey.set(k, ng);
     groups.push(ng);
   }
   renderPager('tx', groups.length);
-  el.querySelector('#tx-h .cnt').textContent = `(${rows.length}${groups.length < rows.length ? L('history.inRows', { groups: groups.length }) : ''})`;
+  el.querySelector('#tx-h .cnt').textContent = `(${rows.length}${groups.length < rows.length ? L('history.inRows', {groups: groups.length}) : ''})`;
   const rowHtml = (g, child = false) => {
-    const x = g.n > (g.x.q || 1) ? { ...g.x, pnl: g.pnl, unsold: g.unsold, gone: g.gone, fates: g.fates } : g.x;
+    const x = g.n > (g.x.q || 1) ? {...g.x, pnl: g.pnl, unsold: g.unsold, gone: g.gone, fates: g.fates} : g.x;
     const many = g.n > 1;
     const split = !child && g.items.length > 1; // a merged row, can be opened
     const meta1 = meta.get(x.hash) || {};
@@ -1027,7 +1027,7 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
       const it = items.get(x.hash);
       if (!x.unsold) typ += `<div class="sub">${L('history.sold2')}</div>`;
       else if (x.gone >= x.unsold) typ += goneCell(it, x.gone, x.fates, split);
-      else if (x.gone) typ += `<div class="sub">${invLink(x, meta1, L('history.inInventory', { unsold: x.unsold - x.gone }), !split && !many)}</div>${goneCell(it, x.gone, x.fates, split)}`;
+      else if (x.gone) typ += `<div class="sub">${invLink(x, meta1, L('history.inInventory', {unsold: x.unsold - x.gone}), !split && !many)}</div>${goneCell(it, x.gone, x.fates, split)}`;
       else typ += `<div class="sub">${invLink(x, meta1, `${L('history.inInventory2')}${many ? ` (${x.unsold})` : ''}`, !split && !many)}</div>`;
     }
     else {
@@ -1046,24 +1046,24 @@ function renderTx({ res, since, until = Infinity, all, dropTx }) {
         typ += `<div class="sub" title="${esc(`${L('history.notBoughtOnTheMarket2')}: ${x.src.desc} (${new Date(x.src.t).toLocaleString()}).\n${sc.why}`)}">${srcLabel(x.src)}${sc.cost ? ` · ${L('history.cost')} ${steam.fmt(sc.cost)}` : ''}</div>`;
         if (sc.cost != null) {
           const pnl = (x.price - sc.cost) * n;
-          res1 = `<span class="${pnl >= 0 ? 'pos' : 'neg'}" title="${esc(`${sc.why}\n${L('history.profitYouGotCost', { price: steam.fmt(x.price * n), cost: steam.fmt(sc.cost * n) })}`)}">${pnl >= 0 ? '+' : ''}${steam.fmt(pnl)}</span>`;
+          res1 = `<span class="${pnl >= 0 ? 'pos' : 'neg'}" title="${esc(`${sc.why}\n${L('history.profitYouGotCost', {price: steam.fmt(x.price * n), cost: steam.fmt(sc.cost * n)})}`)}">${pnl >= 0 ? '+' : ''}${steam.fmt(pnl)}</span>`;
         } else if (sc.wait) res1 = `<span class="sub" title="${esc(sc.why)}">…</span>`;
         else res1 = `<span class="sub" title="${esc(sc.why)}">-</span>`;
       } else typ += unknownOrigin(x);
     }
-    const tip = x.low != null ? (x.type === 'sell' ? L('history.todayYoudGetAfterThe', { now: steam.fmt(x.now), low: steam.fmt(x.low) }) : L('history.lowestPriceTodayWhatYoud', { low: steam.fmt(x.low) })) : '';
-    const d = new Date(x.t), hm = (t) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+    const tip = x.low != null ? (x.type === 'sell' ? L('history.todayYoudGetAfterThe', {now: steam.fmt(x.now), low: steam.fmt(x.low)}) : L('history.lowestPriceTodayWhatYoud', {low: steam.fmt(x.low)})) : '';
+    const d = new Date(x.t), hm = (t) => new Date(t).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'});
     return `<tr${child ? ' style="background:rgba(102,192,244,.04)"' : ''}><td title="${esc(g.t0 !== g.t1 ? `${new Date(g.t0).toLocaleString()} - ${new Date(g.t1).toLocaleString()}` : d.toLocaleString())}">${d.toLocaleDateString()}<div class="sub">${g.t0 !== g.t1 ? `${hm(g.t0)}-${hm(g.t1)}` : hm(x.t)}</div></td>
-      <td>${ui.itemCell({ ...meta1, hash: x.hash, name: meta1.name || x.hash, appid: meta1.appid || 730, sub: `${sub}${many ? `${sub ? ' · ' : ''}${split ? `<span data-txg="${esc(g.k)}" class="acc" style="cursor:pointer;font-weight:700" title="${L('history.identicalTradesThatDayClick', { n: g.n, k: txOpen.has(g.k) ? L('history.collapse') : L('history.expand') })}">${txOpen.has(g.k) ? '▾' : '▸'} ×${g.n}</span>` : `<b class="acc">×${g.n}</b>`}` : ''}` })}</td>
+      <td>${ui.itemCell({...meta1, hash: x.hash, name: meta1.name || x.hash, appid: meta1.appid || 730, sub: `${sub}${many ? `${sub ? ' · ' : ''}${split ? `<span data-txg="${esc(g.k)}" class="acc" style="cursor:pointer;font-weight:700" title="${L('history.identicalTradesThatDayClick', {n: g.n, k: txOpen.has(g.k) ? L('history.collapse') : L('history.expand')})}">${txOpen.has(g.k) ? '▾' : '▸'} ×${g.n}</span>` : `<b class="acc">×${g.n}</b>`}` : ''}`})}</td>
       <td>${typ}</td>
-      <td title="${x.type === 'sell' ? esc(L('history.whatYouGotAfterSteams', { price: steam.fmt(steam.buyerFromReceived(x.price)) })) : L('history.whatYouPaid')}">${steam.fmt(x.price)}${mark}${many ? `<div class="sub">× ${g.n} = ${steam.fmt(x.price * g.n)}</div>` : ''}${x.type === 'sell' ? `<div class="sub">${L('history.youGot')}</div>` : ''}${x.q > 1 ? `<div class="sub">×${x.q} = ${steam.fmt(x.price * x.q)}</div>` : ''}</td>
+      <td title="${x.type === 'sell' ? esc(L('history.whatYouGotAfterSteams', {price: steam.fmt(steam.buyerFromReceived(x.price))})) : L('history.whatYouPaid')}">${steam.fmt(x.price)}${mark}${many ? `<div class="sub">× ${g.n} = ${steam.fmt(x.price * g.n)}</div>` : ''}${x.type === 'sell' ? `<div class="sub">${L('history.youGot')}</div>` : ''}${x.q > 1 ? `<div class="sub">×${x.q} = ${steam.fmt(x.price * x.q)}</div>` : ''}</td>
       <td title="${esc(tip + (many && x.low != null ? `
 
-${L('history.allUnitsToday', { n: g.n })}: ${steam.fmt(x.now * g.n)}${x.type === 'buy' ? L('history.aboutInHandAfterSelling', { low: steam.fmt(steam.receivedFromBuyer(x.low) * g.n) }) : ''}` : ''))}">${x.low != null ? `${steam.fmt(x.now)}${x.today != null && isFinite(x.today) ? `<div class="sub ${x.today >= 0 ? 'pos' : 'neg'}">${x.today >= 0 ? '+' : ''}${pct(x.today, 0)}</div>` : ''}${many ? `<div class="sub">× ${g.n} = ${steam.fmt(x.now * g.n)}</div>` : ''}` : '<span class="sub">…</span>'}</td>
+${L('history.allUnitsToday', {n: g.n})}: ${steam.fmt(x.now * g.n)}${x.type === 'buy' ? L('history.aboutInHandAfterSelling', {low: steam.fmt(steam.receivedFromBuyer(x.low) * g.n)}) : ''}` : ''))}">${x.low != null ? `${steam.fmt(x.now)}${x.today != null && isFinite(x.today) ? `<div class="sub ${x.today >= 0 ? 'pos' : 'neg'}">${x.today >= 0 ? '+' : ''}${pct(x.today, 0)}</div>` : ''}${many ? `<div class="sub">× ${g.n} = ${steam.fmt(x.now * g.n)}</div>` : ''}` : '<span class="sub">…</span>'}</td>
       <td>${res1}</td></tr>`;
   };
   // an opened group: its transactions one by one under it
-  el.querySelector('#h-tbl tbody').innerHTML = groups.length ? pageOf('tx', groups).map((g) => rowHtml(g) + (g.items.length > 1 && txOpen.has(g.k) ? g.items.map((x) => rowHtml({ k: g.k, x, n: x.q, unsold: x.unsold || 0, gone: x.gone || 0, pnl: x.pnl, t0: x.t, t1: x.t, items: [x] }, true)).join('') : '')).join('') : `<tr><td colspan="6" class="empty">${L('history.noTradesInThisPeriod')}</td></tr>`;
+  el.querySelector('#h-tbl tbody').innerHTML = groups.length ? pageOf('tx', groups).map((g) => rowHtml(g) + (g.items.length > 1 && txOpen.has(g.k) ? g.items.map((x) => rowHtml({k: g.k, x, n: x.q, unsold: x.unsold || 0, gone: x.gone || 0, pnl: x.pnl, t0: x.t, t1: x.t, items: [x]}, true)).join('') : '')).join('') : `<tr><td colspan="6" class="empty">${L('history.noTradesInThisPeriod')}</td></tr>`;
 }
 
 
@@ -1085,24 +1085,24 @@ function goneCell(x, n = x.goneQty, evs = null, brief = false) {
   // the case openings already tie to this unsealing (null: the Active terminal wasn't used yet)
   const term = (e) => {
     if (!/terminal/i.test(x.hash || '')) return null;
-    if (e._row) return { bought: e._row.drops.map(nm) }; // given by the case openings
+    if (e._row) return {bought: e._row.drops.map(nm)}; // given by the case openings
     if (!e.minus?.some((i) => i.hash === x.hash)) return null;
     const row = memo?.co?.rows.find((r) => r.terminal && r.e.unseal === e.id);
-    return { bought: row ? row.drops.map(nm) : null };
+    return {bought: row ? row.drops.map(nm) : null};
   };
   const what1 = (e, dated = true) => {
     const d = dated ? ` ${new Date(e.t).toLocaleDateString()}` : '', g = got(e);
     if (e.kind === 'skrzynia') {
       const tm = term(e);
-      if (tm) return L('history.activated', { d, bought: tm.bought == null ? L('history.notUsedYet') : tm.bought.length ? L('history.bought2', { bought: tm.bought.join(', ') }) : L('history.nothingBought') });
-      return L('history.opened', { d, g: g.length ? `: ${g.join(', ')}` : '' });
+      if (tm) return L('history.activated', {d, bought: tm.bought == null ? L('history.notUsedYet') : tm.bought.length ? L('history.bought2', {bought: tm.bought.join(', ')}) : L('history.nothingBought')});
+      return L('history.opened', {d, g: g.length ? `: ${g.join(', ')}` : ''});
     }
-    if (e.kind === 'naklejka') return L('history.applied', { d, g: g.length ? L('history.to', { g: g.join(', ') }) : '' });
-    if (e.kind === 'kontrakt') return L('history.contract2', { d, g: g.length ? L('history.got', { g: g.join(', ') }) : '' });
-    if (e.kind === 'wymiana') return L('history.traded', { d });
+    if (e.kind === 'naklejka') return L('history.applied', {d, g: g.length ? L('history.to', {g: g.join(', ')}) : ''});
+    if (e.kind === 'kontrakt') return L('history.contract2', {d, g: g.length ? L('history.got', {g: g.join(', ')}) : ''});
+    if (e.kind === 'wymiana') return L('history.traded', {d});
     return `${kindName(e.kind)}${d}`;
   };
-  const short = (e) => (e.kind === 'skrzynia' ? (term(e) ? L('history.activated2') : L('history.opened2')) : { wymiana: L('history.traded2'), kontrakt: L('history.contract'), naklejka: L('history.applied2') }[e.kind] || kindName(e.kind));
+  const short = (e) => (e.kind === 'skrzynia' ? (term(e) ? L('history.activated2') : L('history.opened2')) : {wymiana: L('history.traded2'), kontrakt: L('history.contract'), naklejka: L('history.applied2')}[e.kind] || kindName(e.kind));
   // a merged row with several events: just what happened, the details are in its rows (▸ ×N)
   if (brief && list.length > 1) {
     const kinds = [...new Set(list.map(short))].join(', ');
@@ -1111,7 +1111,7 @@ function goneCell(x, n = x.goneQty, evs = null, brief = false) {
   const what = f ? what1(f) + (list.length > 1 ? ` +${list.length - 1}` : '') : '';
   const line = (e) => {
     const g = got(e).join(', ');
-    const w = e.kind === 'wymiana' ? L('history.traded3', { name: e.partner?.name ? L('history.with2', { name: e.partner.name }) : '', g: g ? L('history.got2', { g }) : '' }) : what1(e, false);
+    const w = e.kind === 'wymiana' ? L('history.traded3', {name: e.partner?.name ? L('history.with2', {name: e.partner.name}) : '', g: g ? L('history.got2', {g}) : ''}) : what1(e, false);
     return `${new Date(e.t).toLocaleString()}: ${w}`;
   };
   const title = f ? list.map(line).join('\n') : L('history.boughtOnTheMarketBut');
@@ -1122,7 +1122,7 @@ let ihTask = null;
 const syncInv = once(() => ihBusy, (v) => (ihBusy = v), syncInvNow);
 /** the games besides CS2 whose inventory history is read: Steam's own items always, plus every game in your market trades */
 const otherApps = () => [...new Set([753, ...Object.values(loadTrades()).map((t) => +t.appid).filter((a) => a && a !== 730)])];
-const appName = (app) => ({ 753: L('history.steamCardsAndBackgrounds'), 252490: 'Rust', 440: 'Team Fortress 2', 570: 'Dota 2' }[app] || L('history.game', { app }));
+const appName = (app) => ({753: L('history.steamCardsAndBackgrounds'), 252490: 'Rust', 440: 'Team Fortress 2', 570: 'Dota 2'}[app] || L('history.game', {app}));
 /** CS2's inventory history + the other games' (deduplicated) */
 const allEvents = () => [...ih.all(), ...ih.allOf(otherApps())];
 async function syncInvNow(full) {
@@ -1130,8 +1130,8 @@ async function syncInvNow(full) {
   ihTask = token();
   const info = el.querySelector('#ih-info');
   try {
-    const n = await ih.sync({ full, isCancelled: () => ihTask.cancelled, onProgress: (cnt, pages, oldest) => { invalidate(); renderInv(); info.textContent = L('history.downloadingNewEventsPages', { cnt, pages, oldest: oldest ? L('history.reached', { oldest: new Date(oldest).toLocaleDateString() }) : '' }); } });
-    ui.log(L('history.inventoryHistoryEvents', { n }), 'ok');
+    const n = await ih.sync({full, isCancelled: () => ihTask.cancelled, onProgress: (cnt, pages, oldest) => {invalidate(); renderInv(); info.textContent = L('history.downloadingNewEventsPages', {cnt, pages, oldest: oldest ? L('history.reached', {oldest: new Date(oldest).toLocaleDateString()}) : ''});}});
+    ui.log(L('history.inventoryHistoryEvents', {n}), 'ok');
   } catch (e) {
     ui.log(L('history.inventoryHistory2') + e.message, 'err');
   }
@@ -1140,8 +1140,8 @@ async function syncInvNow(full) {
   for (const app of otherApps()) {
     if (ihTask.cancelled) break;
     try {
-      const s = await ih.sync({ app, full, isCancelled: () => ihTask.cancelled });
-      if (s) ui.log(L('history.inventoryHistoryEvents2', { app: appName(app), s, app2: ih.isComplete(app) ? L('history.complete') : L('history.notCompleteYet') }), 'ok');
+      const s = await ih.sync({app, full, isCancelled: () => ihTask.cancelled});
+      if (s) ui.log(L('history.inventoryHistoryEvents2', {app: appName(app), s, app2: ih.isComplete(app) ? L('history.complete') : L('history.notCompleteYet')}), 'ok');
     } catch (e) {
       ui.log(`${L('history.inventoryHistory')} (${appName(app)}): ${e.message}`, 'warn');
     }
@@ -1166,7 +1166,7 @@ function renderInv(listOnly = false) {
   const gApp = game === 'all' ? 730 : +game;
   const gOld = src.length ? src[src.length - 1].t : null;
   el.querySelector('#ih-info').textContent = ih.syncedAt(gApp)
-    ? L('history.eventsStoredSynced', { src: src.length, gApp: timeAgo(ih.syncedAt(gApp)), gOld: gOld ? L('history.since', { gOld: new Date(gOld).toLocaleDateString() }) : '', gApp2: ih.isComplete(gApp) ? L('history.wholeHistory2') : L('history.olderOnesNotDownloadedYet') })
+    ? L('history.eventsStoredSynced', {src: src.length, gApp: timeAgo(ih.syncedAt(gApp)), gOld: gOld ? L('history.since', {gOld: new Date(gOld).toLocaleDateString()}) : '', gApp2: ih.isComplete(gApp) ? L('history.wholeHistory2') : L('history.olderOnesNotDownloadedYet')})
     : L('history.notSynced');
   const chip = (i, sign) => `<span class="tag" style="margin:1px 2px;border-color:${sign === '-' ? '#7a2b2b' : '#3d5a12'}"><span class="${sign === '-' ? 'neg' : 'pos'}">${sign === '-' ? '−' : '+'}</span> <span style="color:#${esc(i.color || 'c6d4df')}">${esc(i.name)}</span></span>`;
   renderPager('ih', evs.length);
@@ -1189,17 +1189,17 @@ function keyPrice() {
 }
 /** expected price of one store key on a day: 2.49 USD at that day's rate (for recognising key purchases) */
 function keyExpect(ts) {
-  const { r } = histRate(1, ts);
+  const {r} = histRate(1, ts);
   return r ? Math.round(249 * r) : keyPrice();
 }
 /** key price on a given day when that key purchase isn't matched in the store history */
 function keyPriceAt(ts) {
   // what you really paid for a key in your currency: nearest key purchase in your store history
   const near = sh.nearestKeyPrice(ts, CUR_NAME[steam.wallet().currency], keyExpect);
-  if (near && Math.abs(near.t - ts) < 400 * 86400000) return { price: near.price, src: L('history.likeYourKeyFrom') + new Date(near.t).toLocaleDateString() };
-  const { r, src } = histRate(1, ts);
-  if (r && src === 'nbp') return { price: Math.round(249 * r), src: L('history.249UsdAtThat') };
-  return { price: keyPrice(), src: L('history.249UsdAtTodays') };
+  if (near && Math.abs(near.t - ts) < 400 * 86400000) return {price: near.price, src: L('history.likeYourKeyFrom') + new Date(near.t).toLocaleDateString()};
+  const {r, src} = histRate(1, ts);
+  if (r && src === 'nbp') return {price: Math.round(249 * r), src: L('history.249UsdAtThat')};
+  return {price: keyPrice(), src: L('history.249UsdAtTodays')};
 }
 
 /**
@@ -1208,12 +1208,12 @@ function keyPriceAt(ts) {
  */
 export function keyPriceNow() {
   const now = Date.now(), cur = CUR_NAME[steam.wallet().currency];
-  const recent = (k) => (k && now - k.t < 400 * 86400000 ? { price: k.price, at: k.t } : null);
+  const recent = (k) => (k && now - k.t < 400 * 86400000 ? {price: k.price, at: k.t} : null);
   const named = recent(sh.nearestKeyPrice(now, cur)); // a row that names a key needs no rate (and no request for one)
   if (named) return named;
   const usd = rateFor(1);
   if (!usd) return null;
-  return recent(sh.nearestKeyPrice(now, cur, keyExpect)) || { price: Math.round(249 * usd) };
+  return recent(sh.nearestKeyPrice(now, cur, keyExpect)) || {price: Math.round(249 * usd)};
 }
 /** the same, after waiting for the exchange rate if it's still being fetched */
 export async function keyPriceReady() {
@@ -1225,21 +1225,21 @@ const syncStore = once(() => sBusy, (v) => (sBusy = v), syncStoreNow);
 async function syncStoreNow() {
   el.querySelector('#cs-info').textContent = L('history.downloadingThePurchaseHistory');
   try {
-    const rows = await sh.sync({ onProgress: (n) => { el.querySelector('#cs-info').textContent = L('history.purchaseHistory', { n }); } });
-    ui.log(L('history.steamPurchaseHistoryEntriesCs2', { rows: rows.length, isCS: rows.filter(sh.isCS).length }), 'ok');
-  } catch (e) { ui.log(L('history.steamPurchaseHistory') + e.message, 'err'); }
+    const rows = await sh.sync({onProgress: (n) => {el.querySelector('#cs-info').textContent = L('history.purchaseHistory', {n});}});
+    ui.log(L('history.steamPurchaseHistoryEntriesCs2', {rows: rows.length, isCS: rows.filter(sh.isCS).length}), 'ok');
+  } catch (e) {ui.log(L('history.steamPurchaseHistory') + e.message, 'err');}
   invalidate();
   render(); renderInv();
 }
 /** hash → the list's entries of that item, in the list's order */
 function byHash(list) {
   const m = new Map();
-  for (const x of list) { const a = m.get(x.hash); if (a) a.push(x); else m.set(x.hash, [x]); }
+  for (const x of list) {const a = m.get(x.hash); if (a) a.push(x); else m.set(x.hash, [x]);}
   return m;
 }
 /** nearest market purchase of an item to a moment; every purchase is handed out once */
 function buyMatcher(buys) {
-  const pool = buys.map((b) => ({ ...b }));
+  const pool = buys.map((b) => ({...b}));
   return {
     priceOf(hash, t) {
       const c = pool.filter((b) => !b.used && b.hash === hash).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
@@ -1261,7 +1261,7 @@ function tradeDeduper() {
   };
 }
 function caseOpenings() {
-  const { list: trades } = converted(timedTrades().all);
+  const {list: trades} = converted(timedTrades().all);
   const events = ih.all();
   // terminals (e.g. "Sealed Dead Hand Terminal"): the item bought in it may arrive in the same event or as a separate one right after
   const isTerm = (i) => /terminal/i.test(i.hash || i.name || '');
@@ -1281,7 +1281,7 @@ function caseOpenings() {
       if (u) sealUsed.add(u);
       const sealedIt = u?.minus.find(isSealed);
       // Steam: 'Purchased from Arms Dealer' (−Active +item) = purchase; 'Unlocked a container' (−Active, nothing) = used without buying
-      return { ...e, minus: sealedIt ? [sealedIt] : e.minus.filter(isActive), plus: e.plus.filter((i) => !junk(i)), terminal: true, unseal: u ? u.id : null };
+      return {...e, minus: sealedIt ? [sealedIt] : e.minus.filter(isActive), plus: e.plus.filter((i) => !junk(i)), terminal: true, unseal: u ? u.id : null};
     })).sort((x, y) => x.t - y.t);
   const buys = trades.filter((t) => t.type === 'buy').sort((a, b) => a.t - b.t);
   const sells = trades.filter((t) => t.type === 'sell').sort((a, b) => a.t - b.t);
@@ -1293,7 +1293,7 @@ function caseOpenings() {
   const shUsed = new Set();
   // rates for the key estimate (USD) and for store purchases made in another currency (euro keys in 2014-15)
   const w = steam.wallet().currency;
-  ensureNbp([...opens.filter((e) => e.minus.some(isKey)).map((e) => ({ cur: 1, t: e.t })), ...sh.all().filter((x) => CUR_ID[x.cur] && CUR_ID[x.cur] !== w).map((x) => ({ cur: CUR_ID[x.cur], t: x.t }))]);
+  ensureNbp([...opens.filter((e) => e.minus.some(isKey)).map((e) => ({cur: 1, t: e.t})), ...sh.all().filter((x) => CUR_ID[x.cur] && CUR_ID[x.cur] !== w).map((x) => ({cur: CUR_ID[x.cur], t: x.t}))]);
   // every way a case/terminal got into the inventory, oldest first (market buys come from the market history;
   // inventory-history "market" events are the same purchases, so they're skipped)
   // Inventory history has the exact moment each copy arrived (market purchase, drop, trade); market-history dates
@@ -1304,8 +1304,8 @@ function caseOpenings() {
   const moves = []; // copies put on the market (they leave) and listings cancelled (they come back)
   for (const x of byT) {
     if (x.kind === 'rynek' && !/purchas|bought/i.test(x.desc)) {
-      for (const i of x.minus) if (i.hash) moves.push({ t: x.t, hash: i.hash, op: 'list' });
-      for (const i of x.plus) if (i.hash) moves.push({ t: x.t, hash: i.hash, op: 'back' });
+      for (const i of x.minus) if (i.hash) moves.push({t: x.t, hash: i.hash, op: 'list'});
+      for (const i of x.plus) if (i.hash) moves.push({t: x.t, hash: i.hash, op: 'back'});
       continue;
     }
     const counts = new Map();
@@ -1313,25 +1313,25 @@ function caseOpenings() {
     for (const [hash, n] of counts) {
       const add = newCopies(x, hash, n);
       for (let j = 0; j < add; j++) {
-        if (x.kind === 'wymiana') acq.push({ t: x.t, hash, src: 'z wymiany' });
-        else if (x.kind === 'rynek') acq.push({ t: x.t, hash, src: 'kupiona', price: bought.priceOf(hash, x.t) });
-        else acq.push({ t: x.t, hash, src: 'z dropu' });
+        if (x.kind === 'wymiana') acq.push({t: x.t, hash, src: 'z wymiany'});
+        else if (x.kind === 'rynek') acq.push({t: x.t, hash, src: 'kupiona', price: bought.priceOf(hash, x.t)});
+        else acq.push({t: x.t, hash, src: 'z dropu'});
       }
     }
   }
   // purchases older than the inventory history (no matching event), keep them with their market-history date
-  for (const b of bought.unmatched()) acq.push({ t: b.t, hash: b.hash, price: b.price, src: 'kupiona' });
+  for (const b of bought.unmatched()) acq.push({t: b.t, hash: b.hash, price: b.price, src: 'kupiona'});
   acq.sort((a, b) => a.t - b.t);
   const acqBy = byHash(acq);
   const acqUsed = new Set();
   // a copy put on the market (and sold) wasn't opened later: the oldest one you had then leaves the pool; a cancelled
   // listing brings it back
-  { const listed = new Map();
+  {const listed = new Map();
     for (const mv of moves) {
       const st = listed.get(mv.hash) || listed.set(mv.hash, []).get(mv.hash);
-      if (mv.op === 'list') { const a = (acqBy.get(mv.hash) || []).find((x) => !acqUsed.has(x) && x.t <= mv.t); if (a) { acqUsed.add(a); st.push(a); } }
-      else { const a = st.pop(); if (a) acqUsed.delete(a); }
-    } }
+      if (mv.op === 'list') {const a = (acqBy.get(mv.hash) || []).find((x) => !acqUsed.has(x) && x.t <= mv.t); if (a) {acqUsed.add(a); st.push(a);}}
+      else {const a = st.pop(); if (a) acqUsed.delete(a);}
+    }}
   // copies you still own weren't opened: take them out of the pool first. Trade protection ("Tradable After …")
   // lasts 7 days from when the item arrived, so it tells which acquisition a still-owned copy is (those first); the
   // others are the newest copies left, openings take the oldest first (same rule as origins() below). It used to keep
@@ -1344,18 +1344,18 @@ function caseOpenings() {
     if (!until) continue;
     const got = arrivedAt(until);
     const kept = free(it).filter((x) => Math.abs(x.t - got) < 2 * 86400000).sort((a, b) => Math.abs(a.t - got) - Math.abs(b.t - got))[0];
-    if (kept) { acqUsed.add(kept); pinned.add(it); }
+    if (kept) {acqUsed.add(kept); pinned.add(it);}
   }
   for (const it of owns) {
     if (pinned.has(it)) continue;
     const pool = free(it);
     if (pool.length) acqUsed.add(pool[pool.length - 1]); // acq is oldest first: the newest copy left
   }
-  const take = (list, pred) => { const x = list.find((y) => !used.has(y) && pred(y)); if (x) used.add(x); return x; };
+  const take = (list, pred) => {const x = list.find((y) => !used.has(y) && pred(y)); if (x) used.add(x); return x;};
   const net = (p) => (p == null ? null : steam.receivedFromBuyer(p));
 
   const rows = opens.map((e) => {
-    const caseIt = e.minus.find((i) => !isKey(i)) || (e.terminal ? { name: 'Terminal' } : null);
+    const caseIt = e.minus.find((i) => !isKey(i)) || (e.terminal ? {name: 'Terminal'} : null);
     const keyIt = e.minus.find(isKey);
     // cost of the case: which copy got opened? FIFO, the oldest one you had (market buy, drop or trade)
     let caseCost = null, caseSrc = '';
@@ -1364,7 +1364,7 @@ function caseOpenings() {
       const a = pool.find((x) => !acqUsed.has(x) && x.t <= e.t + 60000)
         || pool.find((x) => !acqUsed.has(x) && x.src === 'kupiona' && x.t <= e.t + 86400000);
       if (a) acqUsed.add(a);
-      if (a?.src === 'kupiona' && a.price != null) { caseCost = a.price; caseSrc = `kupiona ${new Date(a.t).toLocaleDateString()}`; }
+      if (a?.src === 'kupiona' && a.price != null) {caseCost = a.price; caseSrc = `kupiona ${new Date(a.t).toLocaleDateString()}`;}
       else {
         const v = net(estimate('730', caseIt.hash, e.t));
         if (v == null) waiting++;
@@ -1382,9 +1382,9 @@ function caseOpenings() {
     }
     // what happened to each drop
     const drops = e.plus.map((d) => {
-      if (!d.hash) return { ...d, fate: L('history.unknown'), value: null };
+      if (!d.hash) return {...d, fate: L('history.unknown'), value: null};
       const s = take(sellsBy.get(d.hash) || [], (t) => t.t >= e.t - 60000);
-      if (s) return { ...d, fate: `${L('history.sold3')} ${new Date(s.t).toLocaleDateString()}`, value: s.price, kind: 'sold', saleT: s.t };
+      if (s) return {...d, fate: `${L('history.sold3')} ${new Date(s.t).toLocaleDateString()}`, value: s.price, kind: 'sold', saleT: s.t};
      // one trade can carry several of your drops → don't consume it, just skip trades this drop already used
       const tr = tradesOut.find((o) => o.t >= e.t && o.minus.some((i) => i.hash === d.hash) && !used.has(o.id + '|' + d.hash));
       if (tr) {
@@ -1396,42 +1396,42 @@ function caseOpenings() {
         let v = mine, how = L('history.marketPriceOfTheTrade');
         if (tr.plus.length && mine != null && gave.every((x) => x != null) && got.every((x) => x != null)) {
           const gaveSum = gave.reduce((a, b) => a + b, 0), gotSum = got.reduce((a, b) => a + b, 0);
-          if (gaveSum > 0) { v = Math.round((mine / gaveSum) * gotSum); how = L('history.shareOfWhatYouGot', { mine: steam.fmt(mine), gaveSum: steam.fmt(gaveSum), gotSum: steam.fmt(gotSum) }); }
+          if (gaveSum > 0) {v = Math.round((mine / gaveSum) * gotSum); how = L('history.shareOfWhatYouGot', {mine: steam.fmt(mine), gaveSum: steam.fmt(gaveSum), gotSum: steam.fmt(gotSum)});}
         } else if (tr.plus.length && mine != null) waiting++;
         if (v == null) waiting++;
-        return { ...d, fate: `${L('history.traded4')} ${new Date(tr.t).toLocaleDateString()}`, value: v, kind: 'traded', tr, title: `${tr.desc}${tr.plus.length ? L('history.inReturn') + tr.plus.map((i) => i.name).join(', ') : L('history.youGotNothingInReturn')}\n${L('history.value')}: ${how}` };
+        return {...d, fate: `${L('history.traded4')} ${new Date(tr.t).toLocaleDateString()}`, value: v, kind: 'traded', tr, title: `${tr.desc}${tr.plus.length ? L('history.inReturn') + tr.plus.map((i) => i.name).join(', ') : L('history.youGotNothingInReturn')}\n${L('history.value')}: ${how}`};
       }
       if ((owned.get(d.hash) || 0) > 0) {
         owned.set(d.hash, owned.get(d.hash) - 1);
         const low = prices.cached('730', d.hash)?.lowest;
-        return { ...d, fate: L('history.inYourInventory'), value: net(low), kind: 'owned' };
+        return {...d, fate: L('history.inYourInventory'), value: net(low), kind: 'owned'};
       }
       const v = net(estimate('730', d.hash, e.t));
       if (v == null) waiting++;
-      return { ...d, fate: L('history.notInTheInventory'), value: v, kind: 'gone' };
+      return {...d, fate: L('history.notInTheInventory'), value: v, kind: 'gone'};
     });
     // terminal: the in-game payment isn't in any Steam history → entered by the user
     let paid = null, paidSrc = '';
     if (e.terminal && drops.length) {
       const manual = store.get('termPaid', {})[e.id];
-      if (manual != null) { paid = manual; paidSrc = 'wpisane'; } // codes, not texts: renderCases() compares them (see srcText)
-      else { const tp = sh.terminalPaid(e.t, drops[0]?.name, shUsed, keyExpect(e.t), storeConv); if (tp) { paid = tp.price; paidSrc = 'historia zakupów'; } }
+      if (manual != null) {paid = manual; paidSrc = 'wpisane';} // codes, not texts: renderCases() compares them (see srcText)
+      else {const tp = sh.terminalPaid(e.t, drops[0]?.name, shUsed, keyExpect(e.t), storeConv); if (tp) {paid = tp.price; paidSrc = 'historia zakupów';}}
     }
     const cost = (caseCost ?? 0) + keyCost + (paid ?? 0);
     const value = drops.reduce((s, d) => s + (d.value ?? 0), 0);
     const known = caseCost != null && drops.every((d) => d.value != null);
     const unknownPaid = !!e.terminal && paid == null && drops.length > 0;
-    return { e, caseIt, keyIt, caseCost, caseSrc, keyCost, keySrc, drops, cost, value, profit: known && !unknownPaid ? value - cost : null, terminal: !!e.terminal, paid, paidSrc, unknownPaid };
+    return {e, caseIt, keyIt, caseCost, caseSrc, keyCost, keySrc, drops, cost, value, profit: known && !unknownPaid ? value - cost : null, terminal: !!e.terminal, paid, paidSrc, unknownPaid};
   });
-  return { rows: rows.reverse(), waiting };
+  return {rows: rows.reverse(), waiting};
 }
 
 /** how a stored source code (caseSrc / paidSrc, kept in Polish because the code compares them) reads to you */
-const srcText = (s = '') => s.replace(/^(kupiona|z wymiany|z dropu|wpisane|historia zakupów)/, (m) => ({ kupiona: L('history.bought3'), 'z wymiany': L('history.fromATrade2'), 'z dropu': L('history.fromADrop'), wpisane: L('history.entered'), 'historia zakupów': L('history.purchaseHistory2') }[m]));
+const srcText = (s = '') => s.replace(/^(kupiona|z wymiany|z dropu|wpisane|historia zakupów)/, (m) => ({kupiona: L('history.bought3'), 'z wymiany': L('history.fromATrade2'), 'z dropu': L('history.fromADrop'), wpisane: L('history.entered'), 'historia zakupów': L('history.purchaseHistory2')}[m]));
 function renderCases() {
   if (!el) return;
   const since = period ? Date.now() - period * 86400000 : 0;
-  const { rows: allRows, waiting } = cases();
+  const {rows: allRows, waiting} = cases();
   const rows = allRows.filter((r) => r.e.t >= since);
   const done = rows.filter((r) => r.profit != null);
   const spent = rows.reduce((s, r) => s + r.cost, 0);
@@ -1441,11 +1441,11 @@ function renderCases() {
   const best = [...rows].sort((a, b) => b.value - a.value)[0];
   const plus = done.filter((r) => r.profit > 0).length;
   el.querySelector('#cs-h .cnt').textContent = `(${rows.length})`;
-  el.querySelector('#cs-info').textContent = (period ? L('history.periodLastDaysChangeIt', { period }) : '') + (waiting ? L('history.estimatingPrices', { waiting }) : '') + (ih.syncedAt() ? L('history.dataFromTheInventoryHistory') : L('history.syncTheInventoryHistoryThe')) + (sh.syncedAt() ? L('history.purchaseHistoryCs2Purchases', { isCS: sh.all().filter(sh.isCS).length }) : '');
+  el.querySelector('#cs-info').textContent = (period ? L('history.periodLastDaysChangeIt', {period}) : '') + (waiting ? L('history.estimatingPrices', {waiting}) : '') + (ih.syncedAt() ? L('history.dataFromTheInventoryHistory') : L('history.syncTheInventoryHistoryThe')) + (sh.syncedAt() ? L('history.purchaseHistoryCs2Purchases', {isCS: sh.all().filter(sh.isCS).length}) : '');
   el.querySelector('#cs-cards').innerHTML = rows.length ? `
-    <div class="card"><div class="k">${L('history.openings')}</div><div class="v">${rows.length}</div><div class="sub">${done.length ? L('history.inProfit', { plus, done: done.length }) : L('history.workingOutTheResult')}</div></div>
+    <div class="card"><div class="k">${L('history.openings')}</div><div class="v">${rows.length}</div><div class="sub">${done.length ? L('history.inProfit', {plus, done: done.length}) : L('history.workingOutTheResult')}</div></div>
     <div class="card"><div class="k">${L('history.openingCost')}</div><div class="v">${steam.fmt(spent)}</div><div class="sub" title="${esc(`${L('history.casesAndKeys')}: ${steam.fmt(spent - spentTerm)}
-${L('history.terminalsTerminalInGamePurchase')}: ${steam.fmt(spentTerm)}`)}">${spentTerm ? L('history.casesTerminals', { spent: steam.fmt(spent - spentTerm), spentTerm: steam.fmt(spentTerm) }) : L('history.casesKeys')}</div></div>
+${L('history.terminalsTerminalInGamePurchase')}: ${steam.fmt(spentTerm)}`)}">${spentTerm ? L('history.casesTerminals', {spent: steam.fmt(spent - spentTerm), spentTerm: steam.fmt(spentTerm)}) : L('history.casesKeys')}</div></div>
     <div class="card"><div class="k">${L('history.dropValue')}</div><div class="v">${steam.fmt(value)}</div><div class="sub">${L('history.afterTheFee')}</div></div>
     <div class="card"><div class="k">${L('history.profitLossOnCases')}</div><div class="v ${value - (spent - spentT) >= 0 ? 'pos' : 'neg'}">${steam.fmt(value - (spent - spentT))}</div><div class="sub">${spent - spentT ? pct((value - (spent - spentT)) / (spent - spentT)) : '-'}${spentT ? L('history.withoutTerminalsWithNoAmount') : ''}</div></div>
     ${best ? `<div class="card"><div class="k">${L('history.bestDrop')}</div><div class="v" style="font-size:14px;color:#${esc(best.drops[0]?.color || 'fff')}">${esc(best.drops[0]?.name || '')}</div><div class="sub">${steam.fmt(best.value)} · ${new Date(best.e.t).toLocaleDateString()}</div></div>` : ''}` : '';
@@ -1491,24 +1491,24 @@ function nowPrice(hash, appid = 730) {
   const k = app + '|' + hash;
   // (Steam items come from one search for many of them, so they aren't held back by the limit of one round)
   if (!prices.hasLowest(app, hash, 360) && (nowQueue.has(k) || nowQueue.size < 150 || app === '753')) {
-    nowQueue.set(k, { appid: app, hash });
+    nowQueue.set(k, {appid: app, hash});
     clearTimeout(nowTimer);
     nowTimer = setTimeout(() => {
       const list = [...nowQueue.values()];
       nowQueue.clear();
       let last = 0;
-      prices.lowestPrices(list, { priceOnly: true, onEach: () => { if (Date.now() - last > 1500) { last = Date.now(); render(true); } } }).then(() => { render(); renderInv(); });
+      prices.lowestPrices(list, {priceOnly: true, onEach: () => {if (Date.now() - last > 1500) {last = Date.now(); render(true);}}}).then(() => {render(); renderInv();});
     }, 1000);
   }
   return null;
 }
 /** "dziś 3,20 zł (+12%)", ref is what you got/paid "na rękę"; today's lowest is turned into "na rękę" too */
-function nowCmp(hash, ref, { net = true } = {}) {
+function nowCmp(hash, ref, {net = true} = {}) {
   const low = nowPrice(hash);
   if (low == null) return '';
   const today = net ? steam.receivedFromBuyer(low) : low;
   const d = ref ? (today - ref) / ref : null;
-  const tip = net ? L('history.lowestPriceTodayInHand', { low: steam.fmt(low), today: steam.fmt(today) }) : L('history.lowestPriceToday', { low: steam.fmt(low) });
+  const tip = net ? L('history.lowestPriceTodayInHand', {low: steam.fmt(low), today: steam.fmt(today)}) : L('history.lowestPriceToday', {low: steam.fmt(low)});
   return `<div class="sub" title="${esc(tip)}">${L('history.today')} ${steam.fmt(low)}${d != null && isFinite(d) ? ` <span class="${d >= 0 ? 'pos' : 'neg'}">(${d >= 0 ? '+' : ''}${pct(d, 0)})</span>` : ''}</div>`;
 }
 
@@ -1523,15 +1523,15 @@ function drawMonths(res, all, inR) {
   if (!box) return;
   const on = store.get('histMonths', false);
   el.querySelector('[data-a="months"]')?.classList.toggle('on', on);
-  if (!on) { box.innerHTML = ''; return; }
-  const key = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  if (!on) {box.innerHTML = ''; return;}
+  const key = (t) => {const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;};
   const m = new Map();
-  const row = (t) => { const k = key(t); return m.get(k) || m.set(k, { k, t, flip: 0, nf: 0, wins: 0, cases: 0, nc: 0, open: 0, spent: 0, recv: 0 }).get(k); };
-  for (const r of res.realized) if (inR(r.t)) { const x = row(r.t); x.flip += r.pnl; x.nf++; if (r.pnl > 0) x.wins++; }
-  for (const t of all) if (inR(t.t)) { const x = row(t.t); if (t.type === 'buy') x.spent += t.price * t.amount; else x.recv += t.price * t.amount; }
-  for (const r of memo?.co?.rows || []) if (inR(r.e.t)) { const x = row(r.e.t); x.open++; if (r.profit != null) { x.cases += r.profit; x.nc++; } }
+  const row = (t) => {const k = key(t); return m.get(k) || m.set(k, {k, t, flip: 0, nf: 0, wins: 0, cases: 0, nc: 0, open: 0, spent: 0, recv: 0}).get(k);};
+  for (const r of res.realized) if (inR(r.t)) {const x = row(r.t); x.flip += r.pnl; x.nf++; if (r.pnl > 0) x.wins++;}
+  for (const t of all) if (inR(t.t)) {const x = row(t.t); if (t.type === 'buy') x.spent += t.price * t.amount; else x.recv += t.price * t.amount;}
+  for (const r of memo?.co?.rows || []) if (inR(r.e.t)) {const x = row(r.e.t); x.open++; if (r.profit != null) {x.cases += r.profit; x.nc++;}}
   const rows = [...m.values()].sort((a, b) => b.k.localeCompare(a.k));
-  if (!rows.length) { box.innerHTML = `<div class="sub" style="padding:6px 0">${L('history.noTradesInThisPeriod')}</div>`; return; }
+  if (!rows.length) {box.innerHTML = `<div class="sub" style="padding:6px 0">${L('history.noTradesInThisPeriod')}</div>`; return;}
   monthsOpen ||= new Set([rows[0].k.slice(0, 4)]); // the newest year starts open
   box.innerHTML = `<div class="sub" style="display:flex;gap:10px;align-items:baseline;margin:6px 0 2px"><b style="color:#c6d4df;font-size:13px">${L('history.resultByMonth')}</b><span>${L('history.flipsAndCasesWithA')}</span></div>${monthsHtml(rows, monthsOpen, (v) => steam.fmt(Math.round(v)))}`;
   box.onclick = (e) => {
@@ -1558,8 +1558,8 @@ function drawChart() {
   const box = el?.querySelector('#h-chart');
   if (!box) return;
   const charts = [
-    { a: 'chart', on: store.get('histChart', false), pts: chartPts, title: L('history.cumulativeFlipProfit'), empty: L('history.tooFewSalesToDraw'), changeKey: 'flip.chartSale' },
-    { a: 'chartbal', on: store.get('histChartBal', false), pts: balancePts, title: L('history.cumulativeBalance'), empty: L('history.tooFewTradesToDraw'), changeKey: 'flip.chartChange' },
+    {a: 'chart', on: store.get('histChart', false), pts: chartPts, title: L('history.cumulativeFlipProfit'), empty: L('history.tooFewSalesToDraw'), changeKey: 'flip.chartSale'},
+    {a: 'chartbal', on: store.get('histChartBal', false), pts: balancePts, title: L('history.cumulativeBalance'), empty: L('history.tooFewTradesToDraw'), changeKey: 'flip.chartChange'},
   ];
   for (const c of charts) el.querySelector(`[data-a="${c.a}"]`)?.classList.toggle('on', c.on);
   const shown = charts.filter((c) => c.on);
@@ -1573,7 +1573,7 @@ function drawChart() {
     hint = true;
     return `<div class="sub" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:6px 0 2px">
       <b style="color:#c6d4df;font-size:13px">${c.title}</b>
-      <span>${chartZoom ? L('history.theTableAndCardsShow', { x0: new Date(x0).toLocaleDateString(), x1: new Date(x1).toLocaleDateString() }) : L('history.total3')}<b class="${delta >= 0 ? 'pos' : 'neg'}">${delta >= 0 ? '+' : ''}${steam.fmt(Math.round(delta))}</b></span>
+      <span>${chartZoom ? L('history.theTableAndCardsShow', {x0: new Date(x0).toLocaleDateString(), x1: new Date(x1).toLocaleDateString()}) : L('history.total3')}<b class="${delta >= 0 ? 'pos' : 'neg'}">${delta >= 0 ? '+' : ''}${steam.fmt(Math.round(delta))}</b></span>
       <span class="sp" style="flex:1"></span>${side}
     </div>
     <div class="pc-plot" data-chart="${i}" style="cursor:crosshair;user-select:none"></div>`;
@@ -1585,8 +1585,8 @@ function drawChart() {
       label: c.title,
       changeKey: c.changeKey,
       fmt: (v) => steam.fmt(Math.round(v)),
-      onZoom: (from, to) => { chartZoom = [from, to]; pages.tx = 0; render(true); },
-      onReset: () => { if (chartZoom) { chartZoom = null; pages.tx = 0; render(true); } },
+      onZoom: (from, to) => {chartZoom = [from, to]; pages.tx = 0; render(true);},
+      onReset: () => {if (chartZoom) {chartZoom = null; pages.tx = 0; render(true);}},
     });
   });
 }
@@ -1599,14 +1599,14 @@ let originsMemo = null;
  */
 export function itemOrigins() {
   if (originsMemo && Date.now() - originsMemo.at < 60000) return originsMemo.map;
-  const { list: trades } = converted(timedTrades().all);
+  const {list: trades} = converted(timedTrades().all);
   const bought = buyMatcher(trades.filter((t) => t.type === 'buy').sort((a, b) => a.t - b.t));
   // drops from cases / terminals with their share of the opening cost
   const drops = [];
   try {
     for (const r of cases().rows) {
       const share = r.drops.length ? 1 / r.drops.length : 1;
-      for (const d of r.drops) if (d.hash) drops.push({ t: r.e.t, hash: d.hash, cost: r.caseCost == null || r.unknownPaid ? null : Math.round(r.cost * share), name: (r.caseIt?.name || '').replace(/^Sealed /, ''), terminal: r.terminal, used: false });
+      for (const d of r.drops) if (d.hash) drops.push({t: r.e.t, hash: d.hash, cost: r.caseCost == null || r.unknownPaid ? null : Math.round(r.cost * share), name: (r.caseIt?.name || '').replace(/^Sealed /, ''), terminal: r.terminal, used: false});
     }
   } catch { /* history not synced yet */ }
   const dropsBy = byHash(drops);
@@ -1628,34 +1628,34 @@ export function itemOrigins() {
       const add = newCopies(x, hash, n);
       for (let j = 0; j < add; j++) {
         const d = (dropsBy.get(hash) || []).find((y) => !y.used && Math.abs(y.t - x.t) < 5 * 60000);
-        if (d) { d.used = true; acq.push({ t: x.t, hash, src: d.terminal ? 'z terminala' : 'ze skrzyni', detail: d.name, cost: d.cost, wait: d.cost == null }); continue; }
+        if (d) {d.used = true; acq.push({t: x.t, hash, src: d.terminal ? 'z terminala' : 'ze skrzyni', detail: d.name, cost: d.cost, wait: d.cost == null}); continue;}
         if (x.kind === 'rynek') {
           const p = bought.priceOf(hash, x.t);
           // no matching row in the market history → the market price of that day
           const e = p == null ? est(hash, x.t, x.app) : null;
-          acq.push({ t: x.t, hash, src: 'kupiony', cost: p ?? e, approx: p == null, wait: p == null && e == null, detail: '' });
+          acq.push({t: x.t, hash, src: 'kupiony', cost: p ?? e, approx: p == null, wait: p == null && e == null, detail: ''});
           continue;
         }
         if (x.kind === 'wymiana' || x.kind === 'kontrakt') {
-          const { cost, outs } = tradeCost(x, hash, tradeEv);
+          const {cost, outs} = tradeCost(x, hash, tradeEv);
           const who = x.partner?.name ? ` ${L('history.from')} ${x.partner.name}` : '';
-          acq.push({ t: x.t, hash, src: x.kind === 'kontrakt' ? 'z kontraktu' : 'z wymiany', detail: x.kind === 'kontrakt' ? '' : who, cost, wait: cost == null, gave: outs.map((i) => i.name) });
+          acq.push({t: x.t, hash, src: x.kind === 'kontrakt' ? 'z kontraktu' : 'z wymiany', detail: x.kind === 'kontrakt' ? '' : who, cost, wait: cost == null, gave: outs.map((i) => i.name)});
           continue;
         }
         // a Steam item ("730-SWAT": a card, background, emoticon) from playing or a booster pack
-        acq.push({ t: x.t, hash, src: 'drop', detail: /^\d+-/.test(hash) ? `Steam: ${L('history.aGameDrop')} (${x.desc})` : x.desc, cost: 0 });
+        acq.push({t: x.t, hash, src: 'drop', detail: /^\d+-/.test(hash) ? `Steam: ${L('history.aGameDrop')} (${x.desc})` : x.desc, cost: 0});
       }
     }
   }
-  for (const b of bought.unmatched()) acq.push({ t: b.t, hash: b.hash, src: 'kupiony', cost: b.price, detail: '' });
+  for (const b of bought.unmatched()) acq.push({t: b.t, hash: b.hash, src: 'kupiony', cost: b.price, detail: ''});
   // copies sold on the market since can't be the ones you own: each sale takes the oldest acquisition before it (FIFO).
   // Without this, 3 SWAT cards bought in 2014, 2 of them sold in 2014-15, were "the 3 you own now" (kupiony 0,25 zł)
   // while today's came from card drops (Steam items: the inventory history is read for CS2 only, drops aren't seen).
   // Crafting (a Steam badge eats a set of cards, "Crafted …") takes copies away the same way.
   {
     const pools = byHash([...acq].sort((a, b) => a.t - b.t));
-    const gone = trades.filter((t) => t.type === 'sell').map((t) => ({ hash: t.hash, t: t.t, amount: t.amount || 1 }));
-    for (const x of allEv) if (/craft/i.test(x.desc)) for (const i of x.minus) if (i.hash) gone.push({ hash: i.hash, t: x.t, amount: 1 });
+    const gone = trades.filter((t) => t.type === 'sell').map((t) => ({hash: t.hash, t: t.t, amount: t.amount || 1}));
+    for (const x of allEv) if (/craft/i.test(x.desc)) for (const i of x.minus) if (i.hash) gone.push({hash: i.hash, t: x.t, amount: 1});
     for (const s of gone.sort((a, b) => a.t - b.t)) {
       const pool = pools.get(s.hash);
       for (let k = 0; pool && k < (s.amount || 1); k++) {
@@ -1675,18 +1675,18 @@ export function itemOrigins() {
   const pick = (it, pred, order = (a, b) => b.t - a.t) => {
     const pool = (acqBy.get(it.hash) || []).filter((x) => !used.has(x) && pred(x)).sort(order);
     const got = pool[0];
-    if (got) { used.add(got); map.set(it.assetid, got); }
+    if (got) {used.add(got); map.set(it.assetid, got);}
     return got;
   };
   // a copy under trade protection: the acquisition closest to when it arrived (not just the newest of those days:
   // a terminal traded in at 23:46 and one bought at 01:24 the next night are 2 hours apart)
   for (const it of own) {
     const until = lockUntil(it.lock);
-    if (until) { const at = arrivedAt(until); pick(it, (x) => Math.abs(x.t - at) < 2 * 86400000, (a, b) => Math.abs(a.t - at) - Math.abs(b.t - at)); }
+    if (until) {const at = arrivedAt(until); pick(it, (x) => Math.abs(x.t - at) < 2 * 86400000, (a, b) => Math.abs(a.t - at) - Math.abs(b.t - at));}
   }
   for (const it of own) if (!map.has(it.assetid)) pick(it, () => true);
   // items on the market have other asset ids → newest acquisition per item not matched above
   for (const x of [...live].sort((a, b) => b.t - a.t)) if (!used.has(x) && !map.has('h:' + x.hash)) map.set('h:' + x.hash, x);
-  originsMemo = { at: Date.now(), map };
+  originsMemo = {at: Date.now(), map};
   return map;
 }

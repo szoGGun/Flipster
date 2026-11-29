@@ -1,5 +1,5 @@
 // Steam market fee math (mirrors Steam's economy_common.js). All amounts in cents.
-export const DEFAULT_WALLET = { feePercent: 0.05, feeMin: 1, feeBase: 0, pubDefault: 0.1 };
+export const DEFAULT_WALLET = {feePercent: 0.05, feeMin: 1, feeBase: 0, pubDefault: 0.1};
 
 /** what the buyer pays when the seller should receive `recv` */
 export function buyerFromReceived(recv, pub = 0.1, w = DEFAULT_WALLET) {
@@ -25,4 +25,4 @@ export const effectiveBuyer = (buyer, pub, w) => buyerFromReceived(receivedFromB
 // the lowest possible listing price: one cent for the seller plus both minimum fees (0,09 zł at a 0,04 zł minimum);
 // follows the wallet, set by syncMinBuyer when the page's wallet is read
 export let MIN_BUYER = buyerFromReceived(1);
-export function syncMinBuyer(w = DEFAULT_WALLET) { MIN_BUYER = buyerFromReceived(1, w.pubDefault ?? DEFAULT_WALLET.pubDefault, w); }
+export function syncMinBuyer(w = DEFAULT_WALLET) {MIN_BUYER = buyerFromReceived(1, w.pubDefault ?? DEFAULT_WALLET.pubDefault, w);}

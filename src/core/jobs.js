@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { sleep } from './util.js';
+import {sleep} from './util.js';
 
 // ---------------------------------------------------------------- mutex for write operations
 // (the name only documents what the lock is taken for)
@@ -13,7 +13,7 @@ export function withLock(name, fn) {
 // ---------------------------------------------------------------- cancellable task token
 export function token() {
   let c = false;
-  return { cancel: () => (c = true), get cancelled() { return c; } };
+  return {cancel: () => (c = true), get cancelled() {return c;}};
 }
 
 // ---------------------------------------------------------------- one tab runs the background automations
@@ -21,7 +21,7 @@ const TAB_ID = Math.random().toString(36).slice(2);
 const STALE = 45000;
 let leader = false;
 
-export function isLeader() { return leader; }
+export function isLeader() {return leader;}
 
 export function startLeaderElection(onChange) {
   const tick = () => {
@@ -29,8 +29,8 @@ export function startLeaderElection(onChange) {
     const now = Date.now();
     const mine = cur?.id === TAB_ID;
     if (!cur || mine || now - cur.at > STALE) {
-      store.set('leader', { id: TAB_ID, at: now });
-      if (!leader) { leader = true; onChange?.(true); }
+      store.set('leader', {id: TAB_ID, at: now});
+      if (!leader) {leader = true; onChange?.(true);}
     } else if (leader) {
       leader = false;
       onChange?.(false);
@@ -50,19 +50,19 @@ export function every(name, minutes, enabled, fn, onState) {
   const loop = async () => {
     for (;;) {
       await sleep(5000);
-      onState?.({ next, running: runningNow, enabled: enabled(), leader });
+      onState?.({next, running: runningNow, enabled: enabled(), leader});
       if (!enabled() || !leader || runningNow) continue;
       if (Date.now() < next) continue;
       runningNow = true;
-      try { await fn(); } catch (e) { console.error('[Flipster]', name, e); }
+      try {await fn();} catch (e) {console.error('[Flipster]', name, e);}
       runningNow = false;
       next = Date.now() + Math.max(1, minutes()) * 60000;
     }
   };
   loop();
   return {
-    runNow() { next = 0; },
-    reschedule() { next = Date.now() + Math.max(1, minutes()) * 60000; },
-    get next() { return next; },
+    runNow() {next = 0;},
+    reschedule() {next = Date.now() + Math.max(1, minutes()) * 60000;},
+    get next() {return next;},
   };
 }

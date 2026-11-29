@@ -1,9 +1,9 @@
 import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
-import { settings } from '../core/store.js';
-import { unitPrice } from './inventory.js';
-import { L } from '../core/i18n.js';
+import {settings} from '../core/store.js';
+import {unitPrice} from './inventory.js';
+import {L} from '../core/i18n.js';
 
 // Price and float badges on the tiles of Steam's own inventory page (Ustawienia → badges).
 let badgeData = null;
@@ -19,8 +19,8 @@ export async function initBadges() {
   new MutationObserver(() => {
     if (pending) return;
     pending = true;
-    requestAnimationFrame(() => { pending = false; updateBadges(); });
-  }).observe(target, { childList: true, subtree: true });
+    requestAnimationFrame(() => {pending = false; updateBadges();});
+  }).observe(target, {childList: true, subtree: true});
 
   updateBadges();
 
@@ -32,7 +32,7 @@ export async function initBadges() {
   for (const ctxId of contexts) {
     for (let attempt = 0; attempt < (ctxId === 2 ? 4 : 2); attempt++) {
       try {
-        const inv = await steam.inventory(owner, 730, ctxId, { maxAgeMin: 10 });
+        const inv = await steam.inventory(owner, 730, ctxId, {maxAgeMin: 10});
         for (const i of inv) badgeData.set(i.assetid, i);
         break;
       } catch (e) {
@@ -45,17 +45,17 @@ export async function initBadges() {
   // my own inventory: also show my listing price on listed items
   if (owner === steam.ctx().steamId) {
     try {
-      const { listings } = await steam.myListings();
+      const {listings} = await steam.myListings();
       badgeListings = new Map(listings.map((l) => [l.assetid, l]));
       for (const l of listings) if (!badgeData.has(l.assetid)) badgeData.set(l.assetid, steam.recallProps(l.item));
-    } catch (e) { console.warn('[Flipster] badges, market listings', e.message); }
+    } catch (e) {console.warn('[Flipster] badges, market listings', e.message);}
   }
   for (const [id, it] of badgeData) badgeData.set(id, steam.recallProps(it));
   updateBadges();
   // price everything that has a market: sellable, trade-protected and listed items
-  const list = [...new Map([...badgeData.values()].filter((i) => i.hash).map((i) => [i.hash, { appid: i.appid, hash: i.hash }])).values()];
+  const list = [...new Map([...badgeData.values()].filter((i) => i.hash).map((i) => [i.hash, {appid: i.appid, hash: i.hash}])).values()];
   let last = 0;
-  prices.lowestPrices(list, { onEach: () => { if (Date.now() - last > 2000) { last = Date.now(); updateBadges(); } } }).then(updateBadges);
+  prices.lowestPrices(list, {onEach: () => {if (Date.now() - last > 2000) {last = Date.now(); updateBadges();}}}).then(updateBadges);
 }
 
 /** CS2 inventory contexts from the page (g_rgAppContextData); remembered for the panel on other pages */
@@ -81,7 +81,7 @@ export function discoverContexts() {
  * Item data straight from Steam's page, the same objects Steam draws the tiles from
  * (incl. listed "$" and trade-protected items): g_ActiveInventory.m_rgAssets[assetid], or element.rgItem.
  */
-const pageWin = () => { try { return typeof unsafeWindow !== 'undefined' ? unsafeWindow : window; } catch { return window; } };
+const pageWin = () => {try {return typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;} catch {return window;}};
 function pageAsset(node, assetid) {
   try {
     const w = pageWin();
@@ -94,7 +94,7 @@ function pageAsset(node, assetid) {
     }
     const el = w.document?.getElementById?.(node.id);
     return el?.rgItem || node.rgItem || null;
-  } catch { return null; }
+  } catch {return null;}
 }
 function fromPage(node, assetid) {
   const r = pageAsset(node, assetid);
@@ -103,13 +103,13 @@ function fromPage(node, assetid) {
   if (!d.market_hash_name) return null;
   try {
     const it = steam.describeItem(
-      { appid: r.appid ?? d.appid ?? 730, contextid: r.contextid ?? '2', assetid, classid: d.classid ?? r.classid, instanceid: d.instanceid ?? r.instanceid, amount: r.amount },
+      {appid: r.appid ?? d.appid ?? 730, contextid: r.contextid ?? '2', assetid, classid: d.classid ?? r.classid, instanceid: d.instanceid ?? r.instanceid, amount: r.amount},
       d,
       r.asset_properties || d.asset_properties || [],
     );
     queuePricing(it);
     return steam.recallProps(it);
-  } catch { return null; }
+  } catch {return null;}
 }
 
 // items discovered on the page that have no price yet → price them in the background (debounced)
@@ -117,13 +117,13 @@ const pricingQueue = new Map();
 let pricingTimer = null;
 function queuePricing(it) {
   if (!it.hash || prices.hasLowest(it.appid, it.hash, 360)) return;
-  pricingQueue.set(it.hash, { appid: it.appid, hash: it.hash });
+  pricingQueue.set(it.hash, {appid: it.appid, hash: it.hash});
   clearTimeout(pricingTimer);
   pricingTimer = setTimeout(() => {
     const list = [...pricingQueue.values()];
     pricingQueue.clear();
     let last = 0;
-    prices.lowestPrices(list, { onEach: () => { if (Date.now() - last > 1500) { last = Date.now(); updateBadges(); } } }).then(updateBadges);
+    prices.lowestPrices(list, {onEach: () => {if (Date.now() - last > 1500) {last = Date.now(); updateBadges();}}}).then(updateBadges);
   }, 800);
 }
 
@@ -155,14 +155,14 @@ export function updateBadges() {
       const pg = fromPage(node, assetid); // page data may not be loaded yet → retried on the next DOM change
       if (pg) {
         pageTried.add(assetid);
-        it = it?.hash ? { ...pg, ...it, float: it.float ?? pg.float, seed: it.seed ?? pg.seed, nameTag: it.nameTag || pg.nameTag } : pg;
+        it = it?.hash ? {...pg, ...it, float: it.float ?? pg.float, seed: it.seed ?? pg.seed, nameTag: it.nameTag || pg.nameTag} : pg;
         badgeData.set(assetid, it);
       }
     }
     if (!it) return;
     let b = node.querySelector('.stt-badge');
     const up = unitPrice(it);
-    const lst = listingFor(assetid, it) || (it.sealed === 'listed' ? { buyer: null } : null);
+    const lst = listingFor(assetid, it) || (it.sealed === 'listed' ? {buyer: null} : null);
     const fl = `<span class="f">${it.nameTag ? '🏷' : ''}${it.float != null ? it.float.toFixed(3) : ''}</span>`;
     let html;
     if (lst) {
@@ -173,7 +173,7 @@ export function updateBadges() {
       if (!up.v && it.float == null && !it.nameTag) return;
       html = `<span>${up.v ? steam.fmt(up.v) : ''}</span>${fl}`;
     }
-    if (!b) { b = document.createElement('div'); b.className = 'stt-badge'; node.appendChild(b); }
+    if (!b) {b = document.createElement('div'); b.className = 'stt-badge'; node.appendChild(b);}
     b.classList.toggle('two', !!lst);
     // Steam draws its own "$" (listed) / lock (trade protected) icon bottom-left, move ours to the top there
     if (b.innerHTML !== html) b.innerHTML = html;

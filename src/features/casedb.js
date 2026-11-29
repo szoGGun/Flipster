@@ -2,19 +2,19 @@
 // which skins are in each case (incl. the knife/glove pool) and each skin's min/max float.
 // Downloaded once a week via GM_xmlhttpRequest and stored in a compact form.
 import * as store from '../core/store.js';
-import { L } from '../core/i18n.js';
+import {L} from '../core/i18n.js';
 
 const BASE = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/';
 const KEY = 'caseDB';
 const WEEK = 7 * 86400000;
-const RARITY_TIER = { rarity_rare_weapon: 'mil', rarity_mythical_weapon: 'res', rarity_legendary_weapon: 'cla', rarity_ancient_weapon: 'cov' };
+const RARITY_TIER = {rarity_rare_weapon: 'mil', rarity_mythical_weapon: 'res', rarity_legendary_weapon: 'cla', rarity_ancient_weapon: 'cov'};
 
 function getJSON(url) {
   return new Promise((resolve, reject) => {
     if (typeof GM_xmlhttpRequest !== 'function') return reject(new Error(L('casedb.gmXmlhttprequestUnavailable')));
     GM_xmlhttpRequest({
       method: 'GET', url, timeout: 90000,
-      onload: (r) => { if (r.status >= 400) return reject(new Error(`HTTP ${r.status}`)); try { resolve(JSON.parse(r.responseText)); } catch { reject(new Error(L('casedb.badResponse'))); } },
+      onload: (r) => {if (r.status >= 400) return reject(new Error(`HTTP ${r.status}`)); try {resolve(JSON.parse(r.responseText));} catch {reject(new Error(L('casedb.badResponse')));}},
       onerror: () => reject(new Error(L('casedb.networkErrorAddConnectRaw'))),
       ontimeout: () => reject(new Error('timeout')),
     });
@@ -37,25 +37,25 @@ export async function load() {
     const cases = {};
     // capsules: { kind: 'Sticker' | 'Patch', items: [[name, tier]] }, tiers mil/res/cla/cov = High Grade / Remarkable / Exotic / Extraordinary
     const caps = {};
-    const CAP_TIER = { rarity_rare: 'mil', rarity_mythical: 'res', rarity_legendary: 'cla', rarity_ancient: 'cov' };
+    const CAP_TIER = {rarity_rare: 'mil', rarity_mythical: 'res', rarity_legendary: 'cla', rarity_ancient: 'cov'};
     for (const c of crates) {
       if (!/^(Sticker|Autograph|Patch) Capsule$/.test(c.type || '') || !c.market_hash_name) continue;
       const items = (c.contains || []).map((i) => [i.name, CAP_TIER[i.rarity?.id]]).filter((x) => x[0] && x[1]);
-      if (items.length) caps[c.market_hash_name] = { kind: c.type === 'Patch Capsule' ? 'Patch' : 'Sticker', items };
+      if (items.length) caps[c.market_hash_name] = {kind: c.type === 'Patch Capsule' ? 'Patch' : 'Sticker', items};
     }
     const need = new Set();
     for (const c of crates) {
       if (c.type !== 'Case' || !c.market_hash_name) continue;
       const items = (c.contains || []).map((i) => [i.name, RARITY_TIER[i.rarity?.id]]).filter((x) => x[1]);
       const rare = [...new Set((c.contains_rare || []).map((i) => i.name))];
-      cases[c.market_hash_name] = { items, rare };
+      cases[c.market_hash_name] = {items, rare};
       items.forEach((x) => need.add(x[0]));
       rare.forEach((n) => need.add(n));
     }
     const floats = {};
     // every skin's float range (cases use theirs; the float checker needs the rest too)
     for (const s of skins) if (s.name && s.min_float != null) floats[s.name] = [s.min_float, s.max_float];
-    mem = { v: 3, at: Date.now(), cases, caps, floats };
+    mem = {v: 3, at: Date.now(), cases, caps, floats};
     store.set(KEY, mem);
     return mem;
   } catch (e) {
@@ -72,7 +72,7 @@ function cdf(x) {
   if (x >= 1) return 1;
   let acc = 0;
   for (const [, a, b, p] of TIERS) {
-    if (x >= b) { acc += p; continue; }
+    if (x >= b) {acc += p; continue;}
     return acc + (p * (x - a)) / (b - a);
   }
   return 1;

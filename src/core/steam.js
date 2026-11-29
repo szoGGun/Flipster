@@ -1,12 +1,12 @@
-import { sleep, emitter, parsePrice, displayName } from './util.js';
+import {sleep, emitter, parsePrice, displayName} from './util.js';
 import * as store from './store.js';
-import { settings } from './store.js';
-import { buyerFromReceived as _b2r, receivedFromBuyer as _r2b, DEFAULT_WALLET, syncMinBuyer } from './fees.js';
+import {settings} from './store.js';
+import {buyerFromReceived as _b2r, receivedFromBuyer as _r2b, DEFAULT_WALLET, syncMinBuyer} from './fees.js';
 import * as disk from './cache.js';
-import { parseQuotes, searchRows, baseName, variantTags } from './analysis.js';
-import { L } from './i18n.js';
+import {parseQuotes, searchRows, baseName, variantTags} from './analysis.js';
+import {L} from './i18n.js';
 // errors other modules act on carry a `code`, so nothing has to match their (translated) text
-const coded = (code, msg) => Object.assign(new Error(msg), { code });
+const coded = (code, msg) => Object.assign(new Error(msg), {code});
 /** no order book for this item (it isn't on the market), prices.js remembers that instead of asking again */
 const noOrders = (msg = L('steam.noOrderData')) => coded('noOrders', msg);
 
@@ -28,10 +28,10 @@ export function ctx() {
   // who is logged in: the old pages say it in an inline script (g_steamID); Steam's new (2026) pages don't, so also
   // the page's globals, the React config, and the account's own avatar in the top bar (data-miniprofile = 32-bit id)
   const sid = (v) => (/^\d{17}$/.test(String(v ?? '')) ? String(v) : null);
-  const page = (k) => { try { return typeof unsafeWindow !== 'undefined' ? unsafeWindow[k] : undefined; } catch { return undefined; } };
+  const page = (k) => {try {return typeof unsafeWindow !== 'undefined' ? unsafeWindow[k] : undefined;} catch {return undefined;}};
   let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page('g_steamID'));
   if (!steamId) {
-    try { steamId = sid(JSON.parse(document.querySelector('#application_config')?.dataset.userinfo || '{}').steamid); } catch { /* */ }
+    try {steamId = sid(JSON.parse(document.querySelector('#application_config')?.dataset.userinfo || '{}').steamid);} catch { /* */ }
   }
   if (!steamId) {
     const mp = document.querySelector('#global_actions [data-miniprofile]')?.dataset.miniprofile;
@@ -43,7 +43,7 @@ export function ctx() {
   let wallet = null;
   // the page's own wallet object first (exact fee settings for this account/currency), else parse it from the HTML
   let pw = null;
-  try { pw = typeof unsafeWindow !== 'undefined' && unsafeWindow.g_rgWalletInfo ? JSON.parse(JSON.stringify(unsafeWindow.g_rgWalletInfo)) : null; } catch { /* */ }
+  try {pw = typeof unsafeWindow !== 'undefined' && unsafeWindow.g_rgWalletInfo ? JSON.parse(JSON.stringify(unsafeWindow.g_rgWalletInfo)) : null;} catch { /* */ }
   const wj = pw ? JSON.stringify(pw) : scanScripts(/g_rgWalletInfo\s*=\s*(\{[^;]*?\})\s*;/);
   if (wj) {
     try {
@@ -60,11 +60,11 @@ export function ctx() {
       store.set('wallet', wallet);
     } catch { /* ignore */ }
   }
-  wallet ||= store.get('wallet', null) || { ...DEFAULT_WALLET, currency: 6, country: 'PL', balance: 0 };
+  wallet ||= store.get('wallet', null) || {...DEFAULT_WALLET, currency: 6, country: 'PL', balance: 0};
   syncMinBuyer(wallet);
   if (steamId) store.set('steamId', steamId);
   // walletAt = when the balance was read from Steam; 0 = this page had no wallet info and the saved value is used
-  _ctx = { steamId: steamId || store.get('steamId', null), sessionId, wallet, walletAt: wj ? Date.now() : 0, loggedIn: !!(steamId && sessionId) };
+  _ctx = {steamId: steamId || store.get('steamId', null), sessionId, wallet, walletAt: wj ? Date.now() : 0, loggedIn: !!(steamId && sessionId)};
   return _ctx;
 }
 
@@ -78,7 +78,7 @@ async function groupOf(hash) {
   const base = baseName(hash);
   const known = groupIds.get(base);
   if (known) return known;
-  const d = await marketSearchPage({ appid: 730, strQuery: base.replace(/[|★]/g, ' ').replace(/\s+/g, ' ').trim(), count: 10 }, 'english');
+  const d = await marketSearchPage({appid: 730, strQuery: base.replace(/[|★]/g, ' ').replace(/\s+/g, ' ').trim(), count: 10}, 'english');
   const row = d.results.find((r) => r.group && baseName(r.hash_name) === base);
   if (!row) throw new Error(L('steam.steamReturnedNoListings'));
   groupIds.set(base, row.group);
@@ -89,9 +89,9 @@ export const LISTINGS_PAGE = 20;
  * One page (20) of a CS2 item's listings: buyer price (wallet currency), float and pattern seed, cheapest first.
  * → { total, listings: [{ id, price, float, seed }] }
  */
-export async function marketListings(appid, hash, { start = 0 } = {}) {
+export async function marketListings(appid, hash, {start = 0} = {}) {
   if (String(appid) !== '730') throw new Error(L('steam.steamReturnedNoListings'));
-  const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
+  const qp = {appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start};
   const d = await listingsForItem(qp);
   if (!d) throw new Error(L('steam.steamReturnedNoListings'));
   const cur = wallet().currency, out = [];
@@ -102,9 +102,9 @@ export async function marketListings(appid, hash, { start = 0 } = {}) {
     const pr = l.asset?.asset_properties || [];
     const fl = pr.find((p) => p.propertyid === 2)?.float_value;
     const seed = pr.find((p) => p.propertyid === 1)?.int_value;
-    out.push({ id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null });
+    out.push({id: String(l.listingid), price: buyer, float: fl != null ? parseFloat(fl) : null, seed: seed != null ? +seed : null});
   }
-  return { total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price) };
+  return {total: d.total_count || 0, more: !!d.more, listings: out.sort((x, y) => x.price - y.price)};
 }
 
 /**
@@ -124,7 +124,7 @@ let loginCheck = null;
 export let loginState = 'unknown';
 export function ensureLogin() {
   const c = ctx();
-  if (c.loggedIn) { loginState = 'in'; return Promise.resolve(true); }
+  if (c.loggedIn) {loginState = 'in'; return Promise.resolve(true);}
   return (loginCheck ||= (async () => {
     // a failed or odd answer (error page, 429, Steam's new page without g_steamID) used to read as "logged out";
     // now only a page that says so counts, anything else is asked again a few seconds later
@@ -138,11 +138,11 @@ export function ensureLogin() {
           c.steamId = sid; c.sessionId = ses; c.loggedIn = true; loginState = 'in';
           store.set('steamId', sid);
           const b = balanceIn(html);
-          if (b >= 0) { c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet); }
+          if (b >= 0) {c.wallet.balance = b; c.walletAt = Date.now(); store.set('wallet', c.wallet);}
           noteTxn(c, html);
           return true;
         }
-        if (/g_steamID\s*=\s*false/.test(html)) { loginState = 'out'; break; }
+        if (/g_steamID\s*=\s*false/.test(html)) {loginState = 'out'; break;}
       } catch { /* offline / rate limited: ask again */ }
       loginState = 'unknown';
     }
@@ -172,11 +172,11 @@ export function walletTxnIn(html) {
   const id = html.match(/\\?"most_recent_txnid\\?":\\?"(\d+)\\?"/)?.[1];
   if (!id) return null;
   const delayed = html.match(/\\?"delayed_balance\\?":\\?"(\d+)\\?"/)?.[1] ?? '0';
-  return { id, delayed };
+  return {id, delayed};
 }
 function noteTxn(c, html) {
   const x = walletTxnIn(html);
-  if (x) c.walletTxn = { ...x, at: Date.now() };
+  if (x) c.walletTxn = {...x, at: Date.now()};
 }
 /** { id, delayed, at } of the last wallet read that carried it, or null; `at` = when it was read */
 export const walletTxn = () => ctx().walletTxn || null;
@@ -204,7 +204,7 @@ function pageFees() {
   try {
     const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : null;
     return W && typeof W.CalculateAmountToSendForDesiredReceivedAmount === 'function' && W.g_rgWalletInfo ? W : null;
-  } catch { return null; }
+  } catch {return null;}
 }
 export function buyerFromReceived(recv, pub = wallet().pubDefault) {
   const W = pageFees();
@@ -238,7 +238,7 @@ export function achievable(buyer, pub = wallet().pubDefault, up = false) {
   return up && p < buyer ? buyerFromReceived(r + 1, pub) : p;
 }
 
-const CURRENCY = { 1: ['$', ''], 2: ['£', ''], 3: ['', '€'], 5: ['', ' pуб.'], 6: ['', ' zł'], 7: ['R$ ', ''], 17: ['', ' TL'], 18: ['', '₴'], 23: ['¥ ', ''], 37: ['', ' kr'] };
+const CURRENCY = {1: ['$', ''], 2: ['£', ''], 3: ['', '€'], 5: ['', ' pуб.'], 6: ['', ' zł'], 7: ['R$ ', ''], 17: ['', ' TL'], 18: ['', '₴'], 23: ['¥ ', ''], 37: ['', ' kr']};
 export function fmt(c) {
   if (c == null || isNaN(c)) return '-';
   const [pre, suf] = CURRENCY[wallet().currency] || ['', ''];
@@ -249,7 +249,7 @@ export function fmt(c) {
 
 // ---------------------------------------------------------------- rate-limited lanes
 export class HttpError extends Error {
-  constructor(status, msg) { super(msg || `HTTP ${status}`); this.status = status; }
+  constructor(status, msg) {super(msg || `HTTP ${status}`); this.status = status;}
 }
 
 // Adaptive, cross-tab rate limiting.
@@ -261,21 +261,21 @@ export class HttpError extends Error {
 //  - the "next allowed request" time and pauses are shared through GM storage by ALL open Steam tabs,
 //    so three tabs don't hit Steam three times as fast
 const LANES = {
-  hist:   { start: 350,  min: 350,  max: 8000 },   // /market/orderbook (prices, competition)
-  price:  { start: 3000, min: 2000, max: 15000 },  // /market/priceoverview (volume), strict
-  page:   { start: 4000, min: 3000, max: 20000 },  // legacy listing page
-  inv:    { start: 2500, min: 1500, max: 20000 },  // /inventory, strict
-  market: { start: 600,  min: 600,  max: 10000 },  // mylistings, history, search
-  quote:  { start: 1000, min: 600,  max: 15000 },  // /market/actions Search (Steam items, 100 per request), own lane so a scan doesn't hold up a refresh
-  write:  { fixed: () => settings.delay },         // remove/sell/order, never adaptive
-  ext:    { fixed: () => 500 },                    // outside services (NBP exchange rates)
+  hist:   {start: 350,  min: 350,  max: 8000},   // /market/orderbook (prices, competition)
+  price:  {start: 3000, min: 2000, max: 15000},  // /market/priceoverview (volume), strict
+  page:   {start: 4000, min: 3000, max: 20000},  // legacy listing page
+  inv:    {start: 2500, min: 1500, max: 20000},  // /inventory, strict
+  market: {start: 600,  min: 600,  max: 10000},  // mylistings, history, search
+  quote:  {start: 1000, min: 600,  max: 15000},  // /market/actions Search (Steam items, 100 per request), own lane so a scan doesn't hold up a refresh
+  write:  {fixed: () => settings.delay},         // remove/sell/order, never adaptive
+  ext:    {fixed: () => 500},                    // outside services (NBP exchange rates)
 };
 const lanes = {};
 const LANE_KEY = 'lanes'; // persisted: { lane: { iv, next, pauseUntil, backoff } }
 const shared = () => store.get(LANE_KEY, {});
 function saveShared(lane, patch) {
   const all = shared();
-  all[lane] = { ...(all[lane] || {}), ...patch };
+  all[lane] = {...(all[lane] || {}), ...patch};
   store.set(LANE_KEY, all);
 }
 
@@ -298,7 +298,7 @@ const endpointOf = (url) => {
     if (/^\/market\/listings\//.test(p)) return /\/render\/?$/.test(p) ? '/market/listings/…/render' : '/market/listings/…';
     if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? '/…/inventoryhistory' : '/…/(profile)';
     return p.replace(/\/\d{5,}(\/|$)/g, '/…$1').replace(/\/$/, '');
-  } catch { return '?'; }
+  } catch {return '?';}
 };
 function flushReq() {
   const pend = reqPend;
@@ -306,19 +306,19 @@ function flushReq() {
   if (!Object.keys(pend).length) return;
   try {
     const all = store.get(REQ_KEY, {}) || {};
-    for (const [h, b] of Object.entries(pend)) { const t = (all[h] ||= {}); for (const [k, n] of Object.entries(b)) t[k] = (t[k] || 0) + n; }
+    for (const [h, b] of Object.entries(pend)) {const t = (all[h] ||= {}); for (const [k, n] of Object.entries(b)) t[k] = (t[k] || 0) + n;}
     const lim = hourOf() - 48 * 3600000;
     for (const h of Object.keys(all)) if (+h < lim) delete all[h];
     store.set(REQ_KEY, all);
   } catch { /* measuring is optional */ }
 }
-if (typeof window !== 'undefined') { setInterval(flushReq, 15000); window.addEventListener('beforeunload', flushReq); }
+if (typeof window !== 'undefined') {setInterval(flushReq, 15000); window.addEventListener('beforeunload', flushReq);}
 /** { hour: {key: n}, day: {key: n} }: keys "lane:hist", "429:hist", "url:/market/orderbook" */
 export function requestStats() {
   flushReq();
   const all = store.get(REQ_KEY, {}) || {};
-  const now = hourOf(), sum = (from) => { const o = {}; for (const [h, b] of Object.entries(all)) if (+h >= from) for (const [k, n] of Object.entries(b)) o[k] = (o[k] || 0) + n; return o; };
-  return { hour: sum(now), day: sum(now - 23 * 3600000), since: now };
+  const now = hourOf(), sum = (from) => {const o = {}; for (const [h, b] of Object.entries(all)) if (+h >= from) for (const [k, n] of Object.entries(b)) o[k] = (o[k] || 0) + n; return o;};
+  return {hour: sum(now), day: sum(now - 23 * 3600000), since: now};
 }
 
 export function laneStats() {
@@ -326,10 +326,10 @@ export function laneStats() {
   return Object.fromEntries(Object.keys(LANES).filter((k) => !LANES[k].fixed).map((k) => [k, all[k]?.iv ?? LANES[k].start]));
 }
 
-export function schedule(lane, fn, { retry = true } = {}) {
-  const cfg = LANES[lane] || { start: 1000, min: 500, max: 10000 };
-  const l = (lanes[lane] ||= { chain: Promise.resolve(), ok: 0 });
-  const floor = () => { const s = shared()[lane]; return s?.floorUntil > Date.now() ? Math.max(cfg.min, s.floor) : cfg.min; };
+export function schedule(lane, fn, {retry = true} = {}) {
+  const cfg = LANES[lane] || {start: 1000, min: 500, max: 10000};
+  const l = (lanes[lane] ||= {chain: Promise.resolve(), ok: 0});
+  const floor = () => {const s = shared()[lane]; return s?.floorUntil > Date.now() ? Math.max(cfg.min, s.floor) : cfg.min;};
   const interval = () => (cfg.fixed ? cfg.fixed() : Math.min(cfg.max, Math.max(floor(), shared()[lane]?.iv ?? cfg.start)));
   const run = async () => {
     for (let attempt = 0; ; attempt++) {
@@ -341,13 +341,13 @@ export function schedule(lane, fn, { retry = true } = {}) {
         if (wait <= 0) break;
         await sleep(Math.min(wait, 2000)); // re-check: another tab may have changed the schedule
       }
-      saveShared(lane, { next: Date.now() + interval() });
+      saveShared(lane, {next: Date.now() + interval()});
       countReq('lane:' + lane);
       try {
         const r = await fn();
         if (!cfg.fixed && ++l.ok >= 8) {
           l.ok = 0;
-          saveShared(lane, { iv: Math.max(floor(), Math.round(interval() * 0.93)), backoff: 0 });
+          saveShared(lane, {iv: Math.max(floor(), Math.round(interval() * 0.93)), backoff: 0});
         }
         return r;
       } catch (e) {
@@ -362,7 +362,7 @@ export function schedule(lane, fn, { retry = true } = {}) {
             backoff,
             pauseUntil: Date.now() + backoff,
             // only the first 429 says this pace is too fast: the next ones are the same cooldown still running
-            ...(!cfg.fixed && !s.backoff ? { floor: Math.min(cfg.max, Math.round(pace * 1.15)), floorUntil: Date.now() + 24 * 3600000 } : {}),
+            ...(!cfg.fixed && !s.backoff ? {floor: Math.min(cfg.max, Math.round(pace * 1.15)), floorUntil: Date.now() + 24 * 3600000} : {}),
           });
           bus.emit('ratelimit', lane, backoff);
           if (retry && attempt < 3) continue;
@@ -379,16 +379,16 @@ export function schedule(lane, fn, { retry = true } = {}) {
 /** GET a Steam JSON endpoint with your cookies, counted in the request stats; HttpError on a bad status or answer */
 export async function getJSON(url, headers = undefined) {
   countReq('url:' + endpointOf(url));
-  const r = await fetch(url, { credentials: 'include', headers });
+  const r = await fetch(url, {credentials: 'include', headers});
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L('steam.steamTooManyRequests429') : r.status === 403 ? L('steam.noAccess403PrivateInventory') : undefined);
   const t = await r.text();
-  try { return JSON.parse(t) ?? {}; } catch { throw new HttpError(r.status, L('steam.invalidResponseFromSteamAre')); }
+  try {return JSON.parse(t) ?? {};} catch {throw new HttpError(r.status, L('steam.invalidResponseFromSteamAre'));}
 }
 
 /** GET a Steam page as text, counted in the request stats */
 export async function getText(url) {
   countReq('url:' + endpointOf(url));
-  const r = await fetch(url, { credentials: 'include' });
+  const r = await fetch(url, {credentials: 'include'});
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? L('steam.steamTooManyRequests429') : undefined);
   return r.text();
 }
@@ -399,7 +399,7 @@ export async function getText(url) {
  */
 async function queryAction(path, name, qp, lang = null) {
   const url = `${ORIGIN}/market/${path}?q=${name}&qp=${encodeURIComponent(JSON.stringify(qp))}${lang ? `&l=${lang}` : ''}`;
-  return (await getJSON(url, { 'x-valve-action-type': 'queryAction' }))?.data ?? null;
+  return (await getJSON(url, {'x-valve-action-type': 'queryAction'}))?.data ?? null;
 }
 
 async function post(url, data, referrer) {
@@ -411,14 +411,14 @@ async function post(url, data, referrer) {
       method: 'POST',
       credentials: 'include',
       referrer: referrer || `${ORIGIN}/market/`,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      body: new URLSearchParams({ sessionid: ctx().sessionId, ...data }),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+      body: new URLSearchParams({sessionid: ctx().sessionId, ...data}),
     });
     let json = null;
-    try { json = await r.json(); } catch { /* not json */ }
+    try {json = await r.json();} catch { /* not json */ }
     if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-    return { ok: r.ok, status: r.status, json: json || {} };
-  } finally { writes++; }
+    return {ok: r.ok, status: r.status, json: json || {}};
+  } finally {writes++;}
 }
 
 // ---------------------------------------------------------------- listings & buy orders
@@ -428,8 +428,8 @@ async function post(url, data, referrer) {
 let writes = 0, listingsRun = null;
 export function myListings() {
   if (listingsRun && listingsRun.writes === writes) return listingsRun.p;
-  const run = { writes, p: null };
-  run.p = loadMyListings().finally(() => { if (listingsRun === run) listingsRun = null; });
+  const run = {writes, p: null};
+  run.p = loadMyListings().finally(() => {if (listingsRun === run) listingsRun = null;});
   listingsRun = run;
   return run.p;
 }
@@ -451,7 +451,7 @@ async function loadMyListings() {
       toConfirm = (d.listings_to_confirm || []).length;
       pendingKnown = Array.isArray(d.listings_to_confirm);
       for (const l of d.listings_to_confirm || []) {
-        try { const p = parseListing(l, d.assets); if (p.hash && p.recv > 0) pending.push(p); } catch { /* unknown shape: the fallback covers it */ }
+        try {const p = parseListing(l, d.assets); if (p.hash && p.recv > 0) pending.push(p);} catch { /* unknown shape: the fallback covers it */ }
       }
     }
     const ls = d.listings || [];
@@ -459,7 +459,7 @@ async function loadMyListings() {
     if (!ls.length) break;
     start += ls.length;
   }
-  return { listings, buyOrders, toConfirm, pending, pendingKnown };
+  return {listings, buyOrders, toConfirm, pending, pendingKnown};
 }
 
 function parseListing(l, assets) {
@@ -483,7 +483,7 @@ function parseListing(l, assets) {
     created: (l.time_created || 0) * 1000,
     // full item description (stickers, rarity, float if Steam provides it) for showing it in the inventory view
     item: describeItem(
-      { appid: a.appid, contextid: a.contextid, assetid: a.id, classid: desc.classid ?? a.classid, instanceid: desc.instanceid ?? a.instanceid, amount: a.amount || a.original_amount },
+      {appid: a.appid, contextid: a.contextid, assetid: a.id, classid: desc.classid ?? a.classid, instanceid: desc.instanceid ?? a.instanceid, amount: a.amount || a.original_amount},
       desc,
       a.asset_properties || desc.asset_properties || [],
       ctx().steamId,
@@ -508,12 +508,12 @@ function parseBuyOrder(o) {
 
 export const removeListing = (id) => schedule('write', () => post(`${ORIGIN}/market/removelisting/${id}`, {}));
 
-export const sellItem = ({ appid, contextid, assetid, amount = 1, price }) =>
+export const sellItem = ({appid, contextid, assetid, amount = 1, price}) =>
   schedule('write', () =>
-    post(`${ORIGIN}/market/sellitem/`, { appid, contextid, assetid, amount: String(amount), price: String(price) }, `${ORIGIN}/profiles/${ctx().steamId}/inventory/`),
+    post(`${ORIGIN}/market/sellitem/`, {appid, contextid, assetid, amount: String(amount), price: String(price)}, `${ORIGIN}/profiles/${ctx().steamId}/inventory/`),
   );
 
-export const createBuyOrder = ({ appid, hash, priceEach, qty }) =>
+export const createBuyOrder = ({appid, hash, priceEach, qty}) =>
   schedule('write', () =>
     post(`${ORIGIN}/market/createbuyorder/`, {
       currency: String(wallet().currency),
@@ -526,15 +526,15 @@ export const createBuyOrder = ({ appid, hash, priceEach, qty }) =>
     }, `${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`),
   );
 
-export const cancelBuyOrder = (id) => schedule('write', () => post(`${ORIGIN}/market/cancelbuyorder/`, { buy_orderid: id }));
+export const cancelBuyOrder = (id) => schedule('write', () => post(`${ORIGIN}/market/cancelbuyorder/`, {buy_orderid: id}));
 
 export function sellResultText(res) {
   const j = res.json || {};
   if (res.ok && j.success) {
     const conf = j.requires_confirmation || j.needs_mobile_confirmation || j.needs_email_confirmation;
-    return { ok: true, confirm: !!conf };
+    return {ok: true, confirm: !!conf};
   }
-  return { ok: false, msg: j.message || `HTTP ${res.status}` };
+  return {ok: false, msg: j.message || `HTTP ${res.status}`};
 }
 
 // ---------------------------------------------------------------- inventory
@@ -550,10 +550,10 @@ export function cachedInventory(steamId = ctx().steamId, appid = 730, contexts =
   const main = all[`${steamId}|${appid}|${contexts[0]}`];
   if (!main?.items) return null;
   const seen = new Set(), items = [];
-  for (const c of contexts) for (const it of all[`${steamId}|${appid}|${c}`]?.items || []) if (!seen.has(it.assetid)) { seen.add(it.assetid); items.push(it); }
-  return { at: main.at, items };
+  for (const c of contexts) for (const it of all[`${steamId}|${appid}|${c}`]?.items || []) if (!seen.has(it.assetid)) {seen.add(it.assetid); items.push(it);}
+  return {at: main.at, items};
 }
-export async function inventory(steamId = ctx().steamId, appid = 730, contextid = 2, { maxAgeMin = 0 } = {}) {
+export async function inventory(steamId = ctx().steamId, appid = 730, contextid = 2, {maxAgeMin = 0} = {}) {
   const key = `${steamId}|${appid}|${contextid}`;
   if (maxAgeMin > 0) {
     const c = store.get(INV_CACHE_KEY, {})[key];
@@ -564,7 +564,7 @@ export async function inventory(steamId = ctx().steamId, appid = 730, contextid 
   try {
     const all = store.get(INV_CACHE_KEY, {});
     for (const k of Object.keys(all)) if (Date.now() - all[k].at > 3600000) delete all[k];
-    all[key] = { at: Date.now(), items };
+    all[key] = {at: Date.now(), items};
     store.set(INV_CACHE_KEY, all);
   } catch { /* cache is optional */ }
   return items;
@@ -587,10 +587,10 @@ export function rememberProps(items) {
       if (i.float == null && !i.nameTag) continue;
       const v = [i.float, i.seed, i.nameTag || null];
       const old = m[i.assetid];
-      if (!old || old[0] !== v[0] || old[2] !== v[2]) { m[i.assetid] = v; changed = true; }
+      if (!old || old[0] !== v[0] || old[2] !== v[2]) {m[i.assetid] = v; changed = true;}
     }
     const keys = Object.keys(m);
-    if (keys.length > PROPS_MAX) { keys.slice(0, keys.length - PROPS_MAX).forEach((k) => delete m[k]); changed = true; }
+    if (keys.length > PROPS_MAX) {keys.slice(0, keys.length - PROPS_MAX).forEach((k) => delete m[k]); changed = true;}
     if (changed) store.set(PROPS_KEY, m);
     propsMem = m; propsAt = Date.now();
   } catch { /* optional */ }
@@ -600,7 +600,7 @@ export function recallProps(item) {
   if (!item || (item.float != null && item.nameTag)) return item;
   const v = propsAll()[item.assetid];
   if (!v) return item;
-  return { ...item, float: item.float ?? v[0], seed: item.seed ?? v[1], nameTag: item.nameTag || v[2] };
+  return {...item, float: item.float ?? v[0], seed: item.seed ?? v[1], nameTag: item.nameTag || v[2]};
 }
 
 // ---------------------------------------------------------------- item names in your Steam language
@@ -608,7 +608,7 @@ export function recallProps(item) {
 // swapped for the ones in your Steam language: one extra inventory request in that language, only for item classes
 // not seen before (cached forever, an item's name doesn't change).
 export function uiLanguage() {
-  try { if (typeof unsafeWindow !== 'undefined' && unsafeWindow.g_strLanguage) return unsafeWindow.g_strLanguage; } catch { /* */ }
+  try {if (typeof unsafeWindow !== 'undefined' && unsafeWindow.g_strLanguage) return unsafeWindow.g_strLanguage;} catch { /* */ }
   const c = document.cookie.match(/(?:^|;\s*)Steam_Language=([^;]+)/)?.[1];
   if (c) return c;
   return /^pl/i.test(document.documentElement.lang || '') ? 'polish' : 'english';
@@ -626,10 +626,10 @@ async function fetchInventory(steamId, appid, contextid) {
     let d, tries = 0;
     for (;;) {
       const url = `${ORIGIN}/inventory/${steamId}/${appid}/${contextid}?l=english&count=${SIZES[si]}${last ? `&start_assetid=${last}` : ''}`;
-      try { d = await schedule('inv', () => getJSON(url)); break; } catch (e) {
+      try {d = await schedule('inv', () => getJSON(url)); break;} catch (e) {
         if (e.status !== 500 && e.status !== 400 && e.status !== 502 && e.status !== 503) throw e;
-        if (si < SIZES.length - 1) { si++; store.set('invPage', SIZES[si]); console.warn(`[Flipster] inventory: Steam ${e.status}, page size down to ${SIZES[si]}`); continue; }
-        if (++tries > 2) throw new HttpError(e.status, L('steam.steamIsntReturningTheInventory', { status: e.status }));
+        if (si < SIZES.length - 1) {si++; store.set('invPage', SIZES[si]); console.warn(`[Flipster] inventory: Steam ${e.status}, page size down to ${SIZES[si]}`); continue;}
+        if (++tries > 2) throw new HttpError(e.status, L('steam.steamIsntReturningTheInventory', {status: e.status}));
         await sleep(3000 * tries);
       }
     }
@@ -656,7 +656,7 @@ export function describeItem(a, ds, pr = [], steamId = '') {
   const fl = prop(2)?.float_value;
   const seed = prop(1)?.int_value;
   const html = (ds.descriptions || []).map((x) => x.value || '').join('\n');
-  const stickers = [...html.matchAll(/<img[^>]*src="([^"]+)"[^>]*title="(Sticker|Patch|Charm): ([^"]+)"/g)].map((m) => ({ img: m[1], kind: m[2], name: m[3] }));
+  const stickers = [...html.matchAll(/<img[^>]*src="([^"]+)"[^>]*title="(Sticker|Patch|Charm): ([^"]+)"/g)].map((m) => ({img: m[1], kind: m[2], name: m[3]}));
   const wear = (ds.descriptions || []).find((x) => x.name === 'exterior_wear')?.value?.replace('Exterior: ', '');
   const tag = (cat) => (ds.tags || []).find((t) => t.category === cat);
   let inspect = (ds.actions || []).find((x) => /preview/.test(x.link))?.link;
@@ -778,7 +778,7 @@ async function patientQuery(name, qp) {
   }
 }
 /** one request to the new market's Search action (up to 100 rows); never retried, callers have the old way to fall back on */
-const searchAction = (q, lang = null) => schedule('quote', () => queryAction('actions', 'Search', [q], lang), { retry: false });
+const searchAction = (q, lang = null) => schedule('quote', () => queryAction('actions', 'Search', [q], lang), {retry: false});
 /**
  * Listings of one item or item group (strItemName: a market name or a group id "G…"), cheapest first, about 20 a
  * page, with `facets`: how many listings each wear, quality, collection… has, with the filters and price range applied.
@@ -796,10 +796,10 @@ export const searchDescriptions = (qp) => patientQuery('SearchDescriptions', qp)
  */
 export async function marketSearchPage(q, lang = null) {
   if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L('steam.steamTooManyRequests429'));
-  const d = await searchAction({ strQuery: '', count: 100, ...q }, lang);
+  const d = await searchAction({strQuery: '', count: 100, ...q}, lang);
   const rows = d?.results || [];
   if (rows.length && rows[0].eCurrency !== wallet().currency) throw new Error('search currency');
-  return { total_count: d?.total_count || 0, results: searchRows(rows) };
+  return {total_count: d?.total_count || 0, results: searchRows(rows)};
 }
 
 /**
@@ -808,7 +808,7 @@ export async function marketSearchPage(q, lang = null) {
  * this finds names, not prices. A "|" gives no results at all ("AK-47 | Slate": 0, "AK-47 Slate": 1), so it's left out.
  */
 export const searchNames = (text, count = 10, lang = uiLanguage()) =>
-  marketSearchPage({ appid: 730, strQuery: String(text).replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(), count }, lang);
+  marketSearchPage({appid: 730, strQuery: String(text).replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(), count}, lang);
 
 /**
  * Cheapest price and number of listings of many Steam items (cards, backgrounds…) from the new market's Search action:
@@ -826,10 +826,10 @@ export async function steamItemQuotes(hashes, isCancelled = () => false) {
       const games = [...new Set([...left].map(gameOf))];
       for (let i = 0; i < games.length; i += QUOTE_GAMES) {
         const part = new Set(games.slice(i, i + QUOTE_GAMES));
-        const filters = { Game: [...part].map((g) => `app_${g}`), ...(itemClass ? { item_class: itemClass } : {}) };
+        const filters = {Game: [...part].map((g) => `app_${g}`), ...(itemClass ? {item_class: itemClass} : {})};
         for (let start = 0, total = Infinity, pages = 0; start < total && pages < QUOTE_PAGES; pages++) {
           if (isCancelled() || ![...left].some((h) => part.has(gameOf(h)))) break;
-          const d = await searchAction({ appid: 753, strQuery: '', start, count: 100, filters });
+          const d = await searchAction({appid: 753, strQuery: '', start, count: 100, filters});
           const rows = d?.results || [];
           if (!rows.length) break;
           if (rows[0].eCurrency !== currency) return out; // another currency can't be compared with the order book
@@ -855,12 +855,12 @@ export async function histogram(appid, hash) {
         return await orderBook(appid, hash);
       } catch (e) {
         if (e.status === 429) throw e;
-        if (e.status === 404) { orderBookBroken = true; break; } // endpoint gone → use legacy path from now on
-        if (e.code === 'noOrders') throw noOrders(L('steam.noOrderDataCheckThe', { hash }));
+        if (e.status === 404) {orderBookBroken = true; break;} // endpoint gone → use legacy path from now on
+        if (e.code === 'noOrders') throw noOrders(L('steam.noOrderDataCheckThe', {hash}));
         // a Steam server hiccup (502 Bad Gateway & co.): once more after a moment, before the slower old endpoint
         // (it needs the item's page first)
-        if (e.status >= 500 && attempt === 0) { await sleep(1500); continue; }
-        if (!histWarned) { histWarned = true; console.warn('[Flipster] orderbook failed, trying legacy histogram', e); }
+        if (e.status >= 500 && attempt === 0) {await sleep(1500); continue;}
+        if (!histWarned) {histWarned = true; console.warn('[Flipster] orderbook failed, trying legacy histogram', e);}
         break;
       }
     }
@@ -892,17 +892,17 @@ async function legacyHistogram(appid, hash) {
  * (scanner, sell signals, history estimates) keep their own small results and never need the raw points again.
  * { force: true } skips the saved copy.
  */
-export const priceHistory = (appid, hash, { remember = false, force = false } = {}) =>
+export const priceHistory = (appid, hash, {remember = false, force = false} = {}) =>
   disk.cached(`ph|${appid}|${hash}`, force ? 0 : disk.ttl(), () => fetchPriceHistory(appid, hash), (v) => remember && v?.length > 0);
 // The old /market/pricehistory endpoint is tried first, as before. When it fails 3 times in a row on items the new
 // query has, it's skipped for a day: one request per history instead of two.
 const LEGACY_PH = 'legacyPriceHist'; // { fails, skipUntil }
 const legacyPhOn = () => !(store.get(LEGACY_PH, null)?.skipUntil > Date.now());
 function noteLegacyPh(ok) {
-  const s = store.get(LEGACY_PH, null) || { fails: 0 };
-  if (ok) { if (s.fails || s.skipUntil) store.set(LEGACY_PH, { fails: 0 }); return; }
+  const s = store.get(LEGACY_PH, null) || {fails: 0};
+  if (ok) {if (s.fails || s.skipUntil) store.set(LEGACY_PH, {fails: 0}); return;}
   const fails = (s.fails || 0) + 1;
-  store.set(LEGACY_PH, fails >= 3 ? { fails: 0, skipUntil: Date.now() + 24 * 3600000 } : { fails });
+  store.set(LEGACY_PH, fails >= 3 ? {fails: 0, skipUntil: Date.now() + 24 * 3600000} : {fails});
   if (fails >= 3) console.info('[Flipster] /market/pricehistory keeps failing, using the new price history query for a day');
 }
 async function fetchPriceHistory(appid, hash) {
@@ -920,15 +920,15 @@ async function fetchPriceHistory(appid, hash) {
     // new market (2026) query action
     const r = await schedule('market', () => queryAction('actions', 'QueryPriceHistory', [Number(appid), hash]));
     const inner = r?.data ?? r;
-    d = { success: true, prices: Array.isArray(inner) ? inner : inner?.prices || [] };
+    d = {success: true, prices: Array.isArray(inner) ? inner : inner?.prices || []};
     // the old endpoint failed where the new one has the item: one strike against the old one
     if (legacy && d.prices.length) noteLegacyPh(false);
   } else if (legacy) noteLegacyPh(true);
   if (!d.prices?.length) throw coded('noHistory', L('steam.noPriceHistory'));
   // legacy endpoint: ["Nov 14 2026 20: +0", 4.336, "6766"]; new endpoint: {time, price_median, purchases}
   return (d.prices || []).map((p) => (Array.isArray(p)
-    ? { t: Date.parse(String(p[0]).replace(/: \+0$/, ':00 +0000')), price: Math.round(p[1] * 100), vol: parseInt(p[2], 10) || 0 }
-    : { t: p.time * 1000, price: Math.round(p.price_median * 100), vol: parseInt(p.purchases, 10) || 0 }));
+    ? {t: Date.parse(String(p[0]).replace(/: \+0$/, ':00 +0000')), price: Math.round(p[1] * 100), vol: parseInt(p[2], 10) || 0}
+    : {t: p.time * 1000, price: Math.round(p.price_median * 100), vol: parseInt(p.purchases, 10) || 0}));
 }
 
 export const myHistoryPage = (start, count = 500) =>
@@ -945,12 +945,12 @@ export function gmJSON(url) {
     GM_xmlhttpRequest({
       method: 'GET',
       url,
-      headers: { Accept: 'application/json' },
+      headers: {Accept: 'application/json'},
       timeout: 30000,
       onload: (r) => {
         if (r.status === 429) return reject(new HttpError(429, L('steam.externalServiceRequestLimitTry')));
         if (r.status >= 400) return reject(new HttpError(r.status));
-        try { resolve(JSON.parse(r.responseText)); } catch { reject(new Error(L('steam.invalidResponse'))); }
+        try {resolve(JSON.parse(r.responseText));} catch {reject(new Error(L('steam.invalidResponse')));}
       },
       onerror: () => reject(new Error(L('steam.networkError'))),
       ontimeout: () => reject(new Error('Timeout')),

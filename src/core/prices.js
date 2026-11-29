@@ -1,8 +1,8 @@
 import * as store from './store.js';
-import { settings } from './store.js';
+import {settings} from './store.js';
 import * as steam from './steam.js';
 import * as disk from './cache.js';
-import { BOOK_MAX_AGE, savedAskGood } from './analysis.js';
+import {BOOK_MAX_AGE, savedAskGood} from './analysis.js';
 
 // ---------------------------------------------------------------- Steam priceoverview cache
 const cache = store.bucket('prices'); // key appid|hash -> {lowest, median, volume, at}
@@ -16,13 +16,13 @@ export function fresh(appid, hash, maxAgeMin = settings.cacheMin) {
   return c && Date.now() - c.at < maxAgeMin * 60000 ? c : null;
 }
 
-export async function steamPrice(appid, hash, { force = false } = {}) {
+export async function steamPrice(appid, hash, {force = false} = {}) {
   if (!force) {
     const f = fresh(appid, hash);
     if (f) return f;
   }
   const p = await steam.priceOverview(appid, hash);
-  const v = { ...p, at: Date.now(), lowAt: Date.now() };
+  const v = {...p, at: Date.now(), lowAt: Date.now()};
   cache.set(appid + '|' + hash, v);
   return v;
 }
@@ -38,9 +38,9 @@ export function hasLowest(appid, hash, maxAgeMin) {
  * Fetches only items without a lowest price younger than maxAgeMin (unless force).
  * onEach(hash, lowest|null, err)
  */
-export async function lowestPrices(list, { onEach, isCancelled, force = false, maxAgeMin = 360, priceOnly = false } = {}) {
+export async function lowestPrices(list, {onEach, isCancelled, force = false, maxAgeMin = 360, priceOnly = false} = {}) {
   const seen = new Set();
-  const todo = list.filter(({ appid, hash }) => {
+  const todo = list.filter(({appid, hash}) => {
     const k = appid + '|' + hash;
     if (!hash || seen.has(k)) return false;
     seen.add(k);
@@ -54,17 +54,17 @@ export async function lowestPrices(list, { onEach, isCancelled, force = false, m
   if (steamItems.length >= 4) {
     const quotes = await steam.steamItemQuotes(steamItems.map((x) => x.hash), isCancelled);
     const now = Date.now(), maxBook = force ? BOOK_MAX_AGE : 24 * 3600000;
-    queue = todo.filter(({ appid, hash }) => {
+    queue = todo.filter(({appid, hash}) => {
       const q = String(appid) === '753' ? quotes.get(hash) : null;
       if (!q) return true;
       const c = cached(appid, hash);
       const same = priceOnly || savedAskGood(c, q, now, maxBook); // priceOnly: the caller shows just the price
-      cache.set(appid + '|' + hash, { median: null, volume: null, at: 0, ...c, lowest: q.low, lowAt: now });
+      cache.set(appid + '|' + hash, {median: null, volume: null, at: 0, ...c, lowest: q.low, lowAt: now});
       onEach?.(hash, q.low, null, same ? ++done : done, todo.length);
       return !same;
     });
   }
-  for (const { appid, hash } of queue) {
+  for (const {appid, hash} of queue) {
     if (isCancelled?.()) break;
     try {
       const h = await hist(appid, hash, force ? 0 : 60000);
@@ -72,7 +72,7 @@ export async function lowestPrices(list, { onEach, isCancelled, force = false, m
     } catch (e) {
       // remember items without a market (no order book) so we don't ask again on every load; not after a network
       // hiccup or a Steam server error (that left a valued item without a price for 6 h)
-      if (e.status === 400 || e.status === 404 || e.code === 'noOrders') { const old = cached(appid, hash); cache.set(appid + '|' + hash, { median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? [] }); }
+      if (e.status === 400 || e.status === 404 || e.code === 'noOrders') {const old = cached(appid, hash); cache.set(appid + '|' + hash, {median: null, volume: null, at: 0, ...old, lowest: old?.lowest ?? null, lowAt: Date.now(), ask: old?.ask ?? []});}
       onEach?.(hash, null, e, ++done, todo.length);
       if (e.status === 429) break;
     }
@@ -84,7 +84,7 @@ export function pruneCache(days = 14) {
   const all = cache.all();
   const lim = Date.now() - days * 86400000;
   let n = 0;
-  for (const k of Object.keys(all)) if (Math.max(all[k].at || 0, all[k].lowAt || 0) < lim) { delete all[k]; n++; }
+  for (const k of Object.keys(all)) if (Math.max(all[k].at || 0, all[k].lowAt || 0) < lim) {delete all[k]; n++;}
   if (n) cache.replace(all);
 }
 
@@ -99,7 +99,7 @@ export async function hist(appid, hash, maxAgeMs = 60000) {
   const p = (async () => {
     // a copy saved by an earlier page load or another tab, only if it is as fresh as this caller accepts
     const d = await disk.get('ob|' + k, Math.min(maxAgeMs, disk.ttl()));
-    if (d) { hcache.set(k, d); return d; }
+    if (d) {hcache.set(k, d); return d;}
     return fetchHist(appid, hash, k);
   })().finally(() => inflight.delete(k));
   inflight.set(k, p);
@@ -122,7 +122,7 @@ async function fetchHist(appid, hash, k) {
   // `at` stays the priceoverview time so volume/median are still re-fetched when stale.
   const old = cached(appid, hash);
   // + the cheap end of the listings and the best buy order, for the listing advice on inventory cards (no extra request)
-  cache.set(k, { median: null, volume: null, at: 0, ...old, lowest: h.lowestSell ?? old?.lowest ?? null, lowAt: Date.now(), ask: h.sellGraph?.slice(0, 25) || null, bid: h.highestBuy ?? null, sell: h.sellCount ?? null, bookAt: h.at });
+  cache.set(k, {median: null, volume: null, at: 0, ...old, lowest: h.lowestSell ?? old?.lowest ?? null, lowAt: Date.now(), ask: h.sellGraph?.slice(0, 25) || null, bid: h.highestBuy ?? null, sell: h.sellCount ?? null, bookAt: h.at});
   return h;
 }
 

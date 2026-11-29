@@ -1,8 +1,8 @@
 import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
-import { esc, pct } from '../core/util.js';
-import { L } from '../core/i18n.js';
+import {esc, pct} from '../core/util.js';
+import {L} from '../core/i18n.js';
 
 export const isTradePage = () => /^\/tradeoffer\//.test(location.pathname);
 
@@ -15,11 +15,11 @@ const scriptVar = (re) => [...document.scripts].map((s) => s.textContent.match(r
 function slotItems(sel) {
   return [...document.querySelectorAll(`${sel} .item[id^="item"]`)].map((n) => {
     const m = n.id.match(/^item(\d+)_(\d+)_(\d+)$/);
-    return m ? { appid: m[1], contextid: m[2], assetid: m[3] } : null;
+    return m ? {appid: m[1], contextid: m[2], assetid: m[3]} : null;
   }).filter(Boolean);
 }
 
-const valueOf = (it) => ({ steam: prices.cached(it.appid, it.hash)?.lowest ?? null });
+const valueOf = (it) => ({steam: prices.cached(it.appid, it.hash)?.lowest ?? null});
 
 export async function init() {
   if (!isTradePage()) return;
@@ -35,24 +35,24 @@ export async function init() {
   const load = async (sid) => {
     const mine = sid === steam.ctx().steamId;
     for (const c of [2, 16]) {
-      try { (await steam.inventory(sid, 730, c, { maxAgeMin: mine ? 10 : 0 })).forEach((i) => inv.set(i.assetid, { ...i, owner: sid })); }
-      catch (e) { if (c === 2) ui.log(`${mine ? L('trade.yourInventory') : L('trade.partnersInventory')}: ${e.message}`, 'warn'); }
+      try {(await steam.inventory(sid, 730, c, {maxAgeMin: mine ? 10 : 0})).forEach((i) => inv.set(i.assetid, {...i, owner: sid}));}
+      catch (e) {if (c === 2) ui.log(`${mine ? L('trade.yourInventory') : L('trade.partnersInventory')}: ${e.message}`, 'warn');}
     }
   };
   await Promise.all([load(steam.ctx().steamId), partner ? load(partner) : null]);
   update();
-  const obs = new MutationObserver(() => { clearTimeout(obs.t); obs.t = setTimeout(update, 300); });
-  ['#your_slots', '#their_slots'].forEach((s) => { const n = document.querySelector(s); if (n) obs.observe(n, { childList: true, subtree: true }); });
+  const obs = new MutationObserver(() => {clearTimeout(obs.t); obs.t = setTimeout(update, 300);});
+  ['#your_slots', '#their_slots'].forEach((s) => {const n = document.querySelector(s); if (n) obs.observe(n, {childList: true, subtree: true});});
 }
 
 async function update() {
-  const mine = slotItems('#your_slots').map((a) => inv.get(a.assetid) || { ...a, unknown: true });
-  const theirs = slotItems('#their_slots').map((a) => inv.get(a.assetid) || { ...a, unknown: true });
+  const mine = slotItems('#your_slots').map((a) => inv.get(a.assetid) || {...a, unknown: true});
+  const theirs = slotItems('#their_slots').map((a) => inv.get(a.assetid) || {...a, unknown: true});
   const missing = [...mine, ...theirs].filter((i) => i.hash && i.marketable && !prices.hasLowest(i.appid, i.hash, 120));
   render(mine, theirs, missing.length);
   if (missing.length && !fetching) {
     fetching = true;
-    await prices.lowestPrices(missing.map((i) => ({ appid: i.appid, hash: i.hash })), { maxAgeMin: 120, onEach: () => render(mine, theirs, 0) });
+    await prices.lowestPrices(missing.map((i) => ({appid: i.appid, hash: i.hash})), {maxAgeMin: 120, onEach: () => render(mine, theirs, 0)});
     fetching = false;
     render(mine, theirs, 0);
   }
@@ -65,7 +65,7 @@ function side(list) {
     const q = it.amount || 1;
     if (v.steam) steamV += v.steam * q; else noPrice++;
   }
-  return { steamV, noPrice, n: list.length, unknown: list.filter((i) => i.unknown).length };
+  return {steamV, noPrice, n: list.length, unknown: list.filter((i) => i.unknown).length};
 }
 
 function render(mine, theirs, loading) {
@@ -85,6 +85,6 @@ function render(mine, theirs, loading) {
     <div style="display:flex;justify-content:space-between"><span>${L('trade.balanceSteam')}</span><b style="color:${diff >= 0 ? '#a4d007' : '#ff6b6b'}">${diff >= 0 ? '+' : ''}${steam.fmt(diff)}${a.steamV ? ` (${pct(diff / a.steamV)})` : ''}</b></div>
     ${bad ? L('trade.youGiveMoreThanYou') : ''}
     ${a.unknown + b.unknown ? `<div style="color:#e5b84c;font-size:11px;margin-top:4px">${a.unknown + b.unknown} ${L('trade.itemsNotRecognisedPrivateInventory')}</div>` : ''}
-    ${a.noPrice + b.noPrice ? `<div style="color:#8f98a0;font-size:11px">${loading ? L('trade.loadingPrices', { loading }) : L('trade.withoutASteamPrice', { noPrice: a.noPrice + b.noPrice })}</div>` : ''}
+    ${a.noPrice + b.noPrice ? `<div style="color:#8f98a0;font-size:11px">${loading ? L('trade.loadingPrices', {loading}) : L('trade.withoutASteamPrice', {noPrice: a.noPrice + b.noPrice})}</div>` : ''}
     <div style="color:#8f98a0;font-size:11px;margin-top:4px">${L('trade.pricesAreTheLowestSteam')}</div>`;
 }

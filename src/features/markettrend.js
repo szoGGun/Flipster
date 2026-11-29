@@ -4,16 +4,16 @@
 // 3- and 6-month change, per kind where the basket has enough of it. Stored in 'marketTrend'.
 import * as store from '../core/store.js';
 import * as steam from '../core/steam.js';
-import { recentTrend } from '../core/analysis.js';
-import { kindOf } from '../core/sample.js';
-import { isLeader } from '../core/jobs.js';
-import { RESEARCH_ITEMS } from './research-items.js';
-import { L } from '../core/i18n.js';
+import {recentTrend} from '../core/analysis.js';
+import {kindOf} from '../core/sample.js';
+import {isLeader} from '../core/jobs.js';
+import {RESEARCH_ITEMS} from './research-items.js';
+import {L} from '../core/i18n.js';
 
 const KEY = 'marketTrend';
 const WEEK = 7 * 86400000;
-const KIND_LABEL = { skin: L('markettrend.skinMarket'), container: L('markettrend.caseMarket'), sticker: L('markettrend.stickerMarket') };
-const med = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+const KIND_LABEL = {skin: L('markettrend.skinMarket'), container: L('markettrend.caseMarket'), sticker: L('markettrend.stickerMarket')};
+const med = (a) => {const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null;};
 
 export const get = () => store.get(KEY, null);
 
@@ -23,7 +23,7 @@ export function refFor(hash, type = '') {
   if (!m?.all) return null;
   const k = kindOf(hash, type);
   const own = m.byKind?.[k];
-  return own?.n >= 15 && KIND_LABEL[k] ? { ...own, label: KIND_LABEL[k], at: m.at } : { ...m.all, label: L('markettrend.market'), whole: true, at: m.at };
+  return own?.n >= 15 && KIND_LABEL[k] ? {...own, label: KIND_LABEL[k], at: m.at} : {...m.all, label: L('markettrend.market'), whole: true, at: m.at};
 }
 
 let running = false;
@@ -37,16 +37,16 @@ export async function ensure() {
     for (const hash of [...new Set(RESEARCH_ITEMS)]) {
       try {
         const r = recentTrend(await steam.priceHistory(730, hash));
-        if (r?.t6 != null) rows.push({ k: kindOf(hash, ''), t6: r.t6, t3: r.t3 });
+        if (r?.t6 != null) rows.push({k: kindOf(hash, ''), t6: r.t6, t3: r.t3});
       } catch (e) {
         if (e.status === 429) break; // what came so far may still be enough
       }
     }
     if (rows.length < 30) return false; // too few to call it the market, next load tries again
-    const agg = (a) => ({ t6: med(a.map((x) => x.t6)), t3: med(a.map((x) => x.t3)), n: a.length });
+    const agg = (a) => ({t6: med(a.map((x) => x.t6)), t3: med(a.map((x) => x.t3)), n: a.length});
     const byKind = {};
     for (const k of new Set(rows.map((r) => r.k))) byKind[k] = agg(rows.filter((r) => r.k === k));
-    store.set(KEY, { at: Date.now(), all: agg(rows), byKind });
+    store.set(KEY, {at: Date.now(), all: agg(rows), byKind});
     return true;
   } finally {
     running = false;

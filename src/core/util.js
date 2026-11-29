@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import {L} from './i18n.js';
 
 // Chrome wakes the timers of a hidden tab once a second, which turned the 350 ms between order books into a full second.
 // During a long scan pauses also run on a silent Web Audio clock, which keeps its time there (Steam's pages forbid
@@ -15,7 +15,7 @@ export function keepTime() {
       mute.connect(audio.destination);
     }
     if (audio?.state === 'suspended') audio.resume().catch(() => {});
-  } catch { audio = mute = null; }
+  } catch {audio = mute = null;}
   let done = false;
   return () => {
     if (done) return;
@@ -33,7 +33,7 @@ export const sleep = (ms) => new Promise((r) => {
     const s = audio.createConstantSource();
     s.offset.value = 0;
     s.connect(mute);
-    s.onended = () => { s.disconnect(); clearTimeout(t); r(); };
+    s.onended = () => {s.disconnect(); clearTimeout(t); r();};
     s.start();
     s.stop(audio.currentTime + ms / 1000);
   } catch { /* the timer above still runs */ }
@@ -44,7 +44,7 @@ export const sleep = (ms) => new Promise((r) => {
 export const displayName = (hash, name) => (!hash || /^\d+-/.test(hash) ? name || hash || '' : hash);
 
 export const esc = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 
 /** "1 234,56 zł" / "$1,234.56" / "2,--€" -> cents (NaN if no digits) */
 export function parsePrice(s) {
@@ -70,13 +70,13 @@ export const toInput = (c) => (c == null || isNaN(c) ? '' : (c / 100).toFixed(2)
 export const pct = (x, digits = 1) => (x == null || !isFinite(x) ? '-' : (x * 100).toFixed(digits).replace('.', ',') + '%');
 
 /** "19.11, 21:00" (local), or `none` without a time */
-export const fmtWhen = (t, none = L('util.onceUnlocked')) => (t ? new Date(t).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : none);
+export const fmtWhen = (t, none = L('util.onceUnlocked')) => (t ? new Date(t).toLocaleString([], {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : none);
 /** a small share: "<0,1%", "0,4%", "12%" */
 export const shareTxt = (x) => (x < 0.001 ? '<0,1%' : x < 0.01 ? `${(x * 100).toFixed(1).replace('.', ',')}%` : `${Math.round(x * 100)}%`);
 /** "1 day" / "4 days" (Polish "1 dzień" / "4 dni") */
-export const daysTxt = (n) => (n === 1 ? L('util.1Day') : L('util.days', { n }));
+export const daysTxt = (n) => (n === 1 ? L('util.1Day') : L('util.days', {n}));
 
-const WEAR_SHORT = { 'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS' };
+const WEAR_SHORT = {'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS'};
 /** the wear in a CS2 market name: "AK-47 | Redline (Field-Tested)" → "Field-Tested" (null without one) */
 export const wearOf = (hash) => String(hash || '').match(/\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/)?.[1] || null;
 /** … and its short form: "FT" */
@@ -96,13 +96,13 @@ export function timeAgo(ts) {
 }
 
 export function downloadText(filename, text, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob(['﻿' + text], { type: mime });
+  const blob = new Blob(['﻿' + text], {type: mime});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  setTimeout(() => {URL.revokeObjectURL(a.href); a.remove();}, 1000);
 }
 
 
@@ -110,8 +110,8 @@ export function downloadText(filename, text, mime = 'text/plain;charset=utf-8') 
 export function emitter() {
   const m = new Map();
   return {
-    on(ev, fn) { (m.get(ev) || m.set(ev, new Set()).get(ev)).add(fn); return () => m.get(ev).delete(fn); },
-    emit(ev, ...a) { m.get(ev)?.forEach((fn) => { try { fn(...a); } catch (e) { console.error(e); } }); },
+    on(ev, fn) {(m.get(ev) || m.set(ev, new Set()).get(ev)).add(fn); return () => m.get(ev).delete(fn);},
+    emit(ev, ...a) {m.get(ev)?.forEach((fn) => {try {fn(...a);} catch (e) {console.error(e);}});},
   };
 }
 

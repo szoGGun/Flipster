@@ -3,13 +3,13 @@
 import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
 import * as store from '../core/store.js';
-import { emitter } from '../core/util.js';
-import { L } from '../core/i18n.js';
+import {emitter} from '../core/util.js';
+import {L} from '../core/i18n.js';
 
 // Old trades can be in another currency (e.g. EUR/USD before PLN existed on Steam). Steam history gives
 // the currency of each trade; we convert to the wallet currency at a rate derived from Steam's own prices
 // (same item priced in both currencies), cached for 24 h. Historical rates aren't available → "≈".
-export const CUR_NAME = { 1: 'USD', 2: 'GBP', 3: 'EUR', 5: 'RUB', 6: 'PLN', 7: 'BRL', 17: 'TRY', 18: 'UAH', 20: 'CAD', 21: 'AUD', 23: 'CNY' };
+export const CUR_NAME = {1: 'USD', 2: 'GBP', 3: 'EUR', 5: 'RUB', 6: 'PLN', 7: 'BRL', 17: 'TRY', 18: 'UAH', 20: 'CAD', 21: 'AUD', 23: 'CNY'};
 const FX_ITEM = [440, 'Mann Co. Supply Crate Key'];
 const fx = store.bucket('fx'); // cur -> {r, at}
 const fxLoading = new Map(); // cur -> the running request
@@ -28,9 +28,9 @@ export function rateFor(cur) {
     fxLoading.set(cur, Promise.all([steam.priceOverview(FX_ITEM[0], FX_ITEM[1], cur), steam.priceOverview(FX_ITEM[0], FX_ITEM[1], w)])
       .then(([a, b]) => {
         const r = (b.median || b.lowest) / (a.median || a.lowest);
-        if (isFinite(r) && r > 0) { fx.set(String(cur), { r, at: Date.now() }); ui.log(L('history.rateToFromSteamPrices', { CUR_NAME: CUR_NAME[cur] || cur, CUR_NAME2: CUR_NAME[w] || w, r: r.toFixed(3) })); changed.emit('rates'); }
+        if (isFinite(r) && r > 0) {fx.set(String(cur), {r, at: Date.now()}); ui.log(L('history.rateToFromSteamPrices', {CUR_NAME: CUR_NAME[cur] || cur, CUR_NAME2: CUR_NAME[w] || w, r: r.toFixed(3)})); changed.emit('rates');}
       })
-      .catch((e) => ui.log(L('history.couldntGetTheExchangeRate', { CUR_NAME: CUR_NAME[cur] || cur, message: e.message }), 'warn'))
+      .catch((e) => ui.log(L('history.couldntGetTheExchangeRate', {CUR_NAME: CUR_NAME[cur] || cur, message: e.message}), 'warn'))
       .finally(() => fxLoading.delete(cur)));
   }
   return c ? c.r : null; // stale rate is better than nothing
@@ -80,12 +80,12 @@ export async function ensureNbp(trades) {
           const m = nbp.get(code) || {};
           for (const r of d.rates || []) m[r.effectiveDate] = r.mid;
           nbp.set(code, m);
-        } catch (e) { console.warn('[Flipster] NBP', code, e.message); }
+        } catch (e) {console.warn('[Flipster] NBP', code, e.message);}
         while (i < tss.length && tss[i] <= to) i++;
       }
     }
     ui.log(L('history.historyDownloadedHistoricalExchangeRates'), 'ok');
-  } finally { nbpBusy = false; }
+  } finally {nbpBusy = false;}
   changed.emit('rates');
 }
 export const CUR_ID = Object.fromEntries(Object.entries(CUR_NAME).map(([id, c]) => [c, +id]));
@@ -98,15 +98,15 @@ export function storeConv(amount, cur, t) {
   if (!cur) return amount; // no currency sign recognised: as it is
   const id = CUR_ID[cur];
   if (!id) return null;
-  const { r } = histRate(id, t);
+  const {r} = histRate(id, t);
   return r == null ? null : Math.round(amount * r);
 }
 /** rate converting `cur` → wallet currency on the day `ts`: NBP historical, else today's Steam-derived rate */
 export function histRate(cur, ts) {
   const w = steam.wallet().currency;
-  if (!cur || cur === w) return { r: 1 };
+  if (!cur || cur === w) return {r: 1};
   const a = nbpMid(CUR_NAME[cur], ts), b = nbpMid(CUR_NAME[w], ts);
-  if (a && b) return { r: a / b, src: 'nbp' };
+  if (a && b) return {r: a / b, src: 'nbp'};
   const now = rateFor(cur);
-  return now == null ? { r: null } : { r: now, src: 'now' };
+  return now == null ? {r: null} : {r: now, src: 'now'};
 }

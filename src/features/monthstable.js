@@ -1,16 +1,16 @@
 // "Wynik w miesiącach": years you can open, the result right next to the period, the counts behind each number on hover.
-import { L, locale } from '../core/i18n.js';
-import { esc } from '../core/util.js';
+import {L, locale} from '../core/i18n.js';
+import {esc} from '../core/util.js';
 
 const KEYS = ['flip', 'nf', 'wins', 'cases', 'nc', 'open', 'spent', 'recv'];
-const sumOf = (rows) => rows.reduce((s, x) => { for (const k of KEYS) s[k] += x[k]; return s; }, Object.fromEntries(KEYS.map((k) => [k, 0])));
+const sumOf = (rows) => rows.reduce((s, x) => {for (const k of KEYS) s[k] += x[k]; return s;}, Object.fromEntries(KEYS.map((k) => [k, 0])));
 
 /** rows: months, newest first ({ k: 'YYYY-MM', flip, nf, wins, cases, nc, open, spent, recv }); open: the expanded years */
 export function monthsHtml(rows, open, fmt) {
   const nil = '<span class="nil">-</span>';
   const money = (v) => (Math.round(v) ? `<span class="${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${fmt(v)}</span>` : nil);
   const flipTip = (x) => (x.nf ? `${x.nf} · ${Math.round((x.wins / x.nf) * 100)}% ${L('history.inProfit2')}` : '');
-  const caseTip = (x) => (x.open ? `${x.open} ${L('history.open')}${x.nc < x.open ? L('history.withoutAResult', { open: x.open - x.nc }) : ''}` : '');
+  const caseTip = (x) => (x.open ? `${x.open} ${L('history.open')}${x.nc < x.open ? L('history.withoutAResult', {open: x.open - x.nc}) : ''}` : '');
   const cells = (x) => {
     const total = x.flip + x.cases;
     return `<td class="num"><b>${money(total)}</b></td>
@@ -20,9 +20,9 @@ export function monthsHtml(rows, open, fmt) {
       <td class="num">${x.recv ? fmt(x.recv) : nil}</td>
       <td class="num">${money(x.recv - x.spent)}</td>`;
   };
-  const monthName = (x) => { const [y, m] = x.k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long' }); };
+  const monthName = (x) => {const [y, m] = x.k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(locale(), {month: 'long'});};
   const years = new Map();
-  for (const x of rows) { const y = x.k.slice(0, 4); if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
+  for (const x of rows) {const y = x.k.slice(0, 4); if (!years.has(y)) years.set(y, []); years.get(y).push(x);}
   let body = '';
   for (const [y, months] of years) {
     const isOpen = open.has(y);

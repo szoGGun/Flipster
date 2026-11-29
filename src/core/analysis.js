@@ -1,12 +1,12 @@
 // Pure trading logic (no DOM / network), unit tested in test/analysis.test.js
-import { receivedFromBuyer, buyerFromReceived, MIN_BUYER } from './fees.js';
-import { L } from './i18n.js';
+import {receivedFromBuyer, buyerFromReceived, MIN_BUYER} from './fees.js';
+import {L} from './i18n.js';
 
 const DAY_MS = 86400000;
 const dayIdx = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
-const medianOf = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const medianOf = (a) => {if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;};
 /** volume-weighted median price of points [{price, vol}] (a point without volume counts once) */
-const vwMedian = (pts) => { if (!pts.length) return null; const s = [...pts].sort((a, b) => a.price - b.price); const tot = s.reduce((q, p) => q + (p.vol || 1), 0); let acc = 0; for (const p of s) { acc += p.vol || 1; if (acc >= tot / 2) return p.price; } return s[s.length - 1].price; };
+const vwMedian = (pts) => {if (!pts.length) return null; const s = [...pts].sort((a, b) => a.price - b.price); const tot = s.reduce((q, p) => q + (p.vol || 1), 0); let acc = 0; for (const p of s) {acc += p.vol || 1; if (acc >= tot / 2) return p.price;} return s[s.length - 1].price;};
 
 /** cumulative order graph [[price, cumQty], ...] -> [{price, qty}] per level */
 export function levels(graph) {
@@ -15,7 +15,7 @@ export function levels(graph) {
   for (const [price, cum] of graph || []) {
     const qty = cum - prev;
     prev = cum;
-    if (qty > 0) out.push({ price, qty });
+    if (qty > 0) out.push({price, qty});
   }
   return out;
 }
@@ -25,12 +25,12 @@ export function levels(graph) {
  * listings stand at it) → [{price, qty}], cheapest first. Without this "one cent under the cheapest" undercuts myself.
  */
 export function othersLevels(sellGraph, mine = {}) {
-  const left = { ...mine };
+  const left = {...mine};
   const out = [];
   for (const l of levels(sellGraph)) {
     const own = Math.min(left[l.price] || 0, l.qty);
     left[l.price] = (left[l.price] || 0) - own;
-    if (l.qty - own > 0) out.push({ price: l.price, qty: l.qty - own });
+    if (l.qty - own > 0) out.push({price: l.price, qty: l.qty - own});
   }
   return out;
 }
@@ -42,7 +42,7 @@ export function othersGraph(sellGraph, mine = {}) {
 /** price → how many of these listings stand at it, per item: { hash: { price: n } } */
 export function myPrices(listings) {
   const m = {};
-  for (const l of listings) { const p = (m[l.hash] ||= {}); p[l.buyer] = (p[l.buyer] || 0) + 1; }
+  for (const l of listings) {const p = (m[l.hash] ||= {}); p[l.buyer] = (p[l.buyer] || 0) + 1;}
   return m;
 }
 
@@ -63,7 +63,7 @@ export function competitorSell(sellGraph, mine = {}, minQty = 1, choose = null) 
   for (const l of othersLevels(sellGraph, mine)) {
     first ??= l.price;
     if (cum > QUEUE_MAX) break;
-    lv.push({ price: l.price, ahead: cum });
+    lv.push({price: l.price, ahead: cum});
     cum += l.qty;
     if (!(choose && minQty > 1) && cum >= minQty) return l.price;
   }
@@ -77,9 +77,9 @@ export function competitorSell(sellGraph, mine = {}, minQty = 1, choose = null) 
  * (an order at 0,91 zł sits among the 0,90 zł ones). net = receivedFromBuyer for the wallet; a price is real when it
  * pays the seller more than one cent less does.
  */
-export const realPrice = (p, net) => { while (p > MIN_BUYER && net(p) === net(p - 1)) p--; return p; };
+export const realPrice = (p, net) => {while (p > MIN_BUYER && net(p) === net(p - 1)) p--; return p;};
 /** the lowest real price above p, what "one cent more than the others" really is */
-export const priceAbove = (p, net) => { let q = p + 1; while (q < p + 20 && net(q) === net(q - 1)) q++; return q; };
+export const priceAbove = (p, net) => {let q = p + 1; while (q < p + 20 && net(q) === net(q - 1)) q++; return q;};
 
 /** Highest competitor buy order after removing our own; minQty as in competitorSell (lone orders on top are skipped) */
 export function competitorBuy(buyGraph, myPrice = null, myQty = 0, minQty = 1) {
@@ -106,54 +106,54 @@ export function competitorBuy(buyGraph, myPrice = null, myQty = 0, minQty = 1) {
  *   like 2,29 zł is listed as 2,27 zł and then looks "not optimal" again on every check
  * returns {price, reason}  (price null = keep as is)
  */
-export function relistTarget({ current, competitor, rule, snap = null }) {
+export function relistTarget({current, competitor, rule, snap = null}) {
   const undercut = rule.undercut ?? 1;
   if (competitor == null) {
     // nobody else sells, go to max if set, otherwise keep
     const max = rule.max != null && snap ? snap(rule.max, false) : rule.max;
-    if (max != null && rule.raise !== false && current < max) return { price: max, reason: L('analysis.noCompetitionMaxPrice') };
-    return { price: null, reason: L('analysis.noCompetition') };
+    if (max != null && rule.raise !== false && current < max) return {price: max, reason: L('analysis.noCompetitionMaxPrice')};
+    return {price: null, reason: L('analysis.noCompetition')};
   }
   let target = competitor - undercut;
   let reason = L('analysis.lowestCompetitorUndercut');
-  if (rule.max != null && target > rule.max) { target = rule.max; reason = L('analysis.cappedAtTheMaxPrice'); }
-  if (rule.min != null && target < rule.min) { target = rule.min; reason = L('analysis.raisedToTheMinPrice'); }
+  if (rule.max != null && target > rule.max) {target = rule.max; reason = L('analysis.cappedAtTheMaxPrice');}
+  if (rule.min != null && target < rule.min) {target = rule.min; reason = L('analysis.raisedToTheMinPrice');}
   target = Math.max(MIN_BUYER, target);
   if (snap) {
     target = snap(target, false);
     if (rule.min != null && target < rule.min) target = snap(rule.min, true); // never under the minimum
   }
-  if (target === current) return { price: null, reason: L('analysis.priceIsOptimal') };
-  if (target > current && rule.raise === false) return { price: null, reason: L('analysis.raisingIsOff') };
-  return { price: target, reason };
+  if (target === current) return {price: null, reason: L('analysis.priceIsOptimal')};
+  if (target > current && rule.raise === false) return {price: null, reason: L('analysis.raisingIsOff')};
+  return {price: target, reason};
 }
 
 /**
  * Target price for our buy order.
  * rule: {max, step=1, lower=false}
  */
-export function buyOrderTarget({ current, myQty, buyGraph, rule, net = null, minQty = 1 }) {
+export function buyOrderTarget({current, myQty, buyGraph, rule, net = null, minQty = 1}) {
   const step = rule.step ?? 1;
   // with net: an order at a price Steam doesn't have shows in the book as the price below, look for it there, and
   // moves only to real prices (0,90 zł → 0,92 zł; "0,91 zł" would still stand among the 0,90 zł orders)
   const shown = net ? realPrice(current, net) : current;
   const up = (p) => (net ? priceAbove(p - 1, net) : p);
   const comp = competitorBuy(buyGraph, shown, myQty, minQty);
-  if (comp == null) return { price: null, reason: L('analysis.noCompetition') };
+  if (comp == null) return {price: null, reason: L('analysis.noCompetition')};
   if (comp >= shown) {
     const t = up(comp + step);
-    if (rule.max != null && t > rule.max) return { price: null, reason: L('analysis.outbiddingMax', { t }), outbid: true };
-    return { price: t, reason: L('analysis.outbidding') };
+    if (rule.max != null && t > rule.max) return {price: null, reason: L('analysis.outbiddingMax', {t}), outbid: true};
+    return {price: t, reason: L('analysis.outbidding')};
   }
   // we're on top alone
-  if (rule.lower && up(comp + step) < current) return { price: up(comp + step), reason: L('analysis.loweringTo2ndPlaceStep') };
-  return { price: null, reason: L('analysis.youAreTheHighest') };
+  if (rule.lower && up(comp + step) < current) return {price: up(comp + step), reason: L('analysis.loweringTo2ndPlaceStep')};
+  return {price: null, reason: L('analysis.youAreTheHighest')};
 }
 
 /** Would buying at `price` and selling at `sellPrice` be profitable? */
-export function dealCheck({ price, sellPrice, pub = 0.1, wallet }) {
+export function dealCheck({price, sellPrice, pub = 0.1, wallet}) {
   const net = receivedFromBuyer(sellPrice, pub, wallet);
-  return { net, profit: net - price, roi: (net - price) / price, breakEven: buyerFromReceived(price, pub, wallet) };
+  return {net, profit: net - price, roi: (net - price) / price, breakEven: buyerFromReceived(price, pub, wallet)};
 }
 
 /** price history stats; points [{t, price, vol}] */
@@ -169,7 +169,7 @@ export function historyStats(points, now = Date.now()) {
     const arr = [...ps].sort((a, b) => a.price - b.price);
     const tot = arr.reduce((s, p) => s + p.vol, 0);
     let acc = 0;
-    for (const p of arr) { acc += p.vol; if (acc >= tot / 2) return p.price; }
+    for (const p of arr) {acc += p.vol; if (acc >= tot / 2) return p.price;}
     return null;
   };
   const avg7 = wavg(d7);
@@ -204,11 +204,11 @@ export function historyStats(points, now = Date.now()) {
  */
 export function inventoryMoves(events) {
   const out = [], seen = new Map();
-  const count = (list) => { const m = new Map(); for (const i of list || []) if (i.hash) m.set(i.hash, (m.get(i.hash) || 0) + (i.amount || 1)); return m; };
+  const count = (list) => {const m = new Map(); for (const i of list || []) if (i.hash) m.set(i.hash, (m.get(i.hash) || 0) + (i.amount || 1)); return m;};
   for (const e of events) {
     if (e.kind === 'rynek') continue;
     const plus = count(e.plus), minus = count(e.minus);
-    for (const [h, n] of minus) { const both = Math.min(n, plus.get(h) || 0); if (both) { minus.set(h, n - both); plus.set(h, plus.get(h) - both); } }
+    for (const [h, n] of minus) {const both = Math.min(n, plus.get(h) || 0); if (both) {minus.set(h, n - both); plus.set(h, plus.get(h) - both);}}
     for (const [op, side] of [['in', plus], ['out', minus]]) {
       for (const [hash, n] of side) {
         let qty = n;
@@ -217,7 +217,7 @@ export function inventoryMoves(events) {
           qty = Math.max(0, n - (seen.get(k) || 0));
           seen.set(k, Math.max(n, seen.get(k) || 0));
         }
-        if (qty) out.push({ t: e.t, op, hash, qty });
+        if (qty) out.push({t: e.t, op, hash, qty});
       }
     }
   }
@@ -230,18 +230,18 @@ export function inventoryMoves(events) {
  * another year, belongs there. rows: date-only purchases, oldest id first; purchases: [{ hash, t }]. → row key -> time
  */
 export function tradeYearFixes(rows, purchases) {
-  const parts = (t) => { const d = new Date(t); return { md: `${d.getMonth()}-${d.getDate()}`, y: d.getFullYear() }; };
+  const parts = (t) => {const d = new Date(t); return {md: `${d.getMonth()}-${d.getDate()}`, y: d.getFullYear()};};
   const byDate = new Map();
   for (const p of [...purchases].sort((a, b) => a.t - b.t)) {
     const k = `${p.hash}|${parts(p.t).md}`;
     if (!byDate.has(k)) byDate.set(k, []);
-    byDate.get(k).push({ t: p.t, y: parts(p.t).y, used: false });
+    byDate.get(k).push({t: p.t, y: parts(p.t).y, used: false});
   }
   const list = (r) => byDate.get(`${r.hash}|${parts(r.t).md}`) || [];
   const wrong = [];
   for (const r of rows) {
     const here = list(r).filter((e) => e.y === parts(r.t).y);
-    if (!here.length) { wrong.push(r); continue; }
+    if (!here.length) {wrong.push(r); continue;}
     const free = here.find((e) => !e.used); // rows already on their day keep that day's events
     if (free) free.used = true;
   }
@@ -273,16 +273,16 @@ export function fifoPnL(trades, moves = []) {
   const when = (x) => x.at ?? x.t;
   const rank = (x) => (x.type === 'buy' || x.op === 'in' ? 0 : 1); // at the same moment: what arrived, then what left
   const sorted = [...trades, ...moves].sort((a, b) => when(a) - when(b) || rank(a) - rank(b));
-  const st = (h) => items.get(h) || items.set(h, { hash: h, bought: 0, sold: 0, spent: 0, received: 0, realized: 0, matched: 0, holdQty: 0, holdCost: 0, unmatchedSells: 0, gone: 0 }).get(h);
+  const st = (h) => items.get(h) || items.set(h, {hash: h, bought: 0, sold: 0, spent: 0, received: 0, realized: 0, matched: 0, holdQty: 0, holdCost: 0, unmatchedSells: 0, gone: 0}).get(h);
   const pile = (h) => lots.get(h) || lots.set(h, []).get(h);
-  const fate = (ref) => copies.get(ref) || copies.set(ref, { sold: 0, gone: 0 }).get(ref);
+  const fate = (ref) => copies.get(ref) || copies.set(ref, {sold: 0, gone: 0}).get(ref);
   for (const tr of sorted) {
-    if (tr.op === 'in') { pile(tr.hash).push({ qty: tr.qty, cost: null, t: tr.t }); continue; }
+    if (tr.op === 'in') {pile(tr.hash).push({qty: tr.qty, cost: null, t: tr.t}); continue;}
     if (tr.op === 'out') {
       const ls = pile(tr.hash);
       for (let left = tr.qty; left > 0 && ls.length;) {
         const lot = ls[0], take = Math.min(lot.qty, left);
-        if (lot.cost != null) { st(tr.hash).gone += take; fate(lot.ref).gone += take; }
+        if (lot.cost != null) {st(tr.hash).gone += take; fate(lot.ref).gone += take;}
         lot.qty -= take;
         left -= take;
         if (!lot.qty) ls.shift();
@@ -294,7 +294,7 @@ export function fifoPnL(trades, moves = []) {
     if (tr.type === 'buy') {
       s.bought += q;
       s.spent += tr.price * q;
-      pile(tr.hash).push({ qty: q, cost: tr.price, t: tr.t, ref: tr.key || `${tr.hash}|${tr.t}` });
+      pile(tr.hash).push({qty: q, cost: tr.price, t: tr.t, ref: tr.key || `${tr.hash}|${tr.t}`});
     } else {
       s.sold += q;
       s.received += tr.price * q;
@@ -308,7 +308,7 @@ export function fifoPnL(trades, moves = []) {
           s.realized += pnl;
           s.matched += take;
           fate(lot.ref).sold += take;
-          realized.push({ hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t });
+          realized.push({hash: tr.hash, sale: tr.key || `${tr.hash}|${tr.t}`, qty: take, buy: lot.cost, sell: tr.price, pnl, held: tr.t - lot.t, t: tr.t});
         } else s.unmatchedSells += take; // a copy from a drop, a case or a trade
         lot.qty -= take;
         left -= take;
@@ -356,7 +356,7 @@ export function curFromText(s = '') {
   return null;
 }
 
-const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
 
 /**
  * Parse the HTML market history (myhistory/render without norender, what Steam's own tab shows).
@@ -368,7 +368,7 @@ export function parseMyHistoryHtml(d, parse, now = new Date(), dateOf = null) {
   // row id → asset (hovers: CreateItemHoverFromContainer( g_rgAssets, 'history_row_X_Y_name', 730, '2', '123', 0 ))
   const assetOf = {};
   for (const m of String(d.hovers || '').matchAll(/CreateItemHoverFromContainer\(\s*g_rgAssets,\s*'([^']+)_name',\s*(\d+),\s*'(\d+)',\s*'(\d+)'/g)) {
-    assetOf[m[1]] = { appid: m[2], contextid: m[3], id: m[4] };
+    assetOf[m[1]] = {appid: m[2], contextid: m[3], id: m[4]};
   }
   const out = [];
   let year = now.getFullYear();
@@ -390,7 +390,7 @@ export function parseMyHistoryHtml(d, parse, now = new Date(), dateOf = null) {
       prevMonth = month;
       t = new Date(year, month, dd, 12, 0).getTime();
       // better: exact time / year estimated from ids (dates in this view have no year)
-      if (dateOf) t = dateOf({ listingid, purchaseid, month, day: dd, guess: t }) ?? t;
+      if (dateOf) t = dateOf({listingid, purchaseid, month, day: dd, guess: t}) ?? t;
     }
     const priceEl = row.querySelector('.market_listing_price');
     const priceTxt = priceEl?.textContent.replace(/\s+/g, ' ').trim() || '';
@@ -425,7 +425,7 @@ export function parseQuotes(rows, currency) {
   for (const x of rows || []) {
     if (!x?.strHash || x.eCurrency !== currency) continue;
     const low = parsePriceCents(x.strMinSellSubtotal);
-    if (low > 0 && Number.isInteger(x.cSellOrders)) out.set(x.strHash, { low, sell: x.cSellOrders });
+    if (low > 0 && Number.isInteger(x.cSellOrders)) out.set(x.strHash, {low, sell: x.cSellOrders});
   }
   return out;
 }
@@ -434,7 +434,7 @@ export const BOOK_MAX_AGE = 10 * 60000;
 /** the saved order book still describes the market: same cheapest price, same number of listings, not too old */
 export const bookStillGood = (h, q, now = Date.now(), maxAge = BOOK_MAX_AGE) => !!h && !!q && now - h.at < maxAge && q.low === h.lowestSell && q.sell === h.sellCount;
 /** 5-10 minutes, fixed per item: books fetched together don't all expire in the same refresh */
-export const bookMaxAge = (hash) => { let n = 0; for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1000; return BOOK_MAX_AGE * (0.5 + n / 2000); };
+export const bookMaxAge = (hash) => {let n = 0; for (const c of String(hash)) n = (n * 31 + c.charCodeAt(0)) % 1000; return BOOK_MAX_AGE * (0.5 + n / 2000);};
 /**
  * Rows of the Search action in the shape the script reads (hash_name, sell_price…), prices in the wallet currency. It groups the
  * wears and StatTrak of a skin into one row, so it only stands in for the old search on items without variants (containers).
@@ -442,11 +442,11 @@ export const bookMaxAge = (hash) => { let n = 0; for (const c of String(hash)) n
 export const searchRows = (rows) => (rows || []).filter((x) => x?.strHash).map((x) => {
   const a = x.asset_description || {}, low = parsePriceCents(x.strMinSellSubtotal);
   // group: the row stands for a whole group of variants (a skin's wears, StatTrak, souvenir), its numbers the group's
-  return { hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || '', sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: { icon_url: a.icon_url, name_color: a.name_color, type: a.type } };
+  return {hash_name: x.strHash, name: a.name || x.strHash, sell_price: low > 0 ? low : 0, sell_price_text: x.strMinSellSubtotal || '', sell_listings: x.cSellOrders || 0, group: a.market_bucket_group_id || null, asset_description: {icon_url: a.icon_url, name_color: a.name_color, type: a.type}};
 });
-const WEAR_OF_TAG = { WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred' };
-const PREFIX_OF_QUALITY = { normal: '', strange: 'StatTrak™ ', tournament: 'Souvenir ', unusual: '★ ', unusual_strange: '★ StatTrak™ ' };
-const WEAR_INDEX = { 'Factory New': 0, 'Minimal Wear': 1, 'Field-Tested': 2, 'Well-Worn': 3, 'Battle-Scarred': 4 };
+const WEAR_OF_TAG = {WearCategory0: 'Factory New', WearCategory1: 'Minimal Wear', WearCategory2: 'Field-Tested', WearCategory3: 'Well-Worn', WearCategory4: 'Battle-Scarred'};
+const PREFIX_OF_QUALITY = {normal: '', strange: 'StatTrak™ ', tournament: 'Souvenir ', unusual: '★ ', unusual_strange: '★ StatTrak™ '};
+const WEAR_INDEX = {'Factory New': 0, 'Minimal Wear': 1, 'Field-Tested': 2, 'Well-Worn': 3, 'Battle-Scarred': 4};
 /**
  * The new market's tags that pick one variant out of an item group: its wear and its quality (normal, StatTrak,
  * souvenir, ★). { Exterior: ['WearCategory2'], Quality: ['normal'] }; {} for an item without either.
@@ -473,7 +473,7 @@ export function groupVariants(rep, d) {
   const wears = fac.filter((f) => f.tag.category === 'Exterior').map((f) => WEAR_OF_TAG[f.tag.internal_name]).filter(Boolean);
   const pres = fac.filter((f) => f.tag.category === 'Quality').map((f) => PREFIX_OF_QUALITY[f.tag.internal_name]).filter((x) => x != null);
   const base = baseName(rep);
-  if (base) for (const pre of pres) { if (wears.length) for (const w of wears) names.add(`${pre}${base} (${w})`); else names.add(pre + base); }
+  if (base) for (const pre of pres) {if (wears.length) for (const w of wears) names.add(`${pre}${base} (${w})`); else names.add(pre + base);}
   return [...names];
 }
 /** a valuation's saved listings (prices cache) still hold: same cheapest price and number of listings, not too old */
@@ -491,7 +491,7 @@ function parsePriceCents(s) {
   let v = m[0].replace(/\s/g, '');
   const di = Math.max(v.lastIndexOf(','), v.lastIndexOf('.'));
   let int = v, dec = '';
-  if (di >= 0 && v.length - di - 1 <= 2) { int = v.slice(0, di); dec = v.slice(di + 1); }
+  if (di >= 0 && v.length - di - 1 <= 2) {int = v.slice(0, di); dec = v.slice(di + 1);}
   return parseInt(int.replace(/[.,]/g, '') || '0', 10) * 100 + parseInt((dec + '00').slice(0, 2), 10);
 }
 
@@ -502,7 +502,7 @@ function parsePriceCents(s) {
  * undercut; capped by `cap` (e.g. 1.5 × the 30-day average, against thin order books) and your min/max.
  * Returns { price, waitDays, ahead } or null when there's no data.
  */
-export function optimalSellPrice({ sellGraph, mine = {}, perDay, maxWaitDays = 2, undercut = 1, cap = null, rule = {} }) {
+export function optimalSellPrice({sellGraph, mine = {}, perDay, maxWaitDays = 2, undercut = 1, cap = null, rule = {}}) {
   if (!(perDay > 0)) return null;
   const others = othersLevels(sellGraph, mine);
   if (!others.length) return null;
@@ -512,16 +512,16 @@ export function optimalSellPrice({ sellGraph, mine = {}, perDay, maxWaitDays = 2
     const p = l.price - undercut;
     const wait = (ahead + 1) / perDay;
     if (wait > maxWaitDays) break;
-    if (p >= MIN_BUYER && (cap == null || p <= cap)) best = { price: p, waitDays: wait, ahead };
+    if (p >= MIN_BUYER && (cap == null || p <= cap)) best = {price: p, waitDays: wait, ahead};
     ahead += l.qty;
   }
-  if (!best) best = { price: Math.max(MIN_BUYER, others[0].price - undercut), waitDays: 1 / perDay, ahead: 0 };
+  if (!best) best = {price: Math.max(MIN_BUYER, others[0].price - undercut), waitDays: 1 / perDay, ahead: 0};
   // a price set by your max / min has its own queue: everything listed at or under it goes first (it used to keep
   // the wait of the price it replaced: Glock Royal Legion "3,9 dnia" was the wait one cent under the cheapest, shown
   // for the 145,01 minimum with a listing in front of it)
-  const at = (p) => { let a = 0; for (const l of others) if (l.price <= p) a += l.qty; return { ahead: a, waitDays: (a + 1) / perDay }; };
-  if (rule.max != null && best.price > rule.max) best = { ...best, price: rule.max, ...at(rule.max) };
-  if (rule.min != null && best.price < rule.min) best = { ...best, price: rule.min, belowMin: true, ...at(rule.min) };
+  const at = (p) => {let a = 0; for (const l of others) if (l.price <= p) a += l.qty; return {ahead: a, waitDays: (a + 1) / perDay};};
+  if (rule.max != null && best.price > rule.max) best = {...best, price: rule.max, ...at(rule.max)};
+  if (rule.min != null && best.price < rule.min) best = {...best, price: rule.min, belowMin: true, ...at(rule.min)};
   return best;
 }
 
@@ -544,7 +544,7 @@ export const LIST_SHARE = 0.6;
  * held: the price at least half of the recent units sold at (sellsignals.recentMedian), a cap too: the queue counts
  * buyers, not what they pay (a test item was proposed at 2,59 zł after 0 of 881 units in 14 days sold that high).
  */
-export function listAdvice({ sellGraph, highestBuy = null, perDay = null, d7 = null, d30 = null, held = null, net, maxWaitDays = 2, undercut = 1, mine = {} }) {
+export function listAdvice({sellGraph, highestBuy = null, perDay = null, d7 = null, d30 = null, held = null, net, maxWaitDays = 2, undercut = 1, mine = {}}) {
   const asks = levels(sellGraph);
   if (!asks.length) return null;
   const quick = realPrice(Math.max(MIN_BUYER, asks[0].price - undercut), net);
@@ -554,10 +554,10 @@ export function listAdvice({ sellGraph, highestBuy = null, perDay = null, d7 = n
   let price = quick, wait = rate ? 1 / rate : null, ahead = 0;
   if (rate) {
     const cap = [typical ? Math.round(typical * 1.25) : null, held].filter((x) => x > 0);
-    const o = optimalSellPrice({ sellGraph, mine, perDay: rate, maxWaitDays: maxWaitDays * (falling ? 0.5 : 1), undercut, cap: cap.length ? Math.min(...cap) : null });
-    if (o && realPrice(o.price, net) > quick) { price = realPrice(o.price, net); wait = o.waitDays; ahead = o.ahead; }
+    const o = optimalSellPrice({sellGraph, mine, perDay: rate, maxWaitDays: maxWaitDays * (falling ? 0.5 : 1), undercut, cap: cap.length ? Math.min(...cap) : null});
+    if (o && realPrice(o.price, net) > quick) {price = realPrice(o.price, net); wait = o.waitDays; ahead = o.ahead;}
   }
-  const instant = highestBuy ? { price: highestBuy, net: net(highestBuy) } : null;
+  const instant = highestBuy ? {price: highestBuy, net: net(highestBuy)} : null;
   const gain = instant ? net(price) - instant.net : null;
   return {
     price, net: net(price), wait, ahead, rate, quick, cheapest: asks[0].price, instant, typical, falling,
@@ -582,7 +582,7 @@ export function floatRank(f, range = null) {
   if (!(hi > lo)) return null;
   const lower = Math.max(0, Math.min(1, (f - lo) / (hi - lo)));
   // super: at most 1 in 1000 copies of this wear is lower (the best floats), or higher (the worst, e.g. max-float BS)
-  return { wear: t[0], lo, hi, lower, best: lo, super: lower <= 0.001 ? 'low' : lower >= 0.999 ? 'high' : null };
+  return {wear: t[0], lo, hi, lower, best: lo, super: lower <= 0.001 ? 'low' : lower >= 0.999 ? 'high' : null};
 }
 
 // ---------------------------------------------------------------- listing advice v2: the item's own record
@@ -633,7 +633,7 @@ function heldTop(next, run = FILL_RUN) {
  * day ÷ r (what selling "at the market" then gave). ref (returned) = the same price now, the table is applied
  * relative to it (anchorTable caps it by today's listings). null when there are too few hours.
  */
-export function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}) {
+export function fillTable(points, {minStarts = 24, runDay = FILL_RUN_DAY} = {}) {
   if (!points?.length) return null;
   const end = points[points.length - 1].t;
   const hr = points.filter((p) => p.t > end - 30 * DAY_MS && p.vol > 0);
@@ -643,7 +643,7 @@ export function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}
   // the run that counts as "held": FILL_RUN units, or half a day of this item's trading (last 7 days) when that's more
   const daily = hs.filter((p) => p.t > end - 7 * DAY_MS).reduce((s, p) => s + p.vol, 0) / 7;
   const run = Math.max(FILL_RUN, Math.round(daily * runDay));
-  const after = (x) => { let lo = 0, hi = hs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (hs[m].t <= x) lo = m + 1; else hi = m; } return lo; };
+  const after = (x) => {let lo = 0, hi = hs.length; while (lo < hi) {const m = (lo + hi) >> 1; if (hs[m].t <= x) lo = m + 1; else hi = m;} return lo;};
   const win = (a, b) => hs.slice(after(a), after(b));
   const priceAt = (t) => {
     const j = after(t);
@@ -665,7 +665,7 @@ export function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}
       const next = win(t, t + N * DAY_MS);
       if (!r || !next.length) continue;
       const top = heldTop(next, run) / r;
-      FILL_K.forEach((k, i) => { if (top >= k) hits[i]++; });
+      FILL_K.forEach((k, i) => {if (top >= k) hits[i]++;});
       const lastDay = next.filter((p) => p.t > t + (N - 1) * DAY_MS);
       dsum += (vwMedian(lastDay.length ? lastDay : next) || r) / r;
       starts++;
@@ -675,7 +675,7 @@ export function fillTable(points, { minStarts = 24, runDay = FILL_RUN_DAY } = {}
     D[N] = Math.round((dsum / starts) * 1000) / 1000;
     if (N === 2) n = starts;
   }
-  return Object.keys(P).length ? { ref, P, D, n, run } : null;
+  return Object.keys(P).length ? {ref, P, D, n, run} : null;
 }
 
 /**
@@ -688,9 +688,9 @@ export function anchorTable(table, sellGraph) {
   const lv = levels(sellGraph);
   if (!table || !lv.length) return table;
   let cum = 0, third = lv[lv.length - 1].price;
-  for (const l of lv) { cum += l.qty; if (cum >= 3) { third = l.price; break; } }
+  for (const l of lv) {cum += l.qty; if (cum >= 3) {third = l.price; break;}}
   const ref = Math.min(third, table.ref);
-  return ref === table.ref ? table : { ...table, ref };
+  return ref === table.ref ? table : {...table, ref};
 }
 
 /** chance (0-1) that price p is reached within the horizon, read off the table (linear between the grid points) */
@@ -701,7 +701,7 @@ export function fillChance(table, N, p) {
   if (k <= FILL_K[0]) return P[0];
   if (k > FILL_K[FILL_K.length - 1]) return 0;
   for (let i = 1; i < FILL_K.length; i++) {
-    if (k <= FILL_K[i]) { const a = FILL_K[i - 1], b = FILL_K[i]; return P[i - 1] + ((P[i] - P[i - 1]) * (k - a)) / (b - a); }
+    if (k <= FILL_K[i]) {const a = FILL_K[i - 1], b = FILL_K[i]; return P[i - 1] + ((P[i] - P[i - 1]) * (k - a)) / (b - a);}
   }
   return 0;
 }
@@ -726,12 +726,12 @@ const CHANCE_FIT = 0.92;
 // anyway" (82 buyers of listings a day) while the sales median was 7,68 zł.
 export const DUMP_K = 0.95;
 export const MARKET_QUEUE_DAYS = 2 / 24;
-export function queueChoice({ table, perDay, levels: lv, net, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K }) {
+export function queueChoice({table, perDay, levels: lv, net, undercut = 1, maxWaitDays = 2, dumpK = DUMP_K}) {
   const N = horizonOf(maxWaitDays);
   if (!table?.P?.[N] || !(perDay > 0) || !lv?.length) return null;
   const x = perDay * N;
   // P(at least m buyers within the wait)
-  const atLeast = (m) => { let term = Math.exp(-x), cdf = 0; for (let i = 0; i < m; i++) { cdf += term; term *= x / (i + 1); } return 1 - cdf; };
+  const atLeast = (m) => {let term = Math.exp(-x), cdf = 0; for (let i = 0; i < m; i++) {cdf += term; term *= x / (i + 1);} return 1 - cdf;};
   const one = atLeast(1);
   const later = net(Math.round(table.ref * table.D[N]));
   let best = null, prev = null, atMarket = 0;
@@ -746,19 +746,19 @@ export function queueChoice({ table, perDay, levels: lv, net, undercut = 1, maxW
     const c = Math.min(1, (fillChance(table, N, p) ?? 0) * CHANCE_FIT * behind);
     if (l.ahead && c < MIN_CHANCE) continue;
     const ev = c * net(p) + (1 - c) * later;
-    if (!best || ev > best.ev) best = { price: l.price, ev };
+    if (!best || ev > best.ev) best = {price: l.price, ev};
   }
   return best ? best.price : null;
 }
 /** the announced chance for any price you type in (same fit as the advice); sellGraph: today's others' listings */
-export const sellChance = (table, N, p, sellGraph = null) => { const c = fillChance(anchorTable(table, sellGraph), N, p); return c == null ? null : c * CHANCE_FIT; };
+export const sellChance = (table, N, p, sellGraph = null) => {const c = fillChance(anchorTable(table, sellGraph), N, p); return c == null ? null : c * CHANCE_FIT;};
 
 /**
  * Listing price from the item's own record: among real prices at k × typical (and one cent under the cheapest
  * listing), the one with the best expected result, sold at that price with its chance, otherwise sold at the market
  * at the end of the wait, keeping at least an even chance to sell. Returns the listAdvice() shape + chance/horizon.
  */
-export function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net, maxWaitDays = 2, undercut = 1 }) {
+export function listAdviceFill({table: raw, sellGraph, highestBuy = null, net, maxWaitDays = 2, undercut = 1}) {
   const asks = levels(sellGraph);
   const N = horizonOf(maxWaitDays);
   if (!raw?.P?.[N] || !asks.length) return null;
@@ -769,14 +769,14 @@ export function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net, 
   // a listing at or under the best buy order just sells to it, the candidates start one real price above it
   const floor = highestBuy ? priceAbove(highestBuy, net) : MIN_BUYER;
   const cands = [...new Set([...FILL_K.map((k) => realPrice(Math.round(ref * k), net)), quick])].filter((p) => p >= Math.max(MIN_BUYER, floor));
-  const opts = cands.map((p) => { const c = fillChance(table, N, p) * CHANCE_FIT; return { price: p, chance: c, ev: c * net(p) + (1 - c) * later }; }).sort((a, b) => a.price - b.price);
+  const opts = cands.map((p) => {const c = fillChance(table, N, p) * CHANCE_FIT; return {price: p, chance: c, ev: c * net(p) + (1 - c) * later};}).sort((a, b) => a.price - b.price);
   const ok = opts.filter((o) => o.chance >= MIN_CHANCE);
   const pool = ok.length ? ok : opts;
-  const instant = highestBuy ? { price: highestBuy, net: net(highestBuy) } : null;
+  const instant = highestBuy ? {price: highestBuy, net: net(highestBuy)} : null;
   let best = pool.length ? pool.reduce((b, o) => (o.ev > b.ev + 0.5 ? o : b), pool[0]) : null; // a higher price must earn ≥ half a cent more
   // selling to the buy order now beats waiting (the market moved above its typical price, or nothing above the bids pays)
   const instantBest = !!instant && (!best || instant.net >= best.ev);
-  if (instantBest) best = { price: instant.price, chance: 1, ev: instant.net };
+  if (instantBest) best = {price: instant.price, chance: 1, ev: instant.net};
   if (!best) return null;
   const gain = instant ? best.ev - instant.net : null;
   return {
@@ -796,8 +796,8 @@ export function listAdviceFill({ table: raw, sellGraph, highestBuy = null, net, 
 /** daily bars from price-history points [{t (ms), price (cents), vol}] → [{d (day index), med, v}] */
 export function dailyBars(points) {
   const m = new Map();
-  for (const p of points) { const d = Math.floor(p.t / DAY_MS); const a = m.get(d); if (a) a.push(p); else m.set(d, [p]); }
-  return [...m].sort((a, b) => a[0] - b[0]).map(([d, a]) => ({ d, med: vwMedian(a), v: a.reduce((q, p) => q + (p.vol || 1), 0) }));
+  for (const p of points) {const d = Math.floor(p.t / DAY_MS); const a = m.get(d); if (a) a.push(p); else m.set(d, [p]);}
+  return [...m].sort((a, b) => a[0] - b[0]).map(([d, a]) => ({d, med: vwMedian(a), v: a.reduce((q, p) => q + (p.vol || 1), 0)}));
 }
 
 // ---------------------------------------------------------------- the last half year, as information
@@ -809,11 +809,11 @@ export function recentTrend(points) {
   if (!points?.length) return null;
   const bars = dailyBars(points);
   const last = bars[bars.length - 1].d;
-  const at = (d) => { const w = bars.filter((b) => b.d > d - 30 && b.d <= d); return w.length >= 5 ? vwMedian(w.map((b) => ({ price: b.med, vol: b.v }))) : null; };
+  const at = (d) => {const w = bars.filter((b) => b.d > d - 30 && b.d <= d); return w.length >= 5 ? vwMedian(w.map((b) => ({price: b.med, vol: b.v}))) : null;};
   const now = at(last), m3 = at(last - 91), m6 = at(last - 182);
   if (!now) return null;
   const ch = (x) => (x ? Math.round((now / x - 1) * 1000) / 1000 : null);
-  return { now, m3, m6, t3: ch(m3), t6: ch(m6) };
+  return {now, m3, m6, t3: ch(m3), t6: ch(m6)};
 }
 
 // ---------------------------------------------------------------- tried and dropped: "schodzi po skoku"
@@ -833,23 +833,23 @@ export function holdStats(points, feeMult = 1.15) {
   const bars = dailyBars(points || []);
   if (bars.length < 60) return null;
   const byD = new Map(bars.map((b) => [b.d, b]));
-  const avg = (a, z) => { let s = 0, v = 0; for (let k = a; k <= z; k++) { const b = byD.get(k); if (b) { s += b.med * b.v; v += b.v; } } return v ? s / v : null; };
+  const avg = (a, z) => {let s = 0, v = 0; for (let k = a; k <= z; k++) {const b = byD.get(k); if (b) {s += b.med * b.v; v += b.v;}} return v ? s / v : null;};
   const first = bars[0].d, last = bars[bars.length - 1].d;
   const ret = (buy, sell) => (buy && sell && buy >= 100 ? sell / feeMult / buy - 1 : null);
-  const sum = (a) => (a.length ? { n: a.length, wins: a.filter((x) => x > 0).length, win: a.filter((x) => x > 0).length / a.length, med: medianOf(a) } : null);
+  const sum = (a) => (a.length ? {n: a.length, wins: a.filter((x) => x > 0).length, win: a.filter((x) => x > 0).length / a.length, med: medianOf(a)} : null);
   const winters = [];
   for (let y = new Date(first * DAY_MS).getUTCFullYear(); y <= new Date(last * DAY_MS).getUTCFullYear(); y++) {
     const s = dayIdx(y, 11, 22), e = dayIdx(y, 11, 29);
     if (first > s - 365) continue;
     const r = ret(avg(s, e), avg(e + 177, e + 187));
-    if (r != null) winters.push({ y, r });
+    if (r != null) winters.push({y, r});
   }
-  const roll = (n) => { const a = []; for (let t = first + 180; t + n + 5 <= last; t += 15) { const r = ret(avg(t - 3, t - 1), avg(t + n - 5, t + n + 5)); if (r != null) a.push(r); } return a; };
+  const roll = (n) => {const a = []; for (let t = first + 180; t + n + 5 <= last; t += 15) {const r = ret(avg(t - 3, t - 1), avg(t + n - 5, t + n + 5)); if (r != null) a.push(r);} return a;};
   const cur = avg(last - 6, last);
   const year = last - first >= 180 ? avg(last - 364, last) : null;
   const m30 = avg(last - 36, last - 30);
   const wk = [];
-  for (let t = last; t - 7 >= Math.max(first, last - 182); t -= 7) { const a = avg(t - 1, t), b = avg(t - 8, t - 7); if (a && b) wk.push(Math.log(a / b)); }
+  for (let t = last; t - 7 >= Math.max(first, last - 182); t -= 7) {const a = avg(t - 1, t), b = avg(t - 8, t - 7); if (a && b) wk.push(Math.log(a / b));}
   const mu = wk.length ? wk.reduce((s, x) => s + x, 0) / wk.length : 0;
   return {
     ageDays: last - first,
@@ -870,10 +870,10 @@ export function holdStats(points, feeMult = 1.15) {
  * bound for everything selling up to depth / 0.002 = 25 000 a day (busier items have one-cent spreads and never
  * flip). Used to skip the price-history request when even the best case is below the wanted ROI. null = empty book.
  */
-export function flipCeiling({ buyGraph, sellGraph, net, depth = 50 }) {
+export function flipCeiling({buyGraph, sellGraph, net, depth = 50}) {
   const bids = levels(buyGraph), asks = levels(sellGraph);
   if (!bids.length || !asks.length) return null;
-  const deep = (lv) => { let c = 0; for (const l of lv) { c += l.qty; if (c >= depth) return l.price; } return lv[lv.length - 1].price; };
+  const deep = (lv) => {let c = 0; for (const l of lv) {c += l.qty; if (c >= depth) return l.price;} return lv[lv.length - 1].price;};
   const buy = priceAbove(deep(bids), net);
   return (net(Math.max(MIN_BUYER, deep(asks) - 1)) - buy) / buy;
 }
@@ -896,7 +896,7 @@ export const flipDepth = (sellCount) => (sellCount >= 3000 ? 50 : 3);
  *  ladder , buy-order prices from just above today's bids (`from`) up to maxZero: profit per unit, how many units
  *            traded that cheaply in the last 7 days, orders ahead of yours, and the days `qty` units would take
  */
-export function buyPlan({ buyGraph, sellGraph, points, net, sell, from, qty = 1, minRoi = 0.03 }) {
+export function buyPlan({buyGraph, sellGraph, points, net, sell, from, qty = 1, minRoi = 0.03}) {
   const got = net(sell);
   if (!(got > 0)) return null;
   // no price Steam allows leaves the wanted profit (a card selling at 0,12 zł pays 0,04 zł, the cheapest listing is 0,09 zł)
@@ -908,9 +908,9 @@ export function buyPlan({ buyGraph, sellGraph, points, net, sell, from, qty = 1,
   for (const l of asks) {
     listed += l.qty;
     if (l.price <= maxRoi) cheap += l.qty;
-    if (left > 0) { const n = Math.min(left, l.qty); total += n * l.price; left -= n; top = l.price; }
+    if (left > 0) {const n = Math.min(left, l.qty); total += n * l.price; left -= n; top = l.price;}
   }
-  const now = left > 0 ? { short: left, listed } : { price: top, total, avg: total / qty, profit: got * qty - total, roi: (got * qty - total) / total, listed };
+  const now = left > 0 ? {short: left, listed} : {price: top, total, avg: total / qty, profit: got * qty - total, roi: (got * qty - total) / total, listed};
   const end = points?.length ? points[points.length - 1].t : 0;
   const d7 = (points || []).filter((p) => p.t > end - 7 * DAY_MS);
   const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
@@ -920,9 +920,9 @@ export function buyPlan({ buyGraph, sellGraph, points, net, sell, from, qty = 1,
   const ladder = [...marks].filter((p) => p >= MIN_BUYER).sort((a, b) => a - b).map((price) => {
     const week = d7.filter((p) => p.price <= price).reduce((s, p) => s + (p.vol || 0), 0);
     const ahead = bids.filter((l) => l.price >= price).reduce((s, l) => s + l.qty, 0);
-    return { price, profit: got - price, roi: (got - price) / price, week, share: v7 ? week / v7 : 0, ahead, days: week > 0 ? (ahead + qty) / (week / 7) : null };
+    return {price, profit: got - price, roi: (got - price) / price, week, share: v7 ? week / v7 : 0, ahead, days: week > 0 ? (ahead + qty) / (week / 7) : null};
   });
-  return { sell, got, maxZero, maxRoi, cheap, now, ladder };
+  return {sell, got, maxZero, maxRoi, cheap, now, ladder};
 }
 
 /**
@@ -932,14 +932,14 @@ export function buyPlan({ buyGraph, sellGraph, points, net, sell, from, qty = 1,
  * today, 27 real hits sat a median 11% above their weekly price), never above the asks. sell24 = today's median.
  * week = units traded at or below your bid in the last 7 days, fill7 = their share of the week's volume.
  */
-export function flipReal({ buyGraph, sellGraph, points, net }) {
+export function flipReal({buyGraph, sellGraph, points, net}) {
   const bids = levels(buyGraph), asks = levels(sellGraph);
   if (!bids.length || !asks.length || !points?.length) return null;
   const end = points[points.length - 1].t;
   const d1 = points.filter((p) => p.t > end - DAY_MS), d7 = points.filter((p) => p.t > end - 7 * DAY_MS);
   const vol24 = d1.reduce((s, p) => s + (p.vol || 0), 0);
   const need = Math.max(3, Math.ceil(vol24 * 0.002));
-  const deep = (lv) => { let c = 0; for (const l of lv) { c += l.qty; if (c >= need) return l.price; } return lv[lv.length - 1].price; };
+  const deep = (lv) => {let c = 0; for (const l of lv) {c += l.qty; if (c >= need) return l.price;} return lv[lv.length - 1].price;};
   const bid = deep(bids), ask = deep(asks);
   const sell24 = vwMedian(d1.length ? d1 : d7);
   if (sell24 == null) return null;
@@ -949,5 +949,5 @@ export function flipReal({ buyGraph, sellGraph, points, net }) {
   const got = net(sell);
   const v7 = d7.reduce((s, p) => s + (p.vol || 0), 0);
   const week = d7.filter((p) => p.price <= buy).reduce((s, p) => s + (p.vol || 0), 0);
-  return { bid, ask, buy, sell, sell24, med7, net: got, profit: got - buy, roi: (got - buy) / buy, week, fill7: v7 ? week / v7 : 0, vol24 };
+  return {bid, ask, buy, sell, sell24, med7, net: got, profit: got - buy, roi: (got - buy) / buy, week, fill7: v7 ? week / v7 : 0, vol24};
 }

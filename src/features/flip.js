@@ -3,16 +3,16 @@ import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import * as disk from '../core/cache.js';
-import { settings } from '../core/store.js';
-import { token } from '../core/jobs.js';
-import { flipReal, flipCeiling, flipDepth, buyPlan, holdStats, dealCheck, historyStats, isWeaponCase, quoteUnchanged, groupVariants } from '../core/analysis.js';
-import { parsePrice, toInput, esc, pct, sleep, keepTime } from '../core/util.js';
-import { priceChart } from '../core/pricechart.js';
-import { MIN_BUYER } from '../core/fees.js';
-import { RESEARCH_ITEMS } from './research-items.js';
+import {settings} from '../core/store.js';
+import {token} from '../core/jobs.js';
+import {flipReal, flipCeiling, flipDepth, buyPlan, holdStats, dealCheck, historyStats, isWeaponCase, quoteUnchanged, groupVariants} from '../core/analysis.js';
+import {parsePrice, toInput, esc, pct, sleep, keepTime} from '../core/util.js';
+import {priceChart} from '../core/pricechart.js';
+import {MIN_BUYER} from '../core/fees.js';
+import {RESEARCH_ITEMS} from './research-items.js';
 import * as research from './research.js';
 import * as stickerhunt from './stickerhunt.js';
-import { L, dec, locale } from '../core/i18n.js';
+import {L, dec, locale} from '../core/i18n.js';
 
 const watch = store.bucket('watchlist'); // hash -> {appid, added}
 // items you don't want to see in the scanner: not listed and not even checked (saves requests); restored under "Ukryte"
@@ -28,7 +28,7 @@ const $$ = (sel) => [itemEl, el].flatMap((r) => (r ? [...r.querySelectorAll(sel)
 const setStop = (on) => $$('[data-a="stop"]').forEach((b) => (b.hidden = !on));
 // the rows of the last half hour come back after a reload once, whichever of the two tabs is built first
 let rowsRestored = false;
-const restoreRows = () => { if (!rowsRestored) { rowsRestored = true; loadRows(); } };
+const restoreRows = () => {if (!rowsRestored) {rowsRestored = true; loadRows();}};
 let results = new Map(); // hash -> metrics row (watchlist + scanner)
 let itemView = 'analyze'; // analyze | watch
 const ITEM_VIEWS = ['analyze', 'watch'];
@@ -70,13 +70,13 @@ function renderCats() {
 
 // default upper price = what you can spend right now: the wallet balance Steam reports on the page (funds still
 // on hold after a sale aren't part of it). Under 1 zł (or unknown) the old 50 zł default is used.
-const maxDefault = () => { const b = steam.wallet().balance; return b >= 100 ? b : 5000; };
+const maxDefault = () => {const b = steam.wallet().balance; return b >= 100 ? b : 5000;};
 // Keeps the "do" field equal to the current balance (re-read from Steam, at most once a minute) until you type your
 // own value into it. Returns quietly when Steam doesn't answer, the field then keeps what it had.
 async function syncMax() {
   const f = $('#s-max');
   if (!f?.dataset.auto) return;
-  try { await steam.refreshWallet(); } catch { return; }
+  try {await steam.refreshWallet();} catch {return;}
   if (f.dataset.auto) f.value = toInput(maxDefault());
 }
 
@@ -112,10 +112,10 @@ export function mountItem(root) {
       <div class="tw" id="w-table"></div>
     </section>`;
   root.addEventListener('click', onClick);
-  root.querySelector('#f-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { $('#f-sugg').hidden = true; analyze(); } });
+  root.querySelector('#f-q').addEventListener('keydown', (e) => {if (e.key === 'Enter') {$('#f-sugg').hidden = true; analyze();}});
   // suggestions while typing, in your Steam language: picking one analyses it
   let sT = 0;
-  root.querySelector('#f-q').addEventListener('input', (e) => { clearTimeout(sT); sT = setTimeout(() => suggest(e.target.value), 450); });
+  root.querySelector('#f-q').addEventListener('input', (e) => {clearTimeout(sT); sT = setTimeout(() => suggest(e.target.value), 450);});
   root.querySelector('#f-sugg').addEventListener('click', (e) => {
     const d = e.target.closest('[data-pick]');
     if (!d) return;
@@ -182,7 +182,7 @@ export function mount(root) {
       <div class="tw" id="s-table"></div>
     </section>
     <section data-s="stickers" hidden><div id="sh-root"></div></section>`;
-  stickerhunt.mount(root.querySelector('#sh-root'), { busy: setStop });
+  stickerhunt.mount(root.querySelector('#sh-root'), {busy: setStop});
   root.addEventListener('click', onClick);
   const goalSel = root.querySelector('#s-goal');
   const applyGoal = () => {
@@ -195,7 +195,7 @@ export function mount(root) {
   catPick = Array.isArray(savedCats) ? savedCats.filter((v) => v && CATS.some(([x]) => x === v)) : goalSel.value === 'hold' ? ['case'] : [];
   renderCats();
   const catPop = root.querySelector('#s-cat-pop');
-  root.querySelector('#s-cat').addEventListener('click', () => { catPop.hidden = !catPop.hidden; });
+  root.querySelector('#s-cat').addEventListener('click', () => {catPop.hidden = !catPop.hidden;});
   catPop.addEventListener('click', (e) => {
     e.preventDefault(); // the list stays open for picking several (the label around it would close it)
     const v = e.target.closest('[data-cat]')?.dataset.cat;
@@ -204,11 +204,11 @@ export function mount(root) {
     store.set('flipCats', catPick);
     renderCats();
   });
-  root.addEventListener('click', (e) => { if (!e.target.closest('#s-cat-box')) catPop.hidden = true; });
+  root.addEventListener('click', (e) => {if (!e.target.closest('#s-cat-box')) catPop.hidden = true;});
   applyGoal();
-  root.querySelector('#s-only').onchange = (e) => { store.set('flipOnlyOk', e.target.checked); renderScan(); };
-  goalSel.onchange = () => { store.set('flipGoal2', goalSel.value); applyGoal(); renderScan(); if (itemView === 'watch') renderWatch(); };
-  root.querySelector('#s-max').addEventListener('input', (e) => { delete e.target.dataset.auto; });
+  root.querySelector('#s-only').onchange = (e) => {store.set('flipOnlyOk', e.target.checked); renderScan();};
+  goalSel.onchange = () => {store.set('flipGoal2', goalSel.value); applyGoal(); renderScan(); if (itemView === 'watch') renderWatch();};
+  root.querySelector('#s-max').addEventListener('input', (e) => {delete e.target.dataset.auto;});
   restoreRows();
   renderScan();
   setView(store.get('flipView', 'scan') === 'stickers' ? 'stickers' : 'scan');
@@ -216,7 +216,7 @@ export function mount(root) {
 }
 
 // back on the tab: the balance may have changed since (sales, purchases), refreshWallet asks Steam at most once a minute
-export const show = () => { syncMax(); };
+export const show = () => {syncMax();};
 
 function setView(v) {
   const item = ITEM_VIEWS.includes(v), root = item ? itemEl : el;
@@ -230,32 +230,32 @@ function setView(v) {
 
 function onClick(e) {
   const th = e.target.closest('th[data-sort]');
-  if (th) { sort.click(th.dataset.sort); if (itemEl?.contains(th)) renderWatch(); else renderScan(); return; }
+  if (th) {sort.click(th.dataset.sort); if (itemEl?.contains(th)) renderWatch(); else renderScan(); return;}
   const v = e.target.closest('[data-v]')?.dataset.v;
   if (v) return setView(v);
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.an) return openAnalysis(b.dataset.an, b.dataset.app || 730);
-  if (b.dataset.w) { toggleWatch(b.dataset.w, b.dataset.app || 730); return; }
-  if (b.dataset.bo) { openBuyOrder(b.dataset.bo, +b.dataset.price, b.dataset.app || 730); return; }
-  if (b.dataset.hide) { hidden.set(b.dataset.hide, { at: Date.now(), appid: +(b.dataset.app || 730) }); scanSet.delete(b.dataset.hide); saveRows(); renderScan(); return; }
-  if (b.dataset.unhide) { hidden.del(b.dataset.unhide); renderScan(); return; }
+  if (b.dataset.w) {toggleWatch(b.dataset.w, b.dataset.app || 730); return;}
+  if (b.dataset.bo) {openBuyOrder(b.dataset.bo, +b.dataset.price, b.dataset.app || 730); return;}
+  if (b.dataset.hide) {hidden.set(b.dataset.hide, {at: Date.now(), appid: +(b.dataset.app || 730)}); scanSet.delete(b.dataset.hide); saveRows(); renderScan(); return;}
+  if (b.dataset.unhide) {hidden.del(b.dataset.unhide); renderScan(); return;}
   ({
     analyze,
-    stop: () => { task?.cancel(); research.cancelResearch(); stickerhunt.cancel(); },
-    wadd: async () => { const h = $('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', { h }), 'warn'); toggleWatch(r.hash, 730, true); $('#w-add').value = ''; },
-    wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({ hash, appid: w.appid || 730 })), '#w-table', true),
+    stop: () => {task?.cancel(); research.cancelResearch(); stickerhunt.cancel();},
+    wadd: async () => {const h = $('#w-add').value.trim(); if (!h) return; const r = await resolveHash(h); if (!r) return ui.log(L('flip.notFoundOnTheMarket', {h}), 'warn'); toggleWatch(r.hash, 730, true); $('#w-add').value = '';},
+    wscan: () => runMetrics(Object.entries(watch.all()).map(([hash, w]) => ({hash, appid: w.appid || 730})), '#w-table', true),
     scan,
     sclear: clearScan,
-    shidden: () => { showHidden = !showHidden; renderScan(); },
-    unhideall: () => { hidden.replace({}); showHidden = false; renderScan(); },
+    shidden: () => {showHidden = !showHidden; renderScan();},
+    unhideall: () => {hidden.replace({}); showHidden = false; renderScan();},
     research: () => exportResearch(e.currentTarget),
   })[b.dataset.a]?.();
 }
 
 function toggleWatch(hash, appid, forceAdd = false) {
-  if (watch.get(hash) && !forceAdd) { watch.del(hash); ui.log(L('flip.removedFromWatchlist', { hash })); }
-  else { watch.set(hash, { appid: +appid, added: Date.now() }); ui.log(L('flip.addedToWatchlist', { hash }), 'ok'); }
+  if (watch.get(hash) && !forceAdd) {watch.del(hash); ui.log(L('flip.removedFromWatchlist', {hash}));}
+  else {watch.set(hash, {appid: +appid, added: Date.now()}); ui.log(L('flip.addedToWatchlist', {hash}), 'ok');}
   $$(`[data-w="${CSS.escape(hash)}"]`).forEach((x) => (x.textContent = watch.get(hash) ? '★' : '☆'));
   if (itemView === 'watch') renderWatch();
 }
@@ -273,46 +273,46 @@ async function resolveHash(text) {
   const exactIn = (res) => res.find((r) => r.hash_name.toLowerCase() === low || String(r.name || '').toLowerCase() === low);
   const local = (await searchNames(text, 20))?.results || [];
   let hit = exactIn(local);
-  if (hit) return { hash: hit.hash_name, name: hit.name };
+  if (hit) return {hash: hit.hash_name, name: hit.name};
   const en = steam.uiLanguage() === 'english' ? [] : (await searchNames(text, 20, 'english'))?.results || [];
   hit = exactIn(en);
-  if (hit) return { hash: hit.hash_name, name: hit.name };
+  if (hit) return {hash: hit.hash_name, name: hit.name};
   // the search knows item groups, not every wear: a full English market name typed in is taken as it is (the order
   // book asked for it next says whether it exists)
   const t = text.trim();
-  if (/ \| /.test(t) && /^[ -~™★]+$/.test(t)) return { hash: t, name: t };
+  if (/ \| /.test(t) && /^[ -~™★]+$/.test(t)) return {hash: t, name: t};
   const first = local[0] || en[0];
-  return first ? { hash: first.hash_name, name: first.name, guess: true } : null;
+  return first ? {hash: first.hash_name, name: first.name, guess: true} : null;
 }
 
 async function suggest(text) {
   const box = $('#f-sugg');
-  if (text.trim().length < 3 || parseQuery(text)) { box.hidden = true; return; }
+  if (text.trim().length < 3 || parseQuery(text)) {box.hidden = true; return;}
   box.hidden = false;
   box.innerHTML = `<div class="sub">${L('flip.searching')}</div>`;
   const res = (await searchNames(text.trim()))?.results || [];
   if ($('#f-q').value !== text) return; // typed on meanwhile
-  box.innerHTML = res.length ? ui.suggestRows(res, (x) => ({ hash: x.hash_name })) : `<div class="sub">${L('flip.nothingFound')}</div>`;
+  box.innerHTML = res.length ? ui.suggestRows(res, (x) => ({hash: x.hash_name})) : `<div class="sub">${L('flip.nothingFound')}</div>`;
 }
 
 const parseQuery = (q) => {
   const m = q.match(/market\/listings\/(\d+)\/([^?#]+)/);
-  if (m) return { appid: m[1], hash: decodeURIComponent(m[2]) };
+  if (m) return {appid: m[1], hash: decodeURIComponent(m[2])};
   return null;
 };
 
 // ---------------------------------------------------------------- shared metrics
-const feeMult = () => { const w = steam.wallet(); return 1 + (w.feePercent ?? 0.05) + (w.pubDefault ?? 0.1); };
+const feeMult = () => {const w = steam.wallet(); return 1 + (w.feePercent ?? 0.05) + (w.pubDefault ?? 0.1);};
 const net = (p) => steam.receivedFromBuyer(p);
 const sp = (x, d = 0) => (x == null || !isFinite(x) ? '-' : (x > 0 ? '+' : '') + pct(x, d)); // signed percent
 const cls = (x) => (x == null ? '' : x > 0 ? 'pos' : x < 0 ? 'neg' : '');
-const medianOf = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)]; };
+const medianOf = (a) => {if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)];};
 // the goal is picked in the scanner; the watchlist shows the same columns (before Okazje was opened: the saved goal)
 const goalNow = () => $('#s-goal')?.value || store.get('flipGoal2', 'hold');
 
 function metricsRow(hash, appid, h, po, st, hist) {
   const vol = st?.vol24 ?? po?.volume ?? null; // Steam 24h sales; null = unknown (history not fetched / failed)
-  const fr = hist ? flipReal({ buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist, net }) : null;
+  const fr = hist ? flipReal({buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist, net}) : null;
   const hs = hist ? holdStats(hist, feeMult()) : null;
   return {
     hash, appid, h, vol, st, fr, hs,
@@ -322,48 +322,48 @@ function metricsRow(hash, appid, h, po, st, hist) {
 }
 
 // the "Ocena" column sorts by the verdict you see, best first; inside one verdict by the winter record (holdScore)
-const HOLD_RANK = { ok: 7, wait: 6, thin: 5, young: 4, weak: 3, short: 2, new: 1, cheap: 1, none: 0 };
+const HOLD_RANK = {ok: 7, wait: 6, thin: 5, young: 4, weak: 3, short: 2, new: 1, cheap: 1, none: 0};
 const holdSort = (r) => HOLD_RANK[holdVerdict(r).k] * 1e5 + Math.max(-5e4, Math.min(5e4, r.holdScore ?? -5e4));
 
 /** is this item a candidate to buy and hold? Based on its own record + the two things that mattered in the back-test */
 function holdVerdict(r) {
   const hs = r.hs;
-  if (!hs) return { k: 'none', label: L('flip.noHistory'), c: 'mut', why: L('flip.steamReturnedNoPriceHistory') };
-  if (hs.ageDays < 365) return { k: 'new', label: L('flip.newItem'), c: 'bad', why: L('flip.itHasBeenOnThe') };
-  if (r.h?.lowestSell && r.h.lowestSell < 100) return { k: 'cheap', label: L('flip.tooCheap'), c: 'bad', why: L('flip.below1ZTheMinimum') };
-  let rec = hs.winter ? L('flip.wintersInProfitOfTypically', { wins: hs.winter.wins, n: hs.winter.n, med: sp(hs.winter.med) }) : '';
+  if (!hs) return {k: 'none', label: L('flip.noHistory'), c: 'mut', why: L('flip.steamReturnedNoPriceHistory')};
+  if (hs.ageDays < 365) return {k: 'new', label: L('flip.newItem'), c: 'bad', why: L('flip.itHasBeenOnThe')};
+  if (r.h?.lowestSell && r.h.lowestSell < 100) return {k: 'cheap', label: L('flip.tooCheap'), c: 'bad', why: L('flip.below1ZTheMinimum')};
+  let rec = hs.winter ? L('flip.wintersInProfitOfTypically', {wins: hs.winter.wins, n: hs.winter.n, med: sp(hs.winter.med)}) : '';
   if (isCase(r.hash)) {
     // walk-forward on 36 cases / 161 winters (2026-11-15): age told winners from losers, under 4 years 54% of
     // winters were profitable (typically +13%), older 82% (+39%). The case's own winter record did not: the cases
     // the old "≥3 winters, ≥70% won" gate rejected did no worse than the ones it accepted.
     const age = dec(hs.ageDays / 365, 1);
-    if (hs.ageDays < 4 * 365) return { k: 'young', label: L('flip.tooYoung'), c: 'mid', why: L('flip.onTheMarketForYears', { age }) };
-    rec = L('flip.theCaseIsYearsOld', { age, rec });
+    if (hs.ageDays < 4 * 365) return {k: 'young', label: L('flip.tooYoung'), c: 'mid', why: L('flip.onTheMarketForYears', {age})};
+    rec = L('flip.theCaseIsYearsOld', {age, rec});
   } else {
-    if (!hs.winter || hs.winter.n < 3) return { k: 'short', label: L('flip.historyTooShort'), c: 'mut', why: L('flip.lessThan3WintersOf') };
-    if (!(hs.winter.win >= 0.7 && hs.winter.med > 0.1)) return { k: 'weak', label: L('flip.weakHistory'), c: 'bad', why: L('flip.thatsTooLittleToCount', { rec }) };
+    if (!hs.winter || hs.winter.n < 3) return {k: 'short', label: L('flip.historyTooShort'), c: 'mut', why: L('flip.lessThan3WintersOf')};
+    if (!(hs.winter.win >= 0.7 && hs.winter.med > 0.1)) return {k: 'weak', label: L('flip.weakHistory'), c: 'bad', why: L('flip.thatsTooLittleToCount', {rec})};
   }
-  if (r.vol != null && r.vol < 20) return { k: 'thin', label: L('flip.lowVolume'), c: 'mid', why: L('flip.butOnlyUnitsSellA', { rec, vol: r.vol }) };
-  if (hs.trend30 != null && hs.trend30 < -0.1) return { k: 'wait', label: L('flip.waitItsFalling'), c: 'mid', why: L('flip.butThePriceFellIn', { rec, trend30: pct(-hs.trend30, 0) }) };
-  return { k: 'ok', label: L('flip.candidate'), c: 'ok', why: L('flip.thePriceIsntDroppingSharply', { rec }) };
+  if (r.vol != null && r.vol < 20) return {k: 'thin', label: L('flip.lowVolume'), c: 'mid', why: L('flip.butOnlyUnitsSellA', {rec, vol: r.vol})};
+  if (hs.trend30 != null && hs.trend30 < -0.1) return {k: 'wait', label: L('flip.waitItsFalling'), c: 'mid', why: L('flip.butThePriceFellIn', {rec, trend30: pct(-hs.trend30, 0)})};
+  return {k: 'ok', label: L('flip.candidate'), c: 'ok', why: L('flip.thePriceIsntDroppingSharply', {rec})};
 }
 
 const MIN_FILL_WEEK = 10; // units that must have traded at or below the order price in 7 days, else the order mostly just sits
 /** short flip (you can resell only after the 7-day lock) */
 function flipVerdict(r) {
   const fr = r.fr, sig = r.hs?.sigmaWeek;
-  if (!fr) return { k: 'none', label: L('flip.noData'), c: 'mut', reasons: [L('flip.noOrderBookOrPrice')] };
+  if (!fr) return {k: 'none', label: L('flip.noData'), c: 'mut', reasons: [L('flip.noOrderBookOrPrice')]};
   const reasons = [];
-  if (fr.profit <= 0) reasons.push(fr.sell24 > fr.sell && net(fr.sell24) > fr.buy ? L('flip.theresAProfitOnlyAt', { sell24: steam.fmt(fr.sell24), sell: steam.fmt(fr.sell) }) : L('flip.atThePriceSalesActually'));
+  if (fr.profit <= 0) reasons.push(fr.sell24 > fr.sell && net(fr.sell24) > fr.buy ? L('flip.theresAProfitOnlyAt', {sell24: steam.fmt(fr.sell24), sell: steam.fmt(fr.sell)}) : L('flip.atThePriceSalesActually'));
   if (fr.fill7 === 0) reasons.push(L('flip.inTheLast7Days'));
-  if (r.vol != null && r.vol < settings.minVolume) reasons.push(L('flip.lowVolume24h', { vol: r.vol }));
-  if (fr.profit > 0 && fr.roi < settings.minRoi) reasons.push(L('flip.profitBelow', { minRoi: Math.round(settings.minRoi * 100) }));
+  if (r.vol != null && r.vol < settings.minVolume) reasons.push(L('flip.lowVolume24h', {vol: r.vol}));
+  if (fr.profit > 0 && fr.roi < settings.minRoi) reasons.push(L('flip.profitBelow', {minRoi: Math.round(settings.minRoi * 100)}));
   if (fr.profit > 0 && !reasons.length) {
-    if (fr.week < MIN_FILL_WEEK) return { k: 'slow', label: L('flip.rarelyFills'), c: 'mid', reasons: [L('flip.inTheLast7Days2', { week: fr.week, MIN_FILL_WEEK })] };
-    if (sig != null && fr.roi < sig) return { k: 'risk', label: L('flip.risky'), c: 'mid', reasons: [L('flip.theProfitIsSmallerThan', { roi: sp(fr.roi, 1), sig: pct(sig, 1) })] };
-    return { k: 'ok', label: L('flip.flipPossible'), c: 'ok', reasons: [L('flip.unitAfterTheFeeRemember', { profit: steam.fmt(fr.profit) })] };
+    if (fr.week < MIN_FILL_WEEK) return {k: 'slow', label: L('flip.rarelyFills'), c: 'mid', reasons: [L('flip.inTheLast7Days2', {week: fr.week, MIN_FILL_WEEK})]};
+    if (sig != null && fr.roi < sig) return {k: 'risk', label: L('flip.risky'), c: 'mid', reasons: [L('flip.theProfitIsSmallerThan', {roi: sp(fr.roi, 1), sig: pct(sig, 1)})]};
+    return {k: 'ok', label: L('flip.flipPossible'), c: 'ok', reasons: [L('flip.unitAfterTheFeeRemember', {profit: steam.fmt(fr.profit)})]};
   }
-  return { k: 'no', label: L('flip.flipDoesntPay'), c: 'bad', reasons };
+  return {k: 'no', label: L('flip.flipDoesntPay'), c: 'bad', reasons};
 }
 
 const winterTitle = (hs) => (hs?.winters?.length ? L('flip.bought2229NovemberSold') + hs.winters.map((w) => `${w.y}/${String(w.y + 1).slice(2)}: ${sp(w.r)}`).join('\n') : '');
@@ -373,13 +373,13 @@ async function analyze() {
   let hash = $('#f-q').value.trim();
   let appid = $('#f-app').value || 730;
   const pq = parseQuery(hash);
-  if (pq) { ({ hash, appid } = pq); $('#f-q').value = hash; $('#f-app').value = appid; }
+  if (pq) {({hash, appid} = pq); $('#f-q').value = hash; $('#f-app').value = appid;}
   if (!hash) return;
   // a name in Polish (or any non-market spelling) → the market_hash_name; known names (from the lists) need no search
   if (!pq && +appid === 730 && !results.has(hash) && !itemMeta.get(hash)) {
     const r = await resolveHash(hash);
-    if (!r) { $('#f-out').innerHTML = `<div class="empty">${L('flip.noItemFoundOnThe', { hash: esc(hash) })}</div>`; return; }
-    if (r.hash !== hash) { ui.log(`${L('flip.analysis')}: ${L('flip.is', { hash })} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ''}${r.guess ? L('flip.closestMatch') : ''}`); hash = r.hash; $('#f-q').value = hash; }
+    if (!r) {$('#f-out').innerHTML = `<div class="empty">${L('flip.noItemFoundOnThe', {hash: esc(hash)})}</div>`; return;}
+    if (r.hash !== hash) {ui.log(`${L('flip.analysis')}: ${L('flip.is', {hash})} ${r.name}${r.name !== r.hash ? ` (${r.hash})` : ''}${r.guess ? L('flip.closestMatch') : ''}`); hash = r.hash; $('#f-q').value = hash;}
   }
   const mine = parsePrice($('#f-mine').value);
   const out = $('#f-out');
@@ -388,18 +388,18 @@ async function analyze() {
     const [h, po, hist] = await Promise.all([
       prices.hist(appid, hash),
       prices.steamPrice(appid, hash).catch(() => null),
-      steam.priceHistory(appid, hash, { remember: true }).catch((e) => { ui.log(L('flip.priceHistory') + e.message, 'warn'); return []; }),
+      steam.priceHistory(appid, hash, {remember: true}).catch((e) => {ui.log(L('flip.priceHistory') + e.message, 'warn'); return [];}),
     ]);
     const st = historyStats(hist);
     const row = metricsRow(hash, appid, h, po, st, hist.length ? hist : null);
     results.set(hash, row);
-    const { fr, hs } = row;
-    lastAn = { h, hist, fr };
+    const {fr, hs} = row;
+    lastAn = {h, hist, fr};
     const fv = flipVerdict(row), hv = holdVerdict(row);
     const sell = fr?.sell ?? Math.max(MIN_BUYER, h.lowestSell - 1);
     const deal = !isNaN(mine) ? {
-      now: dealCheck({ price: mine, sellPrice: sell, wallet: steam.wallet() }),
-      med: st.med7 ? dealCheck({ price: mine, sellPrice: st.med7, wallet: steam.wallet() }) : null,
+      now: dealCheck({price: mine, sellPrice: sell, wallet: steam.wallet()}),
+      med: st.med7 ? dealCheck({price: mine, sellPrice: st.med7, wallet: steam.wallet()}) : null,
     } : null;
 
     const depth = (g, n = 6) => g.slice(0, n).map(([p, c], i) => `<tr><td>${steam.fmt(p)}</td><td>${c - (i ? g[i - 1][1] : 0)}</td><td class="sub">${c}</td></tr>`).join('');
@@ -408,7 +408,7 @@ async function analyze() {
 
     out.innerHTML = `
       <div class="row2" style="align-items:center">
-        ${ui.itemCell({ hash, name: m?.name || hash, icon: m?.icon, color: m?.color, appid })}
+        ${ui.itemCell({hash, name: m?.name || hash, icon: m?.icon, color: m?.color, appid})}
         <span class="sp" style="flex:1"></span>
         <button class="b" data-w="${esc(hash)}" data-app="${appid}">${watch.get(hash) ? '★' : '☆'} ${L('flip.watch')}</button>
         ${fr ? `<button class="b go" data-bo="${esc(hash)}" data-price="${fr.buy}" data-app="${appid}" title="${L('flip.anOrderACentAbove')}">${L('flip.placeBuyOrder')} ${steam.fmt(fr.buy)}</button>` : ''}
@@ -417,9 +417,9 @@ async function analyze() {
       <div class="sec-h"><span>${L('flip.longTerm')}</span> <span class="chipst ${hv.c}" style="margin-left:8px">${esc(hv.label)}</span></div>
       <div class="note">${esc(hv.why)}</div>
       ${hs ? `<div class="cards">
-        ${box(L('flip.wintersNovToMay'), hs.winter ? `${hs.winter.wins}/${hs.winter.n} ${L('flip.inProfit')}` : '-', hs.winter ? L('flip.typicallyAfterTheFee', { med: sp(hs.winter.med) }) : L('flip.historyTooShort'), hs.winter ? cls(hs.winter.med) : '')}
-        ${box(L('flip.after1Year'), hs.y1 ? `${pct(hs.y1.win, 0)} ${L('flip.inProfit')}` : '-', hs.y1 ? L('flip.typicallyPeriods', { med: sp(hs.y1.med), n: hs.y1.n }) : '', hs.y1 ? cls(hs.y1.med) : '')}
-        ${box(L('flip.after2Years'), hs.y2 ? `${pct(hs.y2.win, 0)} ${L('flip.inProfit')}` : '-', hs.y2 ? L('flip.typicallyPeriods', { med: sp(hs.y2.med), n: hs.y2.n }) : '', hs.y2 ? cls(hs.y2.med) : '')}
+        ${box(L('flip.wintersNovToMay'), hs.winter ? `${hs.winter.wins}/${hs.winter.n} ${L('flip.inProfit')}` : '-', hs.winter ? L('flip.typicallyAfterTheFee', {med: sp(hs.winter.med)}) : L('flip.historyTooShort'), hs.winter ? cls(hs.winter.med) : '')}
+        ${box(L('flip.after1Year'), hs.y1 ? `${pct(hs.y1.win, 0)} ${L('flip.inProfit')}` : '-', hs.y1 ? L('flip.typicallyPeriods', {med: sp(hs.y1.med), n: hs.y1.n}) : '', hs.y1 ? cls(hs.y1.med) : '')}
+        ${box(L('flip.after2Years'), hs.y2 ? `${pct(hs.y2.win, 0)} ${L('flip.inProfit')}` : '-', hs.y2 ? L('flip.typicallyPeriods', {med: sp(hs.y2.med), n: hs.y2.n}) : '', hs.y2 ? cls(hs.y2.med) : '')}
         ${box(L('flip.vs1YearAvg'), sp(hs.vsYear), L('flip.priceNowAgainstThe12'), cls(hs.vsYear))}
         ${box(L('flip.30Days'), sp(hs.trend30), L('flip.priceChangeOverTheLast'), cls(hs.trend30))}
       </div>
@@ -428,20 +428,20 @@ async function analyze() {
       <div class="sec-h"><span>${L('flip.quickFlipSoldAfterThe')}</span> <span class="chipst ${fv.c}" style="margin-left:8px">${esc(fv.label)}</span></div>
       <div class="note">${fv.reasons.map(esc).join(' · ')}</div>
       <div class="cards">
-        ${box(L('flip.buyOrder'), fr ? steam.fmt(fr.buy) : '-', L('flip.topOfTheBookOrders', { highestBuy: steam.fmt(h.highestBuy), buyCount: h.buyCount }))}
-        ${box(L('flip.sellActualSales'), fr ? steam.fmt(fr.sell) : '-', `${fr && fr.sell24 > fr.sell ? `<span class="warn">${L('flip.todayICountTheTypical', { sell24: steam.fmt(fr.sell24) })}</span> · ` : ''}${L('flip.lowestListingListings', { lowestSell: steam.fmt(h.lowestSell), sellCount: h.sellCount })}`)}
-        ${box(L('flip.profitUnitFlip'), fr ? steam.fmt(fr.profit) : '-', fr ? L('flip.youGetBuy', { net: steam.fmt(fr.net), buy: steam.fmt(fr.buy) }) : '', fr ? cls(fr.profit) : '')}
+        ${box(L('flip.buyOrder'), fr ? steam.fmt(fr.buy) : '-', L('flip.topOfTheBookOrders', {highestBuy: steam.fmt(h.highestBuy), buyCount: h.buyCount}))}
+        ${box(L('flip.sellActualSales'), fr ? steam.fmt(fr.sell) : '-', `${fr && fr.sell24 > fr.sell ? `<span class="warn">${L('flip.todayICountTheTypical', {sell24: steam.fmt(fr.sell24)})}</span> · ` : ''}${L('flip.lowestListingListings', {lowestSell: steam.fmt(h.lowestSell), sellCount: h.sellCount})}`)}
+        ${box(L('flip.profitUnitFlip'), fr ? steam.fmt(fr.profit) : '-', fr ? L('flip.youGetBuy', {net: steam.fmt(fr.net), buy: steam.fmt(fr.buy)}) : '', fr ? cls(fr.profit) : '')}
         ${box('ROI', fr ? sp(fr.roi, 1) : '-', L('flip.afterTheFee'), fr ? cls(fr.roi) : '')}
         ${box(L('flip.weeklySwing'), hs?.sigmaWeek != null ? `±${pct(hs.sigmaWeek, 1)}` : '-', L('flip.typicalPriceChangeIn7'))}
-        ${box(L('flip.fillChance'), fr ? `${fr.week} ${L('flip.pcs')}` : '-', fr ? L('flip.soldIn7DaysAt', { fill7: pct(fr.fill7, 0) }) : '', fr && fr.week < MIN_FILL_WEEK ? 'warn' : '')}
-        ${box(L('flip.volume'), `${st.vol24 || po?.volume || 0}<span class="sub"> /24h</span>`, L('flip.7Days', { vol7: st.vol7 }))}
+        ${box(L('flip.fillChance'), fr ? `${fr.week} ${L('flip.pcs')}` : '-', fr ? L('flip.soldIn7DaysAt', {fill7: pct(fr.fill7, 0)}) : '', fr && fr.week < MIN_FILL_WEEK ? 'warn' : '')}
+        ${box(L('flip.volume'), `${st.vol24 || po?.volume || 0}<span class="sub"> /24h</span>`, L('flip.7Days', {vol7: st.vol7}))}
         ${box(L('flip.median7dAvg30d'), steam.fmt(st.med7), `30d: ${steam.fmt(st.avg30)} · min/max 7d ${steam.fmt(st.min7)}-${steam.fmt(st.max7)}`)}
         ${box(L('flip.breakEven'), fr ? steam.fmt(steam.buyerFromReceived(fr.buy)) : '-', L('flip.minSalePriceToCome'))}
       </div>
       <div id="f-plan"></div>
-      ${deal ? `<div class="note" style="font-size:13px">${L('flip.yourPurchaseForSellingNow', { mine: steam.fmt(mine), sell: steam.fmt(sell), net: steam.fmt(deal.now.net) })} <b class="${deal.now.profit >= 0 ? 'pos' : 'neg'}">${steam.fmt(deal.now.profit)} (${pct(deal.now.roi)})</b>${deal.med ? `${L('flip.atThe7dMedian')} <b class="${deal.med.profit >= 0 ? 'pos' : 'neg'}">${steam.fmt(deal.med.profit)}</b>` : ''}. ${L('flip.toComeOutEvenList')} <b>${steam.fmt(deal.now.breakEven)}</b>.</div>` : ''}
+      ${deal ? `<div class="note" style="font-size:13px">${L('flip.yourPurchaseForSellingNow', {mine: steam.fmt(mine), sell: steam.fmt(sell), net: steam.fmt(deal.now.net)})} <b class="${deal.now.profit >= 0 ? 'pos' : 'neg'}">${steam.fmt(deal.now.profit)} (${pct(deal.now.roi)})</b>${deal.med ? `${L('flip.atThe7dMedian')} <b class="${deal.med.profit >= 0 ? 'pos' : 'neg'}">${steam.fmt(deal.med.profit)}</b>` : ''}. ${L('flip.toComeOutEvenList')} <b>${steam.fmt(deal.now.breakEven)}</b>.</div>` : ''}
       <div id="f-chart"></div>`;
-    priceChart(out.querySelector('#f-chart'), { points: hist, bid: fr?.bid, ask: h.lowestSell, fmt: (v) => steam.fmt(Math.round(v)) });
+    priceChart(out.querySelector('#f-chart'), {points: hist, bid: fr?.bid, ask: h.lowestSell, fmt: (v) => steam.fmt(Math.round(v))});
     renderPlan();
     const bookHead = `<tr><th>${L('flip.price')}</th><th>${L('flip.qty')}</th><th>${L('flip.cumul')}</th></tr>`;
     out.insertAdjacentHTML('beforeend', `
@@ -459,28 +459,28 @@ let lastAn = null; // data of the analysed item, so changing the quantity doesn'
 function renderPlan() {
   const box = $('#f-plan');
   if (!box || !lastAn) return;
-  const { h, hist, fr } = lastAn;
+  const {h, hist, fr} = lastAn;
   const qty = Math.max(1, Math.min(1000, Math.floor(+$('#f-n').value) || 1));
   const sell = fr?.sell ?? (h.lowestSell ? Math.max(MIN_BUYER, h.lowestSell - 1) : null);
-  const p = sell ? buyPlan({ buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist, net, sell, from: fr?.buy, qty, minRoi: settings.minRoi }) : null;
-  if (!p) { box.innerHTML = ''; return; }
+  const p = sell ? buyPlan({buyGraph: h.buyGraph, sellGraph: h.sellGraph, points: hist, net, sell, from: fr?.buy, qty, minRoi: settings.minRoi}) : null;
+  if (!p) {box.innerHTML = ''; return;}
   const n = p.now;
   const szt = `${qty} ${L('flip.pcs')}`;
   const nowTxt = n.short != null
-    ? L('flip.youCantBuyRightAway', { szt, listed: n.listed })
-    : L('flip.rightAwaySetTheOrder', { szt, price: steam.fmt(n.price), total: steam.fmt(n.total), qty: qty > 1 ? L('flip.onAverageAUnitEach', { avg: steam.fmt(Math.round(n.avg)) }) : '' })
-      + ` <b class="${cls(n.profit)}">${steam.fmt(n.profit)} (${sp(n.roi, 1)})</b>.${p.cheap ? ` ${L('flip.listingsAtOrCheaper', { maxRoi: steam.fmt(p.maxRoi) })} <b>${p.cheap}</b>.` : ''}`;
-  const mark = (x) => (x.price === p.maxZero ? L('flip.breakEven2') : x.price === p.maxRoi ? L('flip.highestWithProfit', { minRoi: Math.round(settings.minRoi * 100) }) : x.price === fr?.buy ? L('flip.justAboveTheOrdersIn') : '');
+    ? L('flip.youCantBuyRightAway', {szt, listed: n.listed})
+    : L('flip.rightAwaySetTheOrder', {szt, price: steam.fmt(n.price), total: steam.fmt(n.total), qty: qty > 1 ? L('flip.onAverageAUnitEach', {avg: steam.fmt(Math.round(n.avg))}) : ''})
+      + ` <b class="${cls(n.profit)}">${steam.fmt(n.profit)} (${sp(n.roi, 1)})</b>.${p.cheap ? ` ${L('flip.listingsAtOrCheaper', {maxRoi: steam.fmt(p.maxRoi)})} <b>${p.cheap}</b>.` : ''}`;
+  const mark = (x) => (x.price === p.maxZero ? L('flip.breakEven2') : x.price === p.maxRoi ? L('flip.highestWithProfit', {minRoi: Math.round(settings.minRoi * 100)}) : x.price === fr?.buy ? L('flip.justAboveTheOrdersIn') : '');
   box.innerHTML = `
-    <div class="sec-h"><span>${L('flip.upToWhatPriceTo')}</span> <span class="sub" style="margin-left:8px">${L('flip.sellingAtYouGet', { sell: steam.fmt(p.sell), got: steam.fmt(p.got) })}</span></div>
-    <div class="note">${L('flip.itPaysToBuyUp', { maxRoi: steam.fmt(p.maxRoi), minRoi: Math.round(settings.minRoi * 100), maxZero: steam.fmt(p.maxZero) })} ${nowTxt}</div>
-    <table style="width:auto;margin:0 14px 10px"><thead><tr><th>${L('flip.orderPrice')}</th><th>${L('flip.profitUnit')}</th><th>${L('flip.soldThisCheap7Days')}</th><th>${L('flip.ordersAheadOfYou')}</th><th>${L('flip.inAbout', { szt })}</th><th></th></tr></thead><tbody>
+    <div class="sec-h"><span>${L('flip.upToWhatPriceTo')}</span> <span class="sub" style="margin-left:8px">${L('flip.sellingAtYouGet', {sell: steam.fmt(p.sell), got: steam.fmt(p.got)})}</span></div>
+    <div class="note">${L('flip.itPaysToBuyUp', {maxRoi: steam.fmt(p.maxRoi), minRoi: Math.round(settings.minRoi * 100), maxZero: steam.fmt(p.maxZero)})} ${nowTxt}</div>
+    <table style="width:auto;margin:0 14px 10px"><thead><tr><th>${L('flip.orderPrice')}</th><th>${L('flip.profitUnit')}</th><th>${L('flip.soldThisCheap7Days')}</th><th>${L('flip.ordersAheadOfYou')}</th><th>${L('flip.inAbout', {szt})}</th><th></th></tr></thead><tbody>
     ${p.ladder.map((x) => `<tr style="${x.price === p.maxRoi ? 'background:rgba(164,208,7,.08)' : ''}">
       <td><b>${steam.fmt(x.price)}</b></td>
       <td class="${cls(x.profit)}">${steam.fmt(x.profit)} <span class="sub">${sp(x.roi, 1)}</span></td>
       <td>${x.week} ${L('flip.pcs')} <span class="sub">${pct(x.share, 0)} ${L('flip.ofVolume')}</span></td>
       <td>${x.ahead}</td>
-      <td>${x.days == null ? `<span class="neg">${L('flip.nobodySoldThisCheap')}</span>` : x.days < 1 ? L('flip.lessThanADay') : x.days > 60 ? `<span class="warn">${L('flip.over2Months')}</span>` : L('flip.days', { days: Math.ceil(x.days) })}</td>
+      <td>${x.days == null ? `<span class="neg">${L('flip.nobodySoldThisCheap')}</span>` : x.days < 1 ? L('flip.lessThanADay') : x.days > 60 ? `<span class="warn">${L('flip.over2Months')}</span>` : L('flip.days', {days: Math.ceil(x.days)})}</td>
       <td class="sub">${mark(x)}</td></tr>`).join('')}
     </tbody></table>
     <div class="note" style="padding-top:0">${L('flip.theTimeIsAnEstimate')}</div>`;
@@ -492,7 +492,7 @@ async function runMetrics(list, target, isWatch, preFilter = null) {
   task = token();
   setStop(true);
   let i = 0, lastRender = 0;
-  for (const { hash, appid } of list) {
+  for (const {hash, appid} of list) {
     if (task.cancelled) break;
     ui.progress(++i, list.length);
     // the scanner reuses a full check from the last half hour; the watchlist button always asks for fresh data
@@ -506,10 +506,10 @@ async function runMetrics(list, target, isWatch, preFilter = null) {
       ]);
       if (preFilter && !preFilter(h)) continue;
       results.set(hash, metricsRow(hash, appid, h, null, hist ? historyStats(hist) : null, hist));
-      if (Date.now() - lastRender > 400 || i === list.length) { lastRender = Date.now(); isWatch ? renderWatch() : renderScan(); }
+      if (Date.now() - lastRender > 400 || i === list.length) {lastRender = Date.now(); isWatch ? renderWatch() : renderScan();}
     } catch (e) {
       ui.log(`${hash}: ${e.message}`, 'err');
-      if (e.status === 429) { ui.log(L('flip.steamLimitStoppedTryAgain'), 'warn'); break; }
+      if (e.status === 429) {ui.log(L('flip.steamLimitStoppedTryAgain'), 'warn'); break;}
     }
   }
   ui.progress(0);
@@ -536,7 +536,7 @@ function seasonNote(rows) {
   const cs = rows.filter((r) => r.hs && r.hs.ageDays >= 365 && isCase(r.hash));
   const t = medianOf(cs.map((r) => r.hs.trend30).filter((x) => x != null)), y = medianOf(cs.map((r) => r.hs.vsYear).filter((x) => x != null));
   const mk = cs.length >= 3 && t != null
-    ? L('flip.oldCasesInThisScan', { t: cls(t), t2: sp(t), y: cls(y), y2: sp(y) })
+    ? L('flip.oldCasesInThisScan', {t: cls(t), t2: sp(t), y: cls(y), y2: sp(y)})
       + (t < -0.1 ? L('flip.theMarketIsStillFalling') : '')
     : '';
   return `${txt}${mk} <span class="sub">${L('flip.numbersFromResearchOn108')}</span>`;
@@ -579,7 +579,7 @@ function renderScan() {
   if (goal === 'hold') {
     const ok = (r) => holdVerdict(r).k === 'ok';
     const wait = rows.filter((r) => holdVerdict(r).k === 'wait').length;
-    renderTable('#s-table', rows, false, `${hiddenNote()}${ageNote(rows)}${seasonNote(rows)}<br>${L('flip.ofAreCandidates', { ok: rows.filter(ok).length, rows: rows.length, wait: wait ? L('flip.haveAGoodHistoryBut', { wait }) : '' })}`, ok, 'hold');
+    renderTable('#s-table', rows, false, `${hiddenNote()}${ageNote(rows)}${seasonNote(rows)}<br>${L('flip.ofAreCandidates', {ok: rows.filter(ok).length, rows: rows.length, wait: wait ? L('flip.haveAGoodHistoryBut', {wait}) : ''})}`, ok, 'hold');
     return;
   }
   const ok = (r) => flipVerdict(r).k === 'ok';
@@ -596,9 +596,9 @@ function renderScan() {
     limit: `<span class="warn">${L('flip.steamIsLimitingRequestsTry')}</span>`,
     error: `<span class="err">${L('flip.error')}</span>`,
   };
-  const progress = fd ? L('flip.foundChecked', { found: fd.found, checked: fd.checked, want: fd.want === Infinity ? '' : L('flip.of', { want: fd.want }), total: fd.walk?.total ? L('flip.positionOfOnSteamsList', { pos: fd.walk.pos, total: fd.walk.total }) : '', risky: fd.risky ? L('flip.risky2', { risky: fd.risky, onlyOk: onlyOk ? L('flip.hiddenUntickProfitableOnly') : L('flip.onTheListGreyedOut') }) : '', skipped: fd.skipped ? L('flip.skippedCheckedRecently', { skipped: fd.skipped }) : '', failed: fd.failed ? L('flip.withoutData', { failed: fd.failed }) : '' }) + ` · ${FIND_STATE[fd.state]}<br>` : '';
+  const progress = fd ? L('flip.foundChecked', {found: fd.found, checked: fd.checked, want: fd.want === Infinity ? '' : L('flip.of', {want: fd.want}), total: fd.walk?.total ? L('flip.positionOfOnSteamsList', {pos: fd.walk.pos, total: fd.walk.total}) : '', risky: fd.risky ? L('flip.risky2', {risky: fd.risky, onlyOk: onlyOk ? L('flip.hiddenUntickProfitableOnly') : L('flip.onTheListGreyedOut')}) : '', skipped: fd.skipped ? L('flip.skippedCheckedRecently', {skipped: fd.skipped}) : '', failed: fd.failed ? L('flip.withoutData', {failed: fd.failed}) : ''}) + ` · ${FIND_STATE[fd.state]}<br>` : '';
   const empty = fd ? (fd.state === 'run' ? L('flip.nothingPassedSoFarStill') : notOk ? L('flip.noItemGotTheFlip') : L('flip.noCheckedItemPassedLower')) : L('flip.setTheFiltersAndClick');
-  const rule = L('flip.anItemPassesWithA', { minRoi: Math.round(minRoi * 100), MIN_FILL_WEEK, minVol });
+  const rule = L('flip.anItemPassesWithA', {minRoi: Math.round(minRoi * 100), MIN_FILL_WEEK, minVol});
   renderTable('#s-table', onlyOk ? rows.filter(ok) : rows, false, `${hiddenNote()}${ageNote(rows)}${progress}${rule}`, ok, 'flip', empty);
 }
 function renderWatch() {
@@ -614,7 +614,7 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
     buy: (r) => r.fr?.buy, profit: (r) => r.fr?.profit, roi: (r) => r.fr?.roi, sigma: (r) => r.hs?.sigmaWeek, fill: (r) => r.fr?.fill7,
     winter: (r) => (r.hs?.winter ? r.hs.winter.win + r.hs.winter.med / 100 : null), y1: (r) => r.hs?.y1?.med, y2: (r) => r.hs?.y2?.med,
     vsyear: (r) => r.hs?.vsYear, trend: (r) => r.hs?.trend30, hold: holdSort,
-    verdict: (r) => ({ ok: 4, risk: 3, slow: 2, no: 1, none: 0 }[flipVerdict(r).k] * 10 + (r.fr?.roi ?? -1)), // best verdict first, then ROI
+    verdict: (r) => ({ok: 4, risk: 3, slow: 2, no: 1, none: 0}[flipVerdict(r).k] * 10 + (r.fr?.roi ?? -1)), // best verdict first, then ROI
   });
   const th = (k, t) => `<th data-sort="${k}">${t}${sort.arrow(k)}</th>`;
   const meta = itemMeta.all();
@@ -626,12 +626,12 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
   const rec = (x) => (x ? `<b>${pct(x.win, 0)}</b> <span class="${cls(x.med)}">${sp(x.med)}</span>` : '<span class="sub">-</span>');
   const actions = (r) => `<td style="white-space:nowrap"><button class="b s" data-an="${esc(r.hash)}" data-app="${r.appid}">${L('flip.analysis')}</button>
         <button class="b s" data-w="${esc(r.hash)}" data-app="${r.appid}" title="${L('flip.watch')}">${watch.get(r.hash) ? '★' : '☆'}</button>
-        ${r.fr ? `<button class="b s" data-bo="${esc(r.hash)}" data-price="${r.fr.buy}" data-app="${r.appid}" title="${L('flip.placeABuyOrderFor', { buy: steam.fmt(r.fr.buy) })}" aria-label="${L('flip.order')}">+</button>` : ''}
+        ${r.fr ? `<button class="b s" data-bo="${esc(r.hash)}" data-price="${r.fr.buy}" data-app="${r.appid}" title="${L('flip.placeABuyOrderFor', {buy: steam.fmt(r.fr.buy)})}" aria-label="${L('flip.order')}">+</button>` : ''}
         ${isWatch ? '' : `<button class="b s" data-hide="${esc(r.hash)}" data-app="${r.appid}" title="${L('flip.hideItTheScannerWont')}">✕</button>`}</td>`;
   $(target).innerHTML = (header ? `<div class="note">${header}</div>` : '') + `<table class="flipt"><thead><tr>${head}</tr></thead><tbody>${sorted.length ? sorted.map((r) => {
       const m = meta[r.hash] || {};
       const ok = good ? good(r) : true;
-      const name = `<td>${ui.itemCell({ hash: r.hash, name: m.name || r.hash, icon: m.icon || r.icon, color: m.color, appid: r.appid })}</td>`;
+      const name = `<td>${ui.itemCell({hash: r.hash, name: m.name || r.hash, icon: m.icon || r.icon, color: m.color, appid: r.appid})}</td>`;
       const hs = r.hs, fr = r.fr;
       let body;
       if (hold) {
@@ -646,12 +646,12 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
         body = `${name}<td><span class="chipst ${v.c}" title="${esc(v.reasons.join(' · '))}">${esc(v.label)}</span></td>
           <td class="${fr ? cls(fr.profit) : ''}"><b>${fr ? steam.fmt(fr.profit) : '-'}</b></td><td class="${fr ? cls(fr.roi) : ''}">${fr ? sp(fr.roi, 1) : '-'}</td>
           <td>${fr ? steam.fmt(fr.buy) : '-'}</td>
-          <td${fr && fr.sell24 > fr.sell ? ` title="${L('flip.todaySalesGoAtBut', { sell24: steam.fmt(fr.sell24) })}"` : ''}>${fr ? `${steam.fmt(fr.sell)}<div class="sub">${L('flip.youGet')} ${steam.fmt(fr.net)}</div>` : '-'}</td>
+          <td${fr && fr.sell24 > fr.sell ? ` title="${L('flip.todaySalesGoAtBut', {sell24: steam.fmt(fr.sell24)})}"` : ''}>${fr ? `${steam.fmt(fr.sell)}<div class="sub">${L('flip.youGet')} ${steam.fmt(fr.net)}</div>` : '-'}</td>
           <td class="${fr && sig != null && fr.roi > 0 && fr.roi < sig ? 'warn' : ''}">${sig != null ? '±' + pct(sig, 1) : '-'}</td>
           <td class="${fr && fr.week === 0 ? 'neg' : fr && fr.week < MIN_FILL_WEEK ? 'warn' : ''}"${fr ? ` title="${pct(fr.fill7, 0)} ${L('flip.ofVolume')}"` : ''}>${fr ? `${fr.week} ${L('flip.pcs')}<div class="sub">${pct(fr.fill7, 0)}</div>` : '-'}</td>${volCell(r)}`;
       }
       return `<tr style="${good && !ok ? 'opacity:.55' : ''}">${body}${actions(r)}</tr>`;
-    }).join('') : `<tr><td colspan="${cols}" class="empty">${isWatch ? (Object.keys(watch.all()).length ? `${L('flip.youWatchClickScanWatchlist', { watch: Object.keys(watch.all()).length })}: ${Object.keys(watch.all()).slice(0, 8).map(esc).join(', ')}${Object.keys(watch.all()).length > 8 ? '…' : ''}` : L('flip.addItemsToTheWatchlist')) : esc(empty)}</td></tr>`}</tbody></table>`;
+    }).join('') : `<tr><td colspan="${cols}" class="empty">${isWatch ? (Object.keys(watch.all()).length ? `${L('flip.youWatchClickScanWatchlist', {watch: Object.keys(watch.all()).length})}: ${Object.keys(watch.all()).slice(0, 8).map(esc).join(', ')}${Object.keys(watch.all()).length > 8 ? '…' : ''}` : L('flip.addItemsToTheWatchlist')) : esc(empty)}</td></tr>`}</tbody></table>`;
 }
 
 /**
@@ -665,20 +665,20 @@ function renderTable(target, rows, isWatch, header = '', good = null, goal = 'fl
  * middle of the list. Steam does that under load, an empty page with total_count 0 that looks exactly like the end
  * of the list, so an empty page before the known total is asked for again (after 5, 15, 30, 60 s) instead of trusted.
  */
-async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, fn, info = {}) {
+async function eachCandidate({cats, nameOk, q, min, max, minListings, fresh}, fn, info = {}) {
   const meta = itemMeta;
   const types = cats.map((c) => c.replace(/^tag_/, ''));
   const query = String(q || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(); // a "|" makes the search find nothing
   // Steam's price filter is a little loose (asked from 60 zł, it gave a 59,38 zł listing): asked a bit wider, the
   // exact range is checked on every item
-  const price = { eCurrency: steam.wallet().currency, ...(min > 0 ? { unMin: Math.floor(min * 0.95) } : {}), ...(Number.isFinite(max) ? { unMax: Math.ceil(max * 1.05) } : {}) };
+  const price = {eCurrency: steam.wallet().currency, ...(min > 0 ? {unMin: Math.floor(min * 0.95)} : {}), ...(Number.isFinite(max) ? {unMax: Math.ceil(max * 1.05)} : {})};
   const range = `${price.unMin ?? ''}-${price.unMax ?? ''}`;
   // a page of the list is reused for a few minutes (Ustawienia → pamięć danych rynku), never an empty one
   const fetchPage = (at) => disk.cached(`qs|730|${types.join(',')}|${query}|${range}|${at}`, fresh ? 0 : disk.ttl(),
-    () => steam.marketSearchPage({ appid: 730, start: at, strQuery: query, ...(types.length ? { filters: { Type: types } } : {}), price }, steam.uiLanguage()), (x) => x?.results?.length > 0);
+    () => steam.marketSearchPage({appid: 730, start: at, strQuery: query, ...(types.length ? {filters: {Type: types}} : {}), price}, steam.uiLanguage()), (x) => x?.results?.length > 0);
   const variantsOf = (r) => disk.cached(`qv|${r.group}|${range}`, fresh ? 0 : 3 * 3600000,
     async () => {
-      const d = await steam.listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price });
+      const d = await steam.listingsForItem({appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price});
       // no answer isn't "no variants": not kept, the group is asked again next time
       if (!d) throw new Error('no answer');
       return groupVariants(r.hash_name, d);
@@ -692,7 +692,7 @@ async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, 
     walked.add(c.hash);
     if (task.cancelled) return 'cancel';
     info.pos = pos;
-    return (await fn(c, { pos, total })) === false ? 'stop' : null;
+    return (await fn(c, {pos, total})) === false ? 'stop' : null;
   };
   while (start < total) {
     if (task.cancelled) return 'cancel';
@@ -707,30 +707,30 @@ async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, 
       if (start === 0 && empties >= 1) return 'end'; // really nothing matches the search
       if (empties >= WAIT.length) return 'stall';
       const secs = WAIT[empties++];
-      if (start > 0) ui.log(L('flip.scannerSteamReturnedAnEmpty', { start, secs, total: info.total ? L('flip.of2', { total: info.total }) : '' }), 'warn');
+      if (start > 0) ui.log(L('flip.scannerSteamReturnedAnEmpty', {start, secs, total: info.total ? L('flip.of2', {total: info.total}) : ''}), 'warn');
       for (let i = 0; i < secs && !task.cancelled && !info.stop?.(); i++) await sleep(1000);
       continue;
     }
     empties = 0;
     if (info.readAhead && start + res.length < total) {
-      ahead = { at: start + res.length, p: fetchPage(start + res.length) };
+      ahead = {at: start + res.length, p: fetchPage(start + res.length)};
       ahead.p.catch(() => {}); // a failure is handled when the walk gets to that page
     }
     for (let i = 0; i < res.length; i++) {
       const r = res[i], pos = start + i + 1;
-      const look = { name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, appid: 730 };
+      const look = {name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, appid: 730};
       let end = null;
       if (!r.group) {
         // one item: the row is its real cheapest listing and number of listings
         if (!(r.sell_price >= min && r.sell_price <= max && r.sell_listings >= minListings)) continue;
         if (!meta.get(r.hash_name)) meta.set(r.hash_name, look);
-        end = await give({ hash: r.hash_name, appid: 730, quote: { low: r.sell_price, sell: r.sell_listings } }, pos);
+        end = await give({hash: r.hash_name, appid: 730, quote: {low: r.sell_price, sell: r.sell_listings}}, pos);
       } else {
         if (task.cancelled) return 'cancel';
-        const vs = await variantsOf(r).catch((e) => { if (e.status === 429) throw e; return []; });
+        const vs = await variantsOf(r).catch((e) => {if (e.status === 429) throw e; return [];});
         for (const h of vs) {
-          if (!meta.get(h)) meta.set(h, { ...look, name: h });
-          end = await give({ hash: h, appid: 730, quote: null, verify: true }, pos);
+          if (!meta.get(h)) meta.set(h, {...look, name: h});
+          end = await give({hash: h, appid: 730, quote: null, verify: true}, pos);
           if (end) break;
         }
       }
@@ -742,7 +742,7 @@ async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, 
   return task.cancelled ? 'cancel' : 'end';
 }
 /** a skin variant's own order book against the scan's price range and minimum number of listings */
-const inRange = (h, { min, max, minListings }) => !!h && h.lowestSell >= min && h.lowestSell <= max && (h.sellCount || 0) >= minListings;
+const inRange = (h, {min, max, minListings}) => !!h && h.lowestSell >= min && h.lowestSell <= max && (h.sellCount || 0) >= minListings;
 
 const quick = new Map(); // hash -> { at, max }: best-case flip ROI from the order book alone (see flipCeiling)
 const FRESH = 30 * 60000; // a full check from this session is reused for half an hour
@@ -776,7 +776,7 @@ let findState = null; // progress of the "search until found" flip scan (shown a
 // without the order-book graphs and the raw history stats. Rows older than FRESH are dropped on load. A new scan
 // reuses the restored rows exactly like the ones checked in this session, so nothing is asked from Steam twice.
 const ROWS_KEY = 'flipRows';
-const slimRow = (r) => ({ ...r, st: undefined, h: r.h ? Object.fromEntries(Object.entries(r.h).filter(([, v]) => v == null || typeof v !== 'object')) : r.h });
+const slimRow = (r) => ({...r, st: undefined, h: r.h ? Object.fromEntries(Object.entries(r.h).filter(([, v]) => v == null || typeof v !== 'object')) : r.h});
 let saveTimer = 0;
 function saveRows(now = false) {
   clearTimeout(saveTimer);
@@ -786,7 +786,7 @@ function saveRows(now = false) {
     store.set(ROWS_KEY, {
       v: 1, set: [...scanSet].filter((h) => results.has(h)), rows,
       // a scan cut off by the reload is shown as stopped; Infinity doesn't survive JSON
-      find: fd ? { ...fd, want: fd.want === Infinity ? null : fd.want, state: fd.state === 'run' ? 'cancel' : fd.state, walk: { pos: fd.walk?.pos, total: fd.walk?.total } } : null,
+      find: fd ? {...fd, want: fd.want === Infinity ? null : fd.want, state: fd.state === 'run' ? 'cancel' : fd.state, walk: {pos: fd.walk?.pos, total: fd.walk?.total}} : null,
     });
   };
   if (now) run(); else saveTimer = setTimeout(run, 3000);
@@ -795,18 +795,18 @@ function loadRows() {
   const s = store.get(ROWS_KEY, null);
   if (!s || s.v !== 1 || !Array.isArray(s.rows)) return false;
   const rows = s.rows.filter((r) => r && r.hash && Date.now() - r.at < FRESH);
-  if (!rows.length) { store.del(ROWS_KEY); return false; }
+  if (!rows.length) {store.del(ROWS_KEY); return false;}
   for (const r of rows) if (!results.has(r.hash)) results.set(r.hash, r);
   scanSet = new Set((s.set || []).filter((h) => results.has(h)));
-  findState = s.find && scanSet.size ? { ...s.find, want: s.find.want ?? Infinity, walk: s.find.walk || {} } : null;
+  findState = s.find && scanSet.size ? {...s.find, want: s.find.want ?? Infinity, walk: s.find.walk || {}} : null;
   return true;
 }
 // "these numbers are from 20:34", shown once the oldest row on the list is more than a minute old
 const ageNote = (rows) => {
   const oldest = rows.length ? Math.min(...rows.map((r) => r.at)) : 0;
   if (!oldest || scanning || Date.now() - oldest < 60000) return '';
-  const hm = (t) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
-  return `<span class="sub">${L('flip.resultsFromIKeepThem', { oldest: hm(oldest), oldest2: hm(oldest + FRESH) })}</span><br>`;
+  const hm = (t) => new Date(t).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'});
+  return `<span class="sub">${L('flip.resultsFromIKeepThem', {oldest: hm(oldest), oldest2: hm(oldest + FRESH)})}</span><br>`;
 };
 async function scan() {
   if (scanning) return;
@@ -847,7 +847,7 @@ async function scan() {
       else {
         findState = null;
         scanSet = new Set(list.map((c) => c.hash));
-        ui.log(L('flip.scannerCheckingItemsInThe', { list: list.length, min: Math.max(1, Math.ceil(list.length / 60)) }));
+        ui.log(L('flip.scannerCheckingItemsInThe', {list: list.length, min: Math.max(1, Math.ceil(list.length / 60))}));
         renderScan();
         await runMetrics(list, '#s-table', false);
         renderScan();
@@ -879,23 +879,23 @@ async function scanFind(filters) {
   const useSeen = $('#s-skip').checked;
   store.set('flipSkipSeen', useSeen);
   scanSet = new Set();
-  const st = (findState = { want, checked: 0, found: 0, risky: 0, failed: 0, quick: 0, skipped: 0, state: 'run', walk: {} });
+  const st = (findState = {want, checked: 0, found: 0, risky: 0, failed: 0, quick: 0, skipped: 0, state: 'run', walk: {}});
   st.walk.stop = () => st.found >= want;
   st.walk.readAhead = true;
   renderScan(); // also stores Min. ROI / Min. sprzedaży from the form (the verdict reads them)
-  ui.log(want === Infinity ? L('flip.scannerSearchingForFlipPossible') : L('flip.scannerSearchingForFlipPossible2', { want }));
+  ui.log(want === Infinity ? L('flip.scannerSearchingForFlipPossible') : L('flip.scannerSearchingForFlipPossible2', {want}));
   const seen = loadSeen();
   let lastRender = 0, dirty = 0, limit = null;
-  const draw = (force) => { if (force || Date.now() - lastRender > 1000) { lastRender = Date.now(); renderScan(); } };
-  const remember = (hash, e) => { seen[hash] = { at: Date.now(), ...e }; if (++dirty >= 100) { dirty = 0; saveSeen(seen); } };
+  const draw = (force) => {if (force || Date.now() - lastRender > 1000) {lastRender = Date.now(); renderScan();}};
+  const remember = (hash, e) => {seen[hash] = {at: Date.now(), ...e}; if (++dirty >= 100) {dirty = 0; saveSeen(seen);}};
   const judge = (hash, row, quote = null) => {
     if (findState !== st) return; // the list was cleared while this item was still being checked
     st.checked++;
     const k = flipVerdict(row).k;
-    if (k === 'ok') { st.found++; scanSet.add(hash); ui.log(L('flip.scannerFound', { hash, found: st.found, want: want === Infinity ? '' : '/' + want }), 'ok'); }
-    else if (k === 'risk') { st.risky++; scanSet.add(hash); }
+    if (k === 'ok') {st.found++; scanSet.add(hash); ui.log(L('flip.scannerFound', {hash, found: st.found, want: want === Infinity ? '' : '/' + want}), 'ok');}
+    else if (k === 'risk') {st.risky++; scanSet.add(hash);}
     if (k === 'ok' || k === 'risk') saveRows();
-    else remember(hash, { k: 'no', r: settings.minRoi, v: settings.minVolume, quote });
+    else remember(hash, {k: 'no', r: settings.minRoi, v: settings.minVolume, quote});
     draw(k === 'ok');
   };
   // The order books (fast lane) are walked one after another; the price histories of the items that still have a
@@ -903,34 +903,34 @@ async function scanFind(filters) {
   const pending = new Set();
   let end = 'end';
   try {
-    end = await eachCandidate(filters, async ({ hash, appid, quote, verify }, { pos, total }) => {
+    end = await eachCandidate(filters, async ({hash, appid, quote, verify}, {pos, total}) => {
       if (limit) throw limit;
       if (st.found >= want) return false;
       ui.progress(pos, total);
       if (hidden.get(hash)) return true; // hidden with ✕: not shown, not checked
       try {
         const row = results.get(hash);
-        if (useSeen && row && row.fr && Date.now() - row.at < FRESH) { judge(hash, row, quote); return st.found < want; }
-        if (useSeen && seenValid(seen[hash], quote)) { st.checked++; st.skipped++; draw(); return true; }
+        if (useSeen && row && row.fr && Date.now() - row.at < FRESH) {judge(hash, row, quote); return st.found < want;}
+        if (useSeen && seenValid(seen[hash], quote)) {st.checked++; st.skipped++; draw(); return true;}
         // a skin variant: its own order book first. Outside the price range it isn't a candidate at all; without a
         // book it may not exist (a wear × quality pair the facets suggested), remembered for a day
         let hv = null;
         if (verify) {
-          hv = await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0).catch((e) => { if (e.status === 429) throw e; return null; });
-          if (!hv) { remember(hash, { k: 'x' }); return true; }
+          hv = await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0).catch((e) => {if (e.status === 429) throw e; return null;});
+          if (!hv) {remember(hash, {k: 'x'}); return true;}
           if (!inRange(hv, filters)) return true;
-          quote = { low: hv.lowestSell, sell: hv.sellCount };
+          quote = {low: hv.lowestSell, sell: hv.sellCount};
         }
         // the order book alone already tells when no flip can pass → no price-history request at all
         let q = useSeen ? quick.get(hash) : null;
         if (!q || Date.now() - q.at > FRESH) {
           const h0 = hv || await prices.hist(appid, hash, useSeen ? 5 * 60000 : 0);
-          q = { at: Date.now(), max: flipCeiling({ buyGraph: h0.buyGraph, sellGraph: h0.sellGraph, net, depth: flipDepth(h0.sellCount) }) };
+          q = {at: Date.now(), max: flipCeiling({buyGraph: h0.buyGraph, sellGraph: h0.sellGraph, net, depth: flipDepth(h0.sellCount)})};
           quick.set(hash, q);
         }
         if (!(q.max != null && q.max > 0 && q.max >= settings.minRoi)) {
           st.checked++; st.quick++;
-          remember(hash, { k: 'q', max: q.max ?? -1, quote });
+          remember(hash, {k: 'q', max: q.max ?? -1, quote});
           draw();
           return true;
         }
@@ -938,12 +938,12 @@ async function scanFind(filters) {
         const p = (async () => {
           const [h, hist] = await Promise.all([
             prices.hist(appid, hash, 5 * 60000),
-            steam.priceHistory(appid, hash, { force: !useSeen }).catch((e) => { if (e.status === 429) throw e; return null; }),
+            steam.priceHistory(appid, hash, {force: !useSeen}).catch((e) => {if (e.status === 429) throw e; return null;}),
           ]);
           const r = metricsRow(hash, appid, h, null, hist ? historyStats(hist) : null, hist);
           results.set(hash, r);
           judge(hash, r, quote);
-        })().catch((e) => { if (e.status === 429) limit = e; else { st.checked++; st.failed++; } }).finally(() => pending.delete(p));
+        })().catch((e) => {if (e.status === 429) limit = e; else {st.checked++; st.failed++;}}).finally(() => pending.delete(p));
         pending.add(p);
       } catch (e) {
         if (e.status === 429) throw e;
@@ -954,21 +954,21 @@ async function scanFind(filters) {
   } catch (e) {
     await Promise.all(pending);
     saveSeen(seen);
-    if (e.status !== 429) { st.state = 'error'; renderScan(); throw e; }
+    if (e.status !== 429) {st.state = 'error'; renderScan(); throw e;}
     end = 'limit';
   }
   await Promise.all(pending);
   if (limit) end = 'limit';
   saveSeen(seen);
   st.state = end;
-  const where = st.walk.total ? L('flip.steamsListForThisCategory', { pos: st.walk.pos, total: st.walk.total }) : '';
+  const where = st.walk.total ? L('flip.steamsListForThisCategory', {pos: st.walk.pos, total: st.walk.total}) : '';
   renderScan();
-  const sum = L('flip.checkedFound', { checked: st.checked, found: st.found, of });
-  if (end === 'stop') ui.log(L('flip.scannerFinished2', { sum }), 'ok');
-  else if (end === 'end') ui.log(L('flip.scannerEndOfTheList', { sum, where }), st.found ? 'ok' : 'warn');
-  else if (end === 'stall') ui.log(L('flip.scannerSteamStoppedReturningThe2', { sum, where }), 'warn');
-  else if (end === 'limit') ui.log(L('flip.scannerSteamIsLimitingRequests', { sum }), 'warn');
-  else ui.log(L('flip.scannerStoppedScanResumesWhere', { sum }), want === Infinity ? 'ok' : 'warn');
+  const sum = L('flip.checkedFound', {checked: st.checked, found: st.found, of});
+  if (end === 'stop') ui.log(L('flip.scannerFinished2', {sum}), 'ok');
+  else if (end === 'end') ui.log(L('flip.scannerEndOfTheList', {sum, where}), st.found ? 'ok' : 'warn');
+  else if (end === 'stall') ui.log(L('flip.scannerSteamStoppedReturningThe2', {sum, where}), 'warn');
+  else if (end === 'limit') ui.log(L('flip.scannerSteamIsLimitingRequests', {sum}), 'warn');
+  else ui.log(L('flip.scannerStoppedScanResumesWhere', {sum}), want === Infinity ? 'ok' : 'warn');
 }
 
 
@@ -979,6 +979,6 @@ async function scanFind(filters) {
 async function exportResearch(root = el) {
   if (scanning) return;
   const shown = [...new Set([...root.querySelectorAll('section[data-s]:not([hidden]) [data-an], section[data-s]:not([hidden]) #f-out [data-w]')].map((b) => b.dataset.an || b.dataset.w).filter(Boolean))];
-  const list = (shown.length ? shown : [...new Set(RESEARCH_ITEMS)]).map((hash) => ({ hash, appid: 730 }));
-  await research.exportResearch(list, shown.length ? L('flip.shownOnTheListRight') : L('flip.fromTheFixedSampleOf'), { onBusy: setStop });
+  const list = (shown.length ? shown : [...new Set(RESEARCH_ITEMS)]).map((hash) => ({hash, appid: 730}));
+  await research.exportResearch(list, shown.length ? L('flip.shownOnTheListRight') : L('flip.fromTheFixedSampleOf'), {onBusy: setStop});
 }
