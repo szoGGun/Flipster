@@ -8,7 +8,8 @@ import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import { token } from '../core/jobs.js';
-import { parsePrice, toInput, esc, pct } from '../core/util.js';
+import { parsePrice, toInput, esc, pct, matchSearch } from '../core/util.js';
+import * as casedb from './casedb.js';
 import { L } from '../core/i18n.js';
 
 const KINDS = {
@@ -16,9 +17,8 @@ const KINDS = {
   charm: { type: 'CSGO_Tool_Keychain', acc: 'accessory_CSGO_Tool_Keychain', prefix: 'Charm | ' },
 };
 // the new search merges an item's variants into one row: Katowice 2014 came back as 16 teams, the Holo and Foil
-// stickers hidden under the paper ones (2026-11-29). A sticker's variants differ in rarity (paper, Holo, Foil, Gold),
-// so every rarity is asked on its own and the answers are put together (null: the merged rows, for anything else)
-const RARITIES = [null, 'Rarity_Rare', 'Rarity_Mythical', 'Rarity_Legendary', 'Rarity_Ancient', 'Rarity_Contraband'];
+// stickers hidden under the paper ones (2026-11-29), and asking each rarity on its own gave the same 16 rows. The
+// names are completed from the capsules' contents in the game files (casedb), where every variant has its own name
 const CHUNK = 20; // names per listing search: a collection is asked in a few parts
 const NO_SOUVENIR = ['normal', 'strange', 'unusual', 'unusual_strange']; // souvenirs carry their tournament's stickers anyway
 const BOOK_AGE = 15 * 60000;
@@ -95,21 +95,28 @@ async function findNames(text, kind, isCancelled = () => false) {
   let exact = null;
   // the account's language first (Polish names), then English when that found nothing
   for (const lang of [steam.uiLanguage(), 'english']) {
-    for (const rarity of RARITIES) {
-      for (let start = 0; start < 300 && !isCancelled(); start += 100) {
-        const d = await steam.marketSearchPage({ appid: 730, strQuery: text, start, filters: { Type: [K.type], ...(rarity ? { Rarity: [rarity] } : {}) } }, lang);
-        const res = d?.results || [];
-        for (const r of res) {
-          if (!r.hash_name?.startsWith(K.prefix)) continue;
-          out.set(r.hash_name, r.name || r.hash_name);
-          if (r.hash_name.toLowerCase() === t || String(r.name || '').toLowerCase() === t) exact = r.hash_name;
-        }
-        if (!res.length || start + res.length >= (d?.total_count || 0)) break;
+    for (let start = 0; start < 300 && !isCancelled(); start += 100) {
+      const d = await steam.marketSearchPage({ appid: 730, strQuery: text, start, filters: { Type: [K.type] } }, lang);
+      const res = d?.results || [];
+      for (const r of res) {
+        if (!r.hash_name?.startsWith(K.prefix)) continue;
+        out.set(r.hash_name, r.name || r.hash_name);
+        if (r.hash_name.toLowerCase() === t || String(r.name || '').toLowerCase() === t) exact = r.hash_name;
       }
+      if (!res.length || start + res.length >= (d?.total_count || 0)) break;
     }
     if (out.size || lang === 'english') break;
   }
-  return exact ? [exact] : [...out.keys()];
+  if (exact) return [exact];
+  // every sticker of the capsules whose name has all the typed words: "Katowice 2014" gives the Holo and Foil ones too
+  if (kind === 'sticker') {
+    const db = await casedb.load().catch(() => null);
+    for (const cap of Object.values(db?.caps || {})) {
+      if (cap.kind !== 'Sticker') continue;
+      for (const [n] of cap.items) { const h = K.prefix + n; if (!out.has(h) && matchSearch(h, text)) out.set(h, h); }
+    }
+  }
+  return [...out.keys()];
 }
 
 /** one listing of the search → what the table needs; null in another currency than the wallet's */
@@ -167,6 +174,8 @@ async function more(tk = task) {
     const seen = new Set(rows.map((r) => r.id));
     for (const c of chunks) while (c.more && !tk.cancelled) {
       const d = await steam.searchDescriptions({ ...c.qp, start: c.at });
+      // Steam stayed silent even after asking again: not the end of the list, stopped where it is ("Wznów" goes on)
+      if (!d) { ui.log(L('stickerhunt.noAnswer'), 'warn'); tk.cancel(); break; }
       const ls = d?.listings || [];
       c.total = d?.total_count ?? c.total ?? 0;
       c.at += ls.length;

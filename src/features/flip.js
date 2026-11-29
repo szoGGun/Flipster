@@ -640,7 +640,12 @@ async function eachCandidate({ cats, nameOk, q, min, max, minListings, fresh }, 
   const fetchPage = (at) => disk.cached(`qs|730|${types.join(',')}|${query}|${range}|${at}`, fresh ? 0 : disk.ttl(),
     () => steam.marketSearchPage({ appid: 730, start: at, strQuery: query, ...(types.length ? { filters: { Type: types } } : {}), price }, steam.uiLanguage()), (x) => x?.results?.length > 0);
   const variantsOf = (r) => disk.cached(`qv|${r.group}|${range}`, fresh ? 0 : 3 * 3600000,
-    async () => groupVariants(r.hash_name, await steam.listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price })), (x) => Array.isArray(x));
+    async () => {
+      const d = await steam.listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price });
+      // no answer isn't "no variants": not kept, the group is asked again next time
+      if (!d) throw new Error('no answer');
+      return groupVariants(r.hash_name, d);
+    }, (x) => Array.isArray(x));
   const walked = new Set();
   let ahead = null; // the next page, already on its way on its own lane while this page's items are being checked
   const WAIT = [5, 15, 30, 60];

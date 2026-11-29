@@ -92,9 +92,7 @@ export const LISTINGS_PAGE = 20;
 export async function marketListings(appid, hash, { start = 0 } = {}) {
   if (String(appid) !== '730') throw new Error(L('steam.steamReturnedNoListings'));
   const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
-  // now and then a page comes back without data (seen on the first page of a variant), asked once more
-  let d = await listingsForItem(qp);
-  if (!d) { await sleep(1500); d = await listingsForItem(qp); }
+  const d = await listingsForItem(qp);
   if (!d) throw new Error(L('steam.steamReturnedNoListings'));
   const cur = wallet().currency, out = [];
   for (const l of d.listings || []) {
@@ -767,19 +765,31 @@ export function parseOrderBook(b) {
   };
 }
 
+/**
+ * A listing query of the new market (English names). Steam often answers these with 200 and no data at all (seen on
+ * 6 of 9 sticker searches in a row, 2026-11-29), which looks like an empty result. Asked again after 1.5, 3 and 6 s;
+ * null when it stays silent, so callers can tell "no answer" from "no listings".
+ */
+async function patientQuery(name, qp) {
+  for (let i = 0; ; i++) {
+    const d = await schedule('quote', () => queryAction('actions', name, [qp], 'english'));
+    if (d || i >= 3) return d;
+    await sleep(1500 * 2 ** i);
+  }
+}
 /** one request to the new market's Search action (up to 100 rows); never retried, callers have the old way to fall back on */
 const searchAction = (q, lang = null) => schedule('quote', () => queryAction('actions', 'Search', [q], lang), { retry: false });
 /**
  * Listings of one item or item group (strItemName: a market name or a group id "G…"), cheapest first, about 20 a
  * page, with `facets`: how many listings each wear, quality, collection… has, with the filters and price range applied.
  */
-export const listingsForItem = (qp) => schedule('quote', () => queryAction('actions', 'QueryListingsForItem', [qp], 'english'));
+export const listingsForItem = (qp) => patientQuery('QueryListingsForItem', qp);
 /**
  * One page (30, cheapest first) of the new market's listing search by sticker / charm: qp = { appid, accessoryFilters
  * { accessory_CSGO_Tool_Sticker: [names] }, filters, price, start }. English names, so l=english (in the account's
  * language Steam wants its own names). Every listing carries its asset (float, seed, stickers). → data or null.
  */
-export const searchDescriptions = (qp) => schedule('quote', () => queryAction('actions', 'SearchDescriptions', [qp], 'english'));
+export const searchDescriptions = (qp) => patientQuery('SearchDescriptions', qp);
 /**
  * A page of the new search as { total_count, results } in the old search's shape, prices in the wallet currency.
  * Throws when it can't be used right now. Only for items without wears: it merges a skin's variants into one row.

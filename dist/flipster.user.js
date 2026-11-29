@@ -1718,6 +1718,7 @@
       settings: "Settings"
     },
     stickerhunt: {
+      noAnswer: "Sticker finder: Steam stopped answering the listing search, click Resume to go on.",
       kind: "Kind",
       sticker: "Sticker",
       charm: "Charm",
@@ -3299,6 +3300,7 @@
       settings: "Ustawienia"
     },
     stickerhunt: {
+      noAnswer: "Wyszukiwarka naklejek: Steam przesta\u0142 odpowiada\u0107 na szukanie ofert, kliknij Wzn\xF3w, \u017Ceby szuka\u0107 dalej.",
       kind: "Rodzaj",
       sticker: "Naklejka",
       charm: "Przywieszka",
@@ -4999,7 +5001,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:49:42" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "29.11.2026, 01:58:13" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5496,11 +5498,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function marketListings(appid, hash, { start = 0 } = {}) {
     if (String(appid) !== "730") throw new Error(L("steam.steamReturnedNoListings"));
     const qp = { appid: 730, strItemName: await groupOf(hash), filters: variantTags(hash), accessoryFilters: {}, propertyFilters: {}, start };
-    let d = await listingsForItem(qp);
-    if (!d) {
-      await sleep(1500);
-      d = await listingsForItem(qp);
-    }
+    const d = await listingsForItem(qp);
     if (!d) throw new Error(L("steam.steamReturnedNoListings"));
     const cur = wallet().currency, out = [];
     for (const l of d.listings || []) {
@@ -6131,9 +6129,16 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       at: Date.now()
     };
   }
+  async function patientQuery(name, qp) {
+    for (let i = 0; ; i++) {
+      const d = await schedule("quote", () => queryAction("actions", name, [qp], "english"));
+      if (d || i >= 3) return d;
+      await sleep(1500 * 2 ** i);
+    }
+  }
   var searchAction = (q, lang2 = null) => schedule("quote", () => queryAction("actions", "Search", [q], lang2), { retry: false });
-  var listingsForItem = (qp) => schedule("quote", () => queryAction("actions", "QueryListingsForItem", [qp], "english"));
-  var searchDescriptions = (qp) => schedule("quote", () => queryAction("actions", "SearchDescriptions", [qp], "english"));
+  var listingsForItem = (qp) => patientQuery("QueryListingsForItem", qp);
+  var searchDescriptions = (qp) => patientQuery("SearchDescriptions", qp);
   async function marketSearchPage(q, lang2 = null) {
     if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L("steam.steamTooManyRequests429"));
     const d = await searchAction({ strQuery: "", count: 100, ...q }, lang2);
@@ -12885,7 +12890,6 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     sticker: { type: "CSGO_Tool_Sticker", acc: "accessory_CSGO_Tool_Sticker", prefix: "Sticker | " },
     charm: { type: "CSGO_Tool_Keychain", acc: "accessory_CSGO_Tool_Keychain", prefix: "Charm | " }
   };
-  var RARITIES = [null, "Rarity_Rare", "Rarity_Mythical", "Rarity_Legendary", "Rarity_Ancient", "Rarity_Contraband"];
   var CHUNK = 20;
   var NO_SOUVENIR = ["normal", "strange", "unusual", "unusual_strange"];
   var BOOK_AGE = 15 * 6e4;
@@ -12978,21 +12982,30 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const out = /* @__PURE__ */ new Map();
     let exact = null;
     for (const lang2 of [uiLanguage(), "english"]) {
-      for (const rarity of RARITIES) {
-        for (let start = 0; start < 300 && !isCancelled(); start += 100) {
-          const d = await marketSearchPage({ appid: 730, strQuery: text, start, filters: { Type: [K.type], ...rarity ? { Rarity: [rarity] } : {} } }, lang2);
-          const res = d?.results || [];
-          for (const r of res) {
-            if (!r.hash_name?.startsWith(K.prefix)) continue;
-            out.set(r.hash_name, r.name || r.hash_name);
-            if (r.hash_name.toLowerCase() === t || String(r.name || "").toLowerCase() === t) exact = r.hash_name;
-          }
-          if (!res.length || start + res.length >= (d?.total_count || 0)) break;
+      for (let start = 0; start < 300 && !isCancelled(); start += 100) {
+        const d = await marketSearchPage({ appid: 730, strQuery: text, start, filters: { Type: [K.type] } }, lang2);
+        const res = d?.results || [];
+        for (const r of res) {
+          if (!r.hash_name?.startsWith(K.prefix)) continue;
+          out.set(r.hash_name, r.name || r.hash_name);
+          if (r.hash_name.toLowerCase() === t || String(r.name || "").toLowerCase() === t) exact = r.hash_name;
         }
+        if (!res.length || start + res.length >= (d?.total_count || 0)) break;
       }
       if (out.size || lang2 === "english") break;
     }
-    return exact ? [exact] : [...out.keys()];
+    if (exact) return [exact];
+    if (kind2 === "sticker") {
+      const db = await load2().catch(() => null);
+      for (const cap of Object.values(db?.caps || {})) {
+        if (cap.kind !== "Sticker") continue;
+        for (const [n] of cap.items) {
+          const h = K.prefix + n;
+          if (!out.has(h) && matchSearch(h, text)) out.set(h, h);
+        }
+      }
+    }
+    return [...out.keys()];
   }
   function parseListing2(x) {
     const d = x.description || {}, a = x.asset || {};
@@ -13060,6 +13073,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       const seen = new Set(rows3.map((r) => r.id));
       for (const c of chunks) while (c.more && !tk.cancelled) {
         const d = await searchDescriptions({ ...c.qp, start: c.at });
+        if (!d) {
+          log(L("stickerhunt.noAnswer"), "warn");
+          tk.cancel();
+          break;
+        }
         const ls = d?.listings || [];
         c.total = d?.total_count ?? c.total ?? 0;
         c.at += ls.length;
@@ -13866,7 +13884,11 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const variantsOf = (r) => cached(
       `qv|${r.group}|${range}`,
       fresh3 ? 0 : 3 * 36e5,
-      async () => groupVariants(r.hash_name, await listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price })),
+      async () => {
+        const d = await listingsForItem({ appid: 730, strItemName: r.group, filters: {}, accessoryFilters: {}, propertyFilters: {}, start: 0, price });
+        if (!d) throw new Error("no answer");
+        return groupVariants(r.hash_name, d);
+      },
       (x) => Array.isArray(x)
     );
     const walked = /* @__PURE__ */ new Set();
@@ -15001,5 +15023,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "29.11.2026, 01:49:42" : "?");
+  console.info("[Flipster] build", true ? "29.11.2026, 01:58:13" : "?");
 })();

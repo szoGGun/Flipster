@@ -1536,6 +1536,7 @@
     "settings": "Ustawienia"
   },
   "stickerhunt": {
+    "noAnswer": "Wyszukiwarka naklejek: Steam przestał odpowiadać na szukanie ofert, kliknij Wznów, żeby szukać dalej.",
     "kind": "Rodzaj",
     "sticker": "Naklejka",
     "charm": "Przywieszka",

@@ -1532,6 +1532,7 @@
     "settings": "Settings"
   },
   "stickerhunt": {
+    "noAnswer": "Sticker finder: Steam stopped answering the listing search, click Resume to go on.",
     "kind": "Kind",
     "sticker": "Sticker",
     "charm": "Charm",
