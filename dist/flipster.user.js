@@ -1584,7 +1584,7 @@
       marketSampleSavedItemsTo: "Market sample: saved {items} items to flipster-probka-rynku.json."
     },
     sellsignals: {
-      hold: "hold",
+      feeEats: "fee {pct}%",
       theFeeEatsOfThe: "The fee eats {net}% of the price. The buyer pays {lowest} and you get {net2}. Better keep it or use it in a trade-up contract.",
       inProfit: "in profit +{net}%",
       youBoughtItForToday: "You bought it for {cost}, today you'd get {net}.",
@@ -1771,6 +1771,7 @@
       scrapedTip: "A scraped sticker is worth a fraction of a new one, and Steam doesn\u2019t say how much. Not counted in the value."
     },
     floatcheck: {
+      steamGaveEmptyAnswer: "Steam answered with an empty list of listings, try again in a moment",
       lowestOnMarket: "Market: the lowest float among all listings of this item, nobody has a lower one",
       highestOnMarket: "Market: the highest float among all listings of this item, nobody has a higher one",
       noListings: "Nobody lists this item on the market right now.",
@@ -3293,7 +3294,7 @@
       marketSampleSavedItemsTo: "Pr\xF3bka rynku: zapisano {items} przedmiot\xF3w do pliku flipster-probka-rynku.json. Daj zna\u0107, \u017Ce plik jest gotowy."
     },
     sellsignals: {
-      hold: "trzymaj",
+      feeEats: "prowizja {pct}%",
       theFeeEatsOfThe: "Prowizja zjada {net}% ceny: kupuj\u0105cy p\u0142aci {lowest}, Ty dostajesz {net2}. Lepiej zostawi\u0107 albo u\u017Cy\u0107 w kontrakcie.",
       inProfit: "z zyskiem +{net}%",
       youBoughtItForToday: "Kupi\u0142e\u015B za {cost}, dzi\u015B dostaniesz na r\u0119k\u0119 {net}.",
@@ -3480,6 +3481,7 @@
       scrapedTip: "Zdrapana naklejka jest warta u\u0142amek nowej, a ile, tego Steam nie m\xF3wi. Nie wliczam jej do warto\u015Bci."
     },
     floatcheck: {
+      steamGaveEmptyAnswer: "Steam odpowiedzia\u0142 pust\u0105 list\u0105 ofert, spr\xF3buj za chwil\u0119",
       lowestOnMarket: "Rynek: najni\u017Cszy float w\u015Br\xF3d wszystkich wystawionych ofert tego przedmiotu, nikt nie ma ni\u017Cszego",
       highestOnMarket: "Rynek: najwy\u017Cszy float w\u015Br\xF3d wszystkich wystawionych ofert tego przedmiotu, nikt nie ma wy\u017Cszego",
       noListings: "Nikt teraz nie wystawia tego przedmiotu na rynku.",
@@ -5106,8 +5108,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
 @keyframes stt-spin{to{transform:rotate(360deg)}}
 #stt .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px;padding:12px 14px 48px}
 #stt .gi{background:var(--bg2);border:2px solid #22303f;border-radius:6px;padding:6px;cursor:pointer;position:relative;user-select:none;display:flex;flex-direction:column}
-#stt .gi .meta{height:36px;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-top:2px}
-#stt .gi .meta>.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stt .gi .meta{height:42px;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-top:2px}
+#stt .gi .meta>*{flex:none}
+#stt .gi .meta>.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:14px}
 #stt .gi .foot{display:flex;flex-direction:column;gap:3px}
 #stt .gi .tail{margin-top:auto;display:flex;flex-direction:column;gap:3px;padding-top:6px}
 #stt .gi .src{font-size:11px;color:var(--mut);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
@@ -5232,7 +5235,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 01:37:53" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 02:01:34" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -8309,16 +8312,26 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return floatDialog(it);
   }
   var mktFloats = bucket("mktFloats");
+  var MKT_V = 3;
   var MKT_TTL = 12 * 36e5;
   var EPS = 1e-7;
   var mkKey = (it) => `${it.hash}|${it.float.toFixed(7)}`;
-  var saveMkt = (it, patch) => mktFloats.set(mkKey(it), { ...mktFloats.get(mkKey(it)) || {}, ...patch, v: 2, at: Date.now() });
-  var countLower = async (it) => (await marketListings(it.appid || 730, it.hash, { propertyFilters: floatFilter(0, it.float - EPS) })).total;
-  var countHigher = async (it) => (await marketListings(it.appid || 730, it.hash, { propertyFilters: floatFilter(it.float + EPS, 1) })).total;
+  var saveMkt = (it, patch) => mktFloats.set(mkKey(it), { ...mktFloats.get(mkKey(it)) || {}, ...patch, v: MKT_V, at: Date.now() });
+  async function countBeyond(it, filter) {
+    const appid = it.appid || 730;
+    const n = (await marketListings(appid, it.hash, { propertyFilters: filter })).total;
+    if (n > 0) return n;
+    if (!((await marketListings(appid, it.hash)).total > 0)) return null;
+    await sleep(3e3);
+    const again = (await marketListings(appid, it.hash, { propertyFilters: filter })).total;
+    return again > 0 ? again : again === 0 ? 0 : null;
+  }
+  var countLower = (it) => countBeyond(it, floatFilter(0, it.float - EPS));
+  var countHigher = (it) => countBeyond(it, floatFilter(it.float + EPS, 1));
   function marketMark(it) {
     if (it.float == null || !it.hash) return null;
     const m = mktFloats.get(mkKey(it));
-    if (m?.v !== 2 || Date.now() - m.at > MKT_TTL) return null;
+    if (m?.v !== MKT_V || Date.now() - m.at > MKT_TTL) return null;
     return m.low === 0 ? { k: "low", m } : m.high === 0 ? { k: "high", m } : null;
   }
   var floatScanRunning = false;
@@ -8329,7 +8342,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const todo = own.filter((it) => {
       const r = rankOf(it);
       const m = mktFloats.get(mkKey(it));
-      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m?.v === 2 && Date.now() - m.at < MKT_TTL);
+      return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m?.v === MKT_V && Date.now() - m.at < MKT_TTL);
     });
     if (!todo.length) return;
     floatScanRunning = true;
@@ -8337,7 +8350,9 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       for (const it of todo) {
         if (tk?.cancelled) break;
         const low = rankOf(it).lower <= 0.25;
-        saveMkt(it, low ? { low: await countLower(it) } : { high: await countHigher(it) });
+        const n = low ? await countLower(it) : await countHigher(it);
+        if (n == null) continue;
+        saveMkt(it, low ? { low: n } : { high: n });
         onUpdate();
       }
     } catch (e) {
@@ -8358,7 +8373,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     const pm = patternFor(it.hash, it.seed);
     const star = floatMarks(it, r);
     const title = r ? L("inventory.floatOnlyOfAllCopies", { float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3) }) : L("inventory.clickToCompareTheFloat");
-    return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? "color:#e5b84c;" : ""}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` \xB7 seed ${it.seed}` : ""}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ""}`;
+    return `<div class="sub" style="padding-bottom:2px"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? "color:#e5b84c;" : ""}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` \xB7 seed ${it.seed}` : ""}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ""}`;
   }
   function row(x, it, cheapest) {
     const f = fmt;
@@ -8388,6 +8403,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const w = Math.max(5e-4, span * 0.02);
       const cheap = await marketListings(appid, it.hash);
       const lower = await countLower(it);
+      if (lower == null) throw new Error(L("floatcheck.steamGaveEmptyAnswer"));
       const ext = await marketListings(appid, it.hash, { sort: propertySort(FLOAT, high) });
       const near = await marketListings(appid, it.hash, { sort: propertySort(FLOAT), propertyFilters: floatFilter(Math.max(0, it.float - w), Math.min(1, it.float + w)) });
       saveMkt(it, { low: lower, ...high && ext.listings[0] ? { high: ext.listings[0].float > it.float + EPS ? null : 0 } : {} });
@@ -11741,7 +11757,7 @@ ${L("history.terminalsTerminalInGamePurchase")}: ${fmt(spentTerm)}`)}">${spentTe
     const out = [];
     const net4 = receivedFromBuyer2(lowest);
     if (lowest > 0 && 1 - net4 / lowest >= 0.4) {
-      out.push({ k: "hold", label: L("sellsignals.hold"), cls: "mut", title: L("sellsignals.theFeeEatsOfThe", { net: Math.round((1 - net4 / lowest) * 100), lowest: fmt(lowest), net2: fmt(net4) }) });
+      out.push({ k: "hold", label: L("sellsignals.feeEats", { pct: Math.round((1 - net4 / lowest) * 100) }), cls: "mut", title: L("sellsignals.theFeeEatsOfThe", { net: Math.round((1 - net4 / lowest) * 100), lowest: fmt(lowest), net2: fmt(net4) }) });
       return out;
     }
     const cost = costOf(it.hash);
@@ -16127,5 +16143,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "11.12.2026, 01:37:53" : "?");
+  console.info("[Flipster] build", true ? "11.12.2026, 02:01:34" : "?");
 })();

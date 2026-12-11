@@ -511,6 +511,18 @@ await run('Ekwipunek', async () => {
   await checkTips('Ekwipunek');
   const withFloat = await page.evaluate((T) => [...document.querySelectorAll(`${T} .gi`)].find((g) => /seed/.test(g.innerText))?.innerText.replace(/\n+/g, ' '), T);
   check(!!withFloat, 'karta z floatem i seedem: ' + (withFloat || '').slice(0, 90));
+  // a name tag above the wear bar: the float line below it (with its dotted underline) must still fit, not be cut off
+  const tagFits = await page.evaluate((T) => {
+    const meta = [...document.querySelectorAll(`${T} .gi .meta`)].find((m) => m.querySelector('.fl') && m.querySelector('[data-fc]'));
+    if (!meta) return null;
+    meta.insertAdjacentHTML('afterbegin', '<div class="sub" data-smoke-tag style="color:#e5b84c;font-style:italic;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">🏷 „Smoke Tag”</div>');
+    const span = meta.querySelector('[data-fc]');
+    const fc = span.getBoundingClientRect(), box = meta.getBoundingClientRect(), line = span.parentElement.getBoundingClientRect();
+    meta.querySelector('[data-smoke-tag]').remove();
+    // the span's box includes its dotted border; the line (overflow hidden) and the card box must both hold it
+    return {fits: fc.bottom <= box.bottom + 0.5 && fc.bottom <= line.bottom + 0.5, under: Math.round(fc.bottom - box.top), height: Math.round(box.height)};
+  }, T);
+  check(tagFits?.fits, `karta z name tagiem: float z kropkami mieści się w polu (${tagFits?.under} z ${tagFits?.height} px)`);
   // the float checker reads the market's listings through the item's group (the old /render answers HTML now)
   await page.evaluate((T) => [...document.querySelectorAll(`${T} .gi [data-fc]`)].find((x) => /Tec-9/.test(x.closest('.gi').title))?.click(), T);
   const fc = await page.waitForFunction(() => {const t = document.querySelector('#fc-mk')?.innerText || ''; return /Na rynku jest|Nikt teraz|rror|Steam/.test(t) && !/pobieram/.test(t) ? t : false;}, {timeout: 30000}).then((h) => h.jsonValue()).catch(() => '');

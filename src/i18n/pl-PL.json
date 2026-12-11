@@ -1402,7 +1402,7 @@
     "marketSampleSavedItemsTo": "Próbka rynku: zapisano {items} przedmiotów do pliku flipster-probka-rynku.json. Daj znać, że plik jest gotowy."
   },
   "sellsignals": {
-    "hold": "trzymaj",
+    "feeEats": "prowizja {pct}%",
     "theFeeEatsOfThe": "Prowizja zjada {net}% ceny: kupujący płaci {lowest}, Ty dostajesz {net2}. Lepiej zostawić albo użyć w kontrakcie.",
     "inProfit": "z zyskiem +{net}%",
     "youBoughtItForToday": "Kupiłeś za {cost}, dziś dostaniesz na rękę {net}.",
@@ -1589,6 +1589,7 @@
     "scrapedTip": "Zdrapana naklejka jest warta ułamek nowej, a ile, tego Steam nie mówi. Nie wliczam jej do wartości."
   },
   "floatcheck": {
+    "steamGaveEmptyAnswer": "Steam odpowiedział pustą listą ofert, spróbuj za chwilę",
     "lowestOnMarket": "Rynek: najniższy float wśród wszystkich wystawionych ofert tego przedmiotu, nikt nie ma niższego",
     "highestOnMarket": "Rynek: najwyższy float wśród wszystkich wystawionych ofert tego przedmiotu, nikt nie ma wyższego",
     "noListings": "Nikt teraz nie wystawia tego przedmiotu na rynku.",

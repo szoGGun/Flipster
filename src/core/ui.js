@@ -217,8 +217,9 @@ const CSS = `
 @keyframes stt-spin{to{transform:rotate(360deg)}}
 #stt .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px;padding:12px 14px 48px}
 #stt .gi{background:var(--bg2);border:2px solid #22303f;border-radius:6px;padding:6px;cursor:pointer;position:relative;user-select:none;display:flex;flex-direction:column}
-#stt .gi .meta{height:36px;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-top:2px}
-#stt .gi .meta>.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stt .gi .meta{height:42px;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-top:2px}
+#stt .gi .meta>*{flex:none}
+#stt .gi .meta>.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:14px}
 #stt .gi .foot{display:flex;flex-direction:column;gap:3px}
 #stt .gi .tail{margin-top:auto;display:flex;flex-direction:column;gap:3px;padding-top:6px}
 #stt .gi .src{font-size:11px;color:var(--mut);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}

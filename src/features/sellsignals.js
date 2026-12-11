@@ -126,7 +126,8 @@ export function signals(it, lowest) {
   const out = [];
   const net = steam.receivedFromBuyer(lowest);
   if (lowest > 0 && 1 - net / lowest >= 0.4) {
-    out.push({k: 'hold', label: L('sellsignals.hold'), cls: 'mut', title: L('sellsignals.theFeeEatsOfThe', {net: Math.round((1 - net / lowest) * 100), lowest: steam.fmt(lowest), net2: steam.fmt(net)})});
+    // its own words, not "trzymaj": that chip (inventory.hold) says the price is normal and still shows "Wystaw za"
+    out.push({k: 'hold', label: L('sellsignals.feeEats', {pct: Math.round((1 - net / lowest) * 100)}), cls: 'mut', title: L('sellsignals.theFeeEatsOfThe', {net: Math.round((1 - net / lowest) * 100), lowest: steam.fmt(lowest), net2: steam.fmt(net)})});
     return out;
   }
   const cost = costOf(it.hash);

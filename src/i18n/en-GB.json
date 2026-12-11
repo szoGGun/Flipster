@@ -1398,7 +1398,7 @@
     "marketSampleSavedItemsTo": "Market sample: saved {items} items to flipster-probka-rynku.json."
   },
   "sellsignals": {
-    "hold": "hold",
+    "feeEats": "fee {pct}%",
     "theFeeEatsOfThe": "The fee eats {net}% of the price. The buyer pays {lowest} and you get {net2}. Better keep it or use it in a trade-up contract.",
     "inProfit": "in profit +{net}%",
     "youBoughtItForToday": "You bought it for {cost}, today you'd get {net}.",
@@ -1585,6 +1585,7 @@
     "scrapedTip": "A scraped sticker is worth a fraction of a new one, and Steam doesn’t say how much. Not counted in the value."
   },
   "floatcheck": {
+    "steamGaveEmptyAnswer": "Steam answered with an empty list of listings, try again in a moment",
     "lowestOnMarket": "Market: the lowest float among all listings of this item, nobody has a lower one",
     "highestOnMarket": "Market: the highest float among all listings of this item, nobody has a higher one",
     "noListings": "Nobody lists this item on the market right now.",

@@ -4,7 +4,7 @@ import * as ui from '../core/ui.js';
 import * as steam from '../core/steam.js';
 import * as store from '../core/store.js';
 import {floatRank} from '../core/analysis.js';
-import {esc, shareTxt, fullFloat} from '../core/util.js';
+import {esc, shareTxt, fullFloat, sleep} from '../core/util.js';
 import * as casedb from './casedb.js';
 import {patternFor, patternChip} from './patternmark.js';
 import {extras, floatDbLink} from './listingbits.js';
@@ -22,19 +22,35 @@ export async function floatCheck(it) {await ensureFloatDb(); return floatDialog(
 
 // Where a float stands among ALL listings of its variant, from Steam's float filter (one request a count): how many
 // listings have a lower float, or a higher one. Kept 12 h per item AND float, two copies of one skin differ.
-const mktFloats = store.bucket('mktFloats'); // `${hash}|${float}` -> { v: 2, at, low, high } (counts, null = not asked)
+const mktFloats = store.bucket('mktFloats'); // `${hash}|${float}` -> { v: 3, at, low, high } (counts, null = not asked)
+// v 3 (2026-12-11): a 0 is checked before it's kept (see countBeyond); marks saved before may come from Steam's empty answers
+const MKT_V = 3;
 const MKT_TTL = 12 * 3600000;
 const EPS = 1e-7; // a float filter includes its ends: the copy itself (listed by you) is left out this way
 const mkKey = (it) => `${it.hash}|${it.float.toFixed(7)}`;
-const saveMkt = (it, patch) => mktFloats.set(mkKey(it), {...(mktFloats.get(mkKey(it)) || {}), ...patch, v: 2, at: Date.now()});
-/** how many listings of this variant have a float under / over the given copy's (the whole market) */
-const countLower = async (it) => (await steam.marketListings(it.appid || 730, it.hash, {propertyFilters: steam.floatFilter(0, it.float - EPS)})).total;
-const countHigher = async (it) => (await steam.marketListings(it.appid || 730, it.hash, {propertyFilters: steam.floatFilter(it.float + EPS, 1)})).total;
+const saveMkt = (it, patch) => mktFloats.set(mkKey(it), {...(mktFloats.get(mkKey(it)) || {}), ...patch, v: MKT_V, at: Date.now()});
+/**
+ * How many listings of this variant have a float in the filter's range (the whole market). A busy Steam sometimes
+ * answers with an empty page (eResult 1, total 0) instead of a busy code, which read as "nobody has a lower / higher
+ * float" and put a ★ on ordinary copies (MAC-10 | Snow Splash MW 0.138, 654 listings higher). So a 0 is only kept when
+ * the variant has listings right then and the same question, asked again a moment later, still says 0; null = unsure.
+ */
+async function countBeyond(it, filter) {
+  const appid = it.appid || 730;
+  const n = (await steam.marketListings(appid, it.hash, {propertyFilters: filter})).total;
+  if (n > 0) return n;
+  if (!((await steam.marketListings(appid, it.hash)).total > 0)) return null;
+  await sleep(3000);
+  const again = (await steam.marketListings(appid, it.hash, {propertyFilters: filter})).total;
+  return again > 0 ? again : again === 0 ? 0 : null;
+}
+const countLower = (it) => countBeyond(it, steam.floatFilter(0, it.float - EPS));
+const countHigher = (it) => countBeyond(it, steam.floatFilter(it.float + EPS, 1));
 /** 'low' = no listing on the whole market has a lower float, 'high' = none a higher one, else null */
 export function marketMark(it) {
   if (it.float == null || !it.hash) return null;
   const m = mktFloats.get(mkKey(it));
-  if (m?.v !== 2 || Date.now() - m.at > MKT_TTL) return null;
+  if (m?.v !== MKT_V || Date.now() - m.at > MKT_TTL) return null;
   return m.low === 0 ? {k: 'low', m} : m.high === 0 ? {k: 'high', m} : null;
 }
 /**
@@ -45,14 +61,16 @@ let floatScanRunning = false;
 export async function floatScan(mine, tk, onUpdate = () => {}) {
   if (floatScanRunning) return;
   const own = [...new Map(mine.filter((it) => it.float != null && it.hash && (it.marketable || it.lock || it.listed)).map((it) => [mkKey(it), it])).values()];
-  const todo = own.filter((it) => {const r = rankOf(it); const m = mktFloats.get(mkKey(it)); return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m?.v === 2 && Date.now() - m.at < MKT_TTL);});
+  const todo = own.filter((it) => {const r = rankOf(it); const m = mktFloats.get(mkKey(it)); return r && (r.lower <= 0.25 || r.lower >= 0.75) && !(m?.v === MKT_V && Date.now() - m.at < MKT_TTL);});
   if (!todo.length) return;
   floatScanRunning = true;
   try {
     for (const it of todo) {
       if (tk?.cancelled) break;
       const low = rankOf(it).lower <= 0.25;
-      saveMkt(it, low ? {low: await countLower(it)} : {high: await countHigher(it)});
+      const n = low ? await countLower(it) : await countHigher(it);
+      if (n == null) continue; // Steam didn't give a sure answer: asked again on the next pass
+      saveMkt(it, low ? {low: n} : {high: n});
       onUpdate();
     }
   } catch (e) {if (e.status === 429) ui.log(L('inventory.marketFloatsSteamIsLimiting'), 'warn');}
@@ -74,7 +92,7 @@ export function floatLine(it, key) {
   const pm = patternFor(it.hash, it.seed); // 💎 a known pattern seed (core/patterns.js)
   const star = floatMarks(it, r);
   const title = r ? L('inventory.floatOnlyOfAllCopies', {float: it.float.toFixed(6), lower: shareTxt(r.lower), wear: r.wear, lo: r.lo.toFixed(3), hi: r.hi.toFixed(3)}) : L('inventory.clickToCompareTheFloat');
-  return `<div class="sub"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? 'color:#e5b84c;' : ''}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` · seed ${it.seed}` : ''}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ''}`;
+  return `<div class="sub" style="padding-bottom:2px"><span data-fc="${esc(key)}" title="${esc(title)}" style="cursor:pointer;border-bottom:1px dotted currentColor;${r && r.lower <= 0.05 ? 'color:#e5b84c;' : ''}">${it.float.toFixed(6)}</span>${star}${it.seed != null ? ` · seed ${it.seed}` : ''}</div>${pm ? `<div style="margin-top:2px">${patternChip(pm)}</div>` : ''}`;
 }
 
 /** a listing in the checker's tables: float (against yours), seed and its 💎, price (against the cheapest), 📷 👁 … */
@@ -112,6 +130,7 @@ export async function floatDialog(it, onUpdate = () => {}) {
     const w = Math.max(0.0005, span * 0.02);
     const cheap = await steam.marketListings(appid, it.hash);
     const lower = await countLower(it);
+    if (lower == null) throw new Error(L('floatcheck.steamGaveEmptyAnswer'));
     const ext = await steam.marketListings(appid, it.hash, {sort: steam.propertySort(steam.FLOAT, high)});
     const near = await steam.marketListings(appid, it.hash, {sort: steam.propertySort(steam.FLOAT), propertyFilters: steam.floatFilter(Math.max(0, it.float - w), Math.min(1, it.float + w))});
     saveMkt(it, {low: lower, ...(high && ext.listings[0] ? {high: ext.listings[0].float > it.float + EPS ? null : 0} : {})});
