@@ -208,22 +208,36 @@ export function balanceIn(html) {
   return r ? parseInt(r[1], 10) : NaN;
 }
 /**
- * The wallet's latest transaction from the new React market page (CurrentUserWalletDetails): its id and the funds
- * still on hold. Every market purchase and sale moves the wallet, so an unchanged id means no new trades since.
- * Null on pages that don't carry it (the classic g_rgWalletInfo has no such field).
+ * A mark of the wallet's state from the new React market page (CurrentUserWalletDetails): the balance and the funds
+ * still on hold. Every market purchase moves the balance and every sale the balance or the funds on hold, so the same
+ * mark as at the last sync means no new trades (a purchase and a sale cancelling out to the grosz would look the same:
+ * Historia's automatic sync then waits at most until the next day's). The page also has the latest transaction id, but
+ * the balance query (QueryUserBillingInfo) doesn't: one kind of mark everywhere, so they compare. Null on pages that
+ * don't carry it (the classic g_rgWalletInfo has no such fields).
  */
 export function walletTxnIn(html) {
-  const id = html.match(/\\?"most_recent_txnid\\?":\\?"(\d+)\\?"/)?.[1];
-  if (!id) return null;
+  if (!/\\?"most_recent_txnid\\?"/.test(html)) return null;
+  const b = balanceIn(html);
+  if (!(b >= 0)) return null;
   const delayed = html.match(/\\?"delayed_balance\\?":\\?"(\d+)\\?"/)?.[1] ?? '0';
-  return {id, delayed};
+  return {id: 'b' + b, delayed};
 }
-function noteTxn(c, html) {
+function noteTxn(c, html, at = Date.now()) {
   const x = walletTxnIn(html);
-  if (x) c.walletTxn = {...x, at: Date.now()};
+  if (x) c.walletTxn = {...x, at};
+}
+// the market page's own data carries the mark as it was when the page loaded: read once, no request
+let ssrTxnRead = false;
+function ssrTxn(c) {
+  if (ssrTxnRead) return;
+  ssrTxnRead = true;
+  try {
+    const ld = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SSR?.loaderData;
+    if (Array.isArray(ld)) noteTxn(c, JSON.stringify(ld), Math.round(performance.timeOrigin || Date.now()));
+  } catch { /* not there */ }
 }
 /** { id, delayed, at } of the last wallet read that carried it, or null; `at` = when it was read */
-export const walletTxn = () => ctx().walletTxn || null;
+export const walletTxn = () => {const c = ctx(); if (!c.walletTxn) ssrTxn(c); return c.walletTxn || null;};
 export const wallet = () => ctx().wallet;
 /**
  * The balance read in ctx() is from the moment the page loaded, and pages without the market scripts carry none (then
@@ -241,6 +255,10 @@ export async function refreshWallet(maxAgeMs = 60000) {
     if (d?.success && b >= 0 && (parseInt(d.wallet_info.wallet_currency, 10) || c.wallet.currency) === c.wallet.currency) {
       c.wallet.balance = b;
       c.walletAt = Date.now();
+      // no transaction id in this answer: the balance and the funds on hold stand in for it. A market purchase moves
+      // the balance, a sale the balance or the funds on hold (a purchase and a sale cancelling out to the grosz would
+      // look like nothing happened: Historia skips its automatic sync then, at most until the next day's one)
+      c.walletTxn = {id: 'b' + b, delayed: String(parseInt(d.wallet_info.wallet_delayed_balance, 10) || 0), at: Date.now()};
       store.set('wallet', c.wallet);
       return c.wallet;
     }
@@ -551,10 +569,19 @@ async function loadMyListings() {
       try {const p = parseListing(it.listing, null, it.description); if (p.hash && p.recv > 0) pending.push(p);} catch { /* */ }
       continue;
     }
-    listings.push(parseListing(it.listing, null, it.description));
+    listings.push({...parseListing(it.listing, null, it.description), marketLow: marketLowOf(it)});
   }
   buyOrders = (await myPages('QueryMyBuyOrders', true)).map((it) => parseBuyOrder({...it.order, description: it.description}));
   return {listings, buyOrders, toConfirm, pending, pendingKnown};
+}
+/**
+ * The item's cheapest listing as your listings answer carries it (Steam's own page shows it as {nPrice: market_low,
+ * eCurrency: recent_price_currency}); null when it isn't in the wallet currency. The currency may come as the wallet
+ * currency or as 2000 + it, like in the history.
+ */
+function marketLowOf(it) {
+  const low = int(it?.market_low), cur = int(it?.recent_price_currency), w = wallet().currency;
+  return low > 0 && (cur === w || cur - 2000 === w) ? low : null;
 }
 const MY_PAGE = 50;
 /** every row of one of your lists on the new market: `name`(start, 50, arg), page by page */

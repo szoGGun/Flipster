@@ -5232,7 +5232,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 01:23:54" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 01:37:53" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5863,16 +5863,31 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     return r ? parseInt(r[1], 10) : NaN;
   }
   function walletTxnIn(html) {
-    const id = html.match(/\\?"most_recent_txnid\\?":\\?"(\d+)\\?"/)?.[1];
-    if (!id) return null;
+    if (!/\\?"most_recent_txnid\\?"/.test(html)) return null;
+    const b = balanceIn(html);
+    if (!(b >= 0)) return null;
     const delayed = html.match(/\\?"delayed_balance\\?":\\?"(\d+)\\?"/)?.[1] ?? "0";
-    return { id, delayed };
+    return { id: "b" + b, delayed };
   }
-  function noteTxn(c, html) {
+  function noteTxn(c, html, at = Date.now()) {
     const x = walletTxnIn(html);
-    if (x) c.walletTxn = { ...x, at: Date.now() };
+    if (x) c.walletTxn = { ...x, at };
   }
-  var walletTxn = () => ctx().walletTxn || null;
+  var ssrTxnRead = false;
+  function ssrTxn(c) {
+    if (ssrTxnRead) return;
+    ssrTxnRead = true;
+    try {
+      const ld = (typeof unsafeWindow !== "undefined" ? unsafeWindow : window).SSR?.loaderData;
+      if (Array.isArray(ld)) noteTxn(c, JSON.stringify(ld), Math.round(performance.timeOrigin || Date.now()));
+    } catch {
+    }
+  }
+  var walletTxn = () => {
+    const c = ctx();
+    if (!c.walletTxn) ssrTxn(c);
+    return c.walletTxn || null;
+  };
   var wallet = () => ctx().wallet;
   async function refreshWallet(maxAgeMs = 6e4) {
     const c = ctx();
@@ -5883,6 +5898,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       if (d?.success && b2 >= 0 && (parseInt(d.wallet_info.wallet_currency, 10) || c.wallet.currency) === c.wallet.currency) {
         c.wallet.balance = b2;
         c.walletAt = Date.now();
+        c.walletTxn = { id: "b" + b2, delayed: String(parseInt(d.wallet_info.wallet_delayed_balance, 10) || 0), at: Date.now() };
         set("wallet", c.wallet);
         return c.wallet;
       }
@@ -6189,10 +6205,14 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         }
         continue;
       }
-      listings.push(parseListing(it.listing, null, it.description));
+      listings.push({ ...parseListing(it.listing, null, it.description), marketLow: marketLowOf(it) });
     }
     buyOrders = (await myPages("QueryMyBuyOrders", true)).map((it) => parseBuyOrder({ ...it.order, description: it.description }));
     return { listings, buyOrders, toConfirm, pending, pendingKnown };
+  }
+  function marketLowOf(it) {
+    const low = int(it?.market_low), cur = int(it?.recent_price_currency), w = wallet().currency;
+    return low > 0 && (cur === w || cur - 2e3 === w) ? low : null;
   }
   var MY_PAGE = 50;
   async function myPages(name, arg) {
@@ -12602,6 +12622,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     box2.innerHTML = parts.join(" \xB7 ");
     status("undercut", beaten.length ? `<b class="err">${L("listings.undercutListings")}: ${beaten.length}</b>` : null);
   }
+  var stillCheapest = (r) => !!r.h && r.marketLow > 0 && r.marketLow === r.h.lowestSell && Date.now() - (r.h.at || 0) < bookMaxAge(r.hash) && rows.some((x) => x.hash === r.hash && x.buyer === r.marketLow);
   async function competitionFor(list2, tk, { quiet = false } = {}) {
     const uniq = [...new Map(list2.map((r) => [r.appid + "|" + r.hash, r])).values()].sort((a, b) => (a.h?.at || 0) - (b.h?.at || 0));
     const known = /* @__PURE__ */ new Map();
@@ -12617,7 +12638,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       if (!quiet) progress(++i, uniq.length);
       try {
         const kept = r.appid === "753" ? known.get(r.hash) : null;
-        const h = bookStillGood(kept, quotes.get(r.hash), Date.now(), bookMaxAge(r.hash)) ? kept : await hist(r.appid, r.hash, quiet ? 6e4 : 5e3);
+        const h = bookStillGood(kept, quotes.get(r.hash), Date.now(), bookMaxAge(r.hash)) ? kept : quiet && stillCheapest(r) ? r.h : await hist(r.appid, r.hash, quiet ? 6e4 : 5e3);
         const comp = competitorSell(h.sellGraph, myPriceMap(r.hash), settings.ignoreBelow ?? 2, skipChooser(r.hash, (p) => receivedFromBuyer2(p, r.pub)));
         const raw = competitorSell(h.sellGraph, myPriceMap(r.hash));
         rows.filter((x) => x.hash === r.hash).forEach((x) => {
@@ -16106,5 +16127,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "11.12.2026, 01:23:54" : "?");
+  console.info("[Flipster] build", true ? "11.12.2026, 01:37:53" : "?");
 })();

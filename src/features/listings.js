@@ -742,6 +742,12 @@ function summary(running = false) {
 }
 
 
+/**
+ * The automatic refresh keeps a row's book while your listing is still the cheapest one: the cheapest price your
+ * listings answer carries (no extra request) is your own price and what that book, a few minutes old, says too. A
+ * refresh you start yourself always asks Steam. The kept book is the one fetched with your current prices (see load).
+ */
+const stillCheapest = (r) => !!r.h && r.marketLow > 0 && r.marketLow === r.h.lowestSell && Date.now() - (r.h.at || 0) < bookMaxAge(r.hash) && rows.some((x) => x.hash === r.hash && x.buyer === r.marketLow);
 async function competitionFor(list, tk, {quiet = false} = {}) {
   // the ones without market data first, then the longest unchecked
   const uniq = [...new Map(list.map((r) => [r.appid + '|' + r.hash, r])).values()].sort((a, b) => (a.h?.at || 0) - (b.h?.at || 0));
@@ -760,7 +766,7 @@ async function competitionFor(list, tk, {quiet = false} = {}) {
     if (!quiet) ui.progress(++i, uniq.length);
     try {
       const kept = r.appid === '753' ? known.get(r.hash) : null;
-      const h = bookStillGood(kept, quotes.get(r.hash), Date.now(), bookMaxAge(r.hash)) ? kept : await prices.hist(r.appid, r.hash, quiet ? 60000 : 5000);
+      const h = bookStillGood(kept, quotes.get(r.hash), Date.now(), bookMaxAge(r.hash)) ? kept : quiet && stillCheapest(r) ? r.h : await prices.hist(r.appid, r.hash, quiet ? 60000 : 5000);
       const comp = competitorSell(h.sellGraph, myPriceMap(r.hash), settings.ignoreBelow ?? 2, sig.skipChooser(r.hash, (p) => steam.receivedFromBuyer(p, r.pub)));
       const raw = competitorSell(h.sellGraph, myPriceMap(r.hash)); // the very cheapest other, lone ones included
       rows.filter((x) => x.hash === r.hash).forEach((x) => {
