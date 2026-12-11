@@ -1803,6 +1803,7 @@
       fPct: "Max extra %",
       fExtraTip: "Hides listings dearer than the cheapest copy of the variant by more than this. The extra is known once Flipster fetched the cheapest price (it does for the page shown), until then the row stays.",
       fShown: "After the filters: {kept} of {all}.",
+      fPricing: "Checking the cheapest same copies for the extra: {left} of {all} variants left, matching rows appear as they come.",
       fNone: "No listing found matches the filters.",
       of: "of",
       allGuns: "All guns, no knives or gloves",
@@ -3513,6 +3514,7 @@
       fPct: "Maks. dop\u0142ata %",
       fExtraTip: "Ukrywa oferty dro\u017Csze od najta\u0144szej sztuki tego wariantu o wi\u0119cej ni\u017C tyle. Dop\u0142ata jest znana, gdy Flipster doci\u0105gnie najta\u0144sz\u0105 cen\u0119 (robi to dla ogl\u0105danej strony), do tego czasu wiersz zostaje.",
       fShown: "Po filtrach: {kept} z {all}.",
+      fPricing: "Sprawdzam najta\u0144sze takie same do dop\u0142aty: zosta\u0142o {left} z {all} wariant\xF3w, pasuj\u0105ce dochodz\u0105 na bie\u017C\u0105co.",
       fNone: "\u017Badna znaleziona oferta nie spe\u0142nia filtr\xF3w.",
       of: "z",
       allGuns: "Wszystkie bronie bez no\u017Cy i r\u0119kawic",
@@ -5235,7 +5237,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 02:01:34" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 03:04:30" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -13624,6 +13626,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var flt = { weapon: "", q: "", rare: "", extra: 0, pct: 0 };
   var page2 = 0;
   var onPage = [];
+  var toPrice = [];
   var LEVEL_RANK = { top: 0, user: 1, high: 2, mid: 3, low: 4 };
   var MAX_PAGES = 5;
   var PER_SKIN_MAX = 100;
@@ -14062,7 +14065,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     pricing2 = true;
     try {
       for (; ; ) {
-        const h = onPage.map((x) => x.hash).find((x) => x && !plain.has(x));
+        const h = toPrice.map((x) => x.hash).find((x) => x && !plain.has(x));
         if (!h || tk?.cancelled) break;
         plain.set(h, void 0);
         try {
@@ -14123,15 +14126,22 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     }
     el6.querySelector("#ff-filters").hidden = false;
     const fq = norm(flt.q);
-    const kept = rows4.filter((x) => {
+    const pre = rows4.filter((x) => {
       if (flt.weapon && weaponOf(baseName(x.hash)) !== flt.weapon) return false;
       if (fq && !norm(x.hash).includes(fq)) return false;
       if (flt.rare) {
         const r = rarity(x);
         if (!r || r.share >= (flt.rare === "diamond" ? DIAMOND : GOLD)) return false;
       }
+      return true;
+    });
+    const byExtra = !!(flt.extra || flt.pct);
+    toPrice = byExtra ? pre : [];
+    const unknown = (x) => x.hash && plain.get(x.hash) === void 0;
+    const kept = pre.filter((x) => {
       const p = plain.get(x.hash);
-      if ((flt.extra || flt.pct) && p > 0) {
+      if (byExtra && unknown(x)) return false;
+      if (byExtra && p > 0) {
         const extra = x.price - p;
         if (flt.extra && extra > flt.extra) return false;
         if (flt.pct && extra / p * 100 > flt.pct) return false;
@@ -14140,6 +14150,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     const base = state?.kind === "pattern" ? [...kept].sort((a, b) => (LEVEL_RANK[patternFor(a.hash, a.seed)?.level] ?? 9) - (LEVEL_RANK[patternFor(b.hash, b.seed)?.level] ?? 9) || a.price - b.price) : kept;
     if (kept.length < rows4.length) el6.querySelector("#ff-info").insertAdjacentHTML("beforeend", ` <b>${L("floatfinder.fShown", { kept: kept.length, all: rows4.length })}</b>`);
+    const waiting = byExtra ? new Set(pre.filter(unknown).map((x) => x.hash)) : null;
+    if (waiting?.size) el6.querySelector("#ff-info").insertAdjacentHTML("beforeend", ` <span class="sub">${L("floatfinder.fPricing", { left: waiting.size, all: new Set(pre.map((x) => x.hash).filter(Boolean)).size })}</span>`);
     const extraOf = (x) => {
       const p = plain.get(x.hash);
       return p > 0 ? x.price - p : null;
@@ -14185,7 +14197,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     ${cells(x)}
     <td>${extras({ ...x, inspect: null })}</td></tr>`).join("")}</tbody></table>`;
     pager2(list2.length);
-    if (onPage.some((x) => x.hash && !plain.has(x.hash))) pricePlain(task6);
+    if (!byExtra) toPrice = onPage;
+    if (toPrice.some((x) => x.hash && !plain.has(x.hash))) pricePlain(task6);
   }
   function pager2(total) {
     const box2 = el6.querySelector("#ff-pg"), n = Math.ceil(total / PER_PAGE3);
@@ -16143,5 +16156,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "11.12.2026, 02:01:34" : "?");
+  console.info("[Flipster] build", true ? "11.12.2026, 03:04:30" : "?");
 })();

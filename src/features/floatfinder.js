@@ -50,6 +50,8 @@ const PER_PAGE = 50; // table rows a page
 // filters on the list found (no request): a weapon, a name, only rare floats, a top extra in zł / %
 const flt = {weapon: '', q: '', rare: '', extra: 0, pct: 0};
 let page = 0, onPage = []; // the page shown and its rows: "cheapest same" is fetched for these (one order book a variant)
+// with a limit on the extra paid, every row the other filters keep needs its variant's price before it can be shown
+let toPrice = [];
 const LEVEL_RANK = {top: 0, user: 1, high: 2, mid: 3, low: 4};
 const MAX_PAGES = 5; // a range of seeds is read at most this deep (100 listings)
 const PER_SKIN_MAX = 100; // a whole weapon: at most this many listings of each skin (each 20 more = one request more)
@@ -507,7 +509,7 @@ async function pricePlain(tk) {
   pricing = true;
   try {
     for (;;) {
-      const h = onPage.map((x) => x.hash).find((x) => x && !plain.has(x));
+      const h = toPrice.map((x) => x.hash).find((x) => x && !plain.has(x));
       if (!h || tk?.cancelled) break;
       plain.set(h, undefined);
       try {plain.set(h, (await prices.hist(730, h, 10 * 60000)).lowestSell || null);} catch (e) {plain.set(h, null); if (e.status === 429) break;}
@@ -559,12 +561,21 @@ function render() {
   }
   el.querySelector('#ff-filters').hidden = false;
   const fq = norm(flt.q);
-  const kept = rows.filter((x) => {
+  const pre = rows.filter((x) => {
     if (flt.weapon && weaponOf(baseName(x.hash)) !== flt.weapon) return false;
     if (fq && !norm(x.hash).includes(fq)) return false;
     if (flt.rare) {const r = rarity(x); if (!r || r.share >= (flt.rare === 'diamond' ? DIAMOND : GOLD)) return false;}
+    return true;
+  });
+  // a limit on the extra: a row shows once its variant's cheapest price says it passes (it used to show and then
+  // drop out, pulling the next unchecked row onto the page, one by one); those prices are fetched for the whole list
+  const byExtra = !!(flt.extra || flt.pct);
+  toPrice = byExtra ? pre : []; // without the limit: only the page shown (set below, once the page is known)
+  const unknown = (x) => x.hash && plain.get(x.hash) === undefined; // not asked yet or on its way (failed = null)
+  const kept = pre.filter((x) => {
     const p = plain.get(x.hash);
-    if ((flt.extra || flt.pct) && p > 0) {
+    if (byExtra && unknown(x)) return false;
+    if (byExtra && p > 0) {
       const extra = x.price - p;
       if (flt.extra && extra > flt.extra) return false;
       if (flt.pct && (extra / p) * 100 > flt.pct) return false;
@@ -575,6 +586,8 @@ function render() {
     ? [...kept].sort((a, b) => (LEVEL_RANK[patternFor(a.hash, a.seed)?.level] ?? 9) - (LEVEL_RANK[patternFor(b.hash, b.seed)?.level] ?? 9) || a.price - b.price)
     : kept;
   if (kept.length < rows.length) el.querySelector('#ff-info').insertAdjacentHTML('beforeend', ` <b>${L('floatfinder.fShown', {kept: kept.length, all: rows.length})}</b>`);
+  const waiting = byExtra ? new Set(pre.filter(unknown).map((x) => x.hash)) : null;
+  if (waiting?.size) el.querySelector('#ff-info').insertAdjacentHTML('beforeend', ` <span class="sub">${L('floatfinder.fPricing', {left: waiting.size, all: new Set(pre.map((x) => x.hash).filter(Boolean)).size})}</span>`);
   const extraOf = (x) => {const p = plain.get(x.hash); return p > 0 ? x.price - p : null;};
   const list = sort.apply(base, {
     name: (x) => x.hash || '', float: (x) => x.float, seed: (x) => x.seed, price: (x) => x.price,
@@ -606,7 +619,8 @@ function render() {
     ${cells(x)}
     <td>${extras({...x, inspect: null})}</td></tr>`).join('')}</tbody></table>`;
   pager(list.length);
-  if (onPage.some((x) => x.hash && !plain.has(x.hash))) pricePlain(task);
+  if (!byExtra) toPrice = onPage;
+  if (toPrice.some((x) => x.hash && !plain.has(x.hash))) pricePlain(task);
 }
 
 /** ‹ 1 2 … 9 › under the table, and "41-60 of 135" */

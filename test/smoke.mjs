@@ -759,6 +759,12 @@ await run('Okazje → Float i wzory', async () => {
   // what each copy costs over the cheapest one of its variant (2,30 zł in the order book): 2,99 zł is +0,69 zł, +30%
   const top = await page.waitForFunction(() => {const t = document.querySelector('#ff-table tbody tr')?.innerText || ''; return /\+\d+%/.test(t) ? t : false;}, {timeout: 20000}).then((h) => h.jsonValue()).catch(() => '');
   check(/2,30 zł/.test(top) && /0,69 zł/.test(top) && /\+30%/.test(top), 'float: najtańsza taka sama, dopłata i dopłata w % (' + top.replace(/\s+/g, ' ').slice(0, 110) + ')');
+  // a limit on the extra: only rows whose cheapest same copy is known and passes are listed, none shows and drops out
+  await setInput('#fff-pct', '20', 'input');
+  await page.waitForFunction(() => !/\+30%/.test(document.querySelector('#ff-table')?.innerText || ''), {timeout: 10000}).catch(() => {});
+  const pcts = await page.$$eval('#ff-table tbody tr', (trs) => trs.map((tr) => (tr.innerText.match(/\+(\d+)%|\b0%/) || [])[1] ?? (/\b0%/.test(tr.innerText) ? '0' : null)));
+  check(pcts.every((p) => p != null && +p <= 20), 'maks. dopłata 20%: na liście tylko wiersze ze znaną dopłatą do 20% (' + pcts.join(', ') + ')');
+  await setInput('#fff-pct', '', 'input');
   // a float range keeps only the listings inside it
   await setInput('#ff-how', 'range');
   await setInput('#ff-min', '0,15'); await setInput('#ff-max', '0,31');

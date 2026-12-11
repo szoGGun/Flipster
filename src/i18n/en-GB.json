@@ -1617,6 +1617,7 @@
     "fPct": "Max extra %",
     "fExtraTip": "Hides listings dearer than the cheapest copy of the variant by more than this. The extra is known once Flipster fetched the cheapest price (it does for the page shown), until then the row stays.",
     "fShown": "After the filters: {kept} of {all}.",
+    "fPricing": "Checking the cheapest same copies for the extra: {left} of {all} variants left, matching rows appear as they come.",
     "fNone": "No listing found matches the filters.",
     "of": "of",
     "allGuns": "All guns, no knives or gloves",

@@ -1621,6 +1621,7 @@
     "fPct": "Maks. dopłata %",
     "fExtraTip": "Ukrywa oferty droższe od najtańszej sztuki tego wariantu o więcej niż tyle. Dopłata jest znana, gdy Flipster dociągnie najtańszą cenę (robi to dla oglądanej strony), do tego czasu wiersz zostaje.",
     "fShown": "Po filtrach: {kept} z {all}.",
+    "fPricing": "Sprawdzam najtańsze takie same do dopłaty: zostało {left} z {all} wariantów, pasujące dochodzą na bieżąco.",
     "fNone": "Żadna znaleziona oferta nie spełnia filtrów.",
     "of": "z",
     "allGuns": "Wszystkie bronie bez noży i rękawic",
