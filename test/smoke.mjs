@@ -33,37 +33,26 @@ const BOOK = {
 };
 const DEFAULT_BOOK = {buy: [200, 3, 190, 7], sell: [241, 1, 245, 5, 260, 14]};
 
-// market history: two trades with exact times in the old JSON history (2023), four newer ones that exist only in
-// the HTML history (dates without a year). Purchase ids grow linearly with time, as on Steam.
-const tA = new Date(2023, 2, 10, 12).getTime(), tB = new Date(2023, 5, 20, 12).getTime();
+// market history (the new market's QueryMyHistory, newest first, exact times in ms): event 3 = your listing sold
+// (what you received), 4 = you bought (price + fee + tax). Two of them years back.
 const noon = (t) => {const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();};
-const tNewest = noon(now - 5 * DAY);
-const pidAt = (t) => Math.round(6000 + (3500 * (t - tB)) / (tNewest - tB));
 const HIST = [
-  {lid: 9003, t: tNewest, sign: '-', hash: 'AK-47 | Slate (Field-Tested)', price: '2,60zł', aid: '501'},
-  {lid: 9002, t: noon(now - 13 * DAY), sign: '+', hash: 'AK-47 | Slate (Field-Tested)', price: '2,00zł', aid: '502'},
-  {lid: 8001, t: noon(now - 330 * DAY), sign: '-', hash: 'Fracture Case', price: '1,50zł', aid: '503'},
-  {lid: 7001, t: noon(now - 731 * DAY), sign: '+', hash: 'Fracture Case', price: '0,90zł', aid: '504'}, // same day of year as "now − 1 day", two years back
-  {lid: 1001, t: tB, pid: 6000, sign: '-', hash: 'Recoil Case', price: '1,20zł', aid: '505'},
-  {lid: 1000, t: tA, pid: 5000, sign: '+', hash: 'Recoil Case', price: '0,80zł', aid: '506'},
-].map((x) => ({...x, pid: x.pid ?? pidAt(x.t)}));
-const dayLabel = (t) => {const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]}`;};
-const histHtml = () => ({
-  success: true, total_count: HIST.length,
-  results_html: HIST.map((x) => `<div class="market_listing_row market_recent_listing_row" id="history_row_${x.lid}_${x.pid}">
-    <div class="market_listing_left_cell market_listing_gainorloss">${x.sign}</div>
-    <div class="market_listing_right_cell market_listing_their_price"><span class="market_listing_price">${x.price}</span></div>
-    <div class="market_listing_right_cell market_listing_listed_date can_combine">${dayLabel(x.t)}</div>
-    <div class="market_listing_right_cell market_listing_listed_date can_combine">${dayLabel(x.t - DAY)}</div>
-    <div class="market_listing_item_name_block"><span id="history_row_${x.lid}_${x.pid}_name" class="market_listing_item_name">${x.hash}</span></div>
-  </div>`).join(''),
-  hovers: HIST.map((x) => `CreateItemHoverFromContainer( g_rgAssets, 'history_row_${x.lid}_${x.pid}_name', 730, '2', '${x.aid}', 0 );`).join('\n'),
-  // the AK-47 | Slate sold 5 days ago comes with its float and pattern seed, as Steam sends them for some items
-  assets: {730: {2: Object.fromEntries(HIST.map((x) => [x.aid, {market_hash_name: x.hash, name: x.hash, icon_url: 'x', amount: '1', ...(x.aid === '501' ? {asset_properties: [{propertyid: 2, float_value: '0.2512'}, {propertyid: 1, int_value: '123'}]} : {})}]))}},
+  {lid: 9003, t: noon(now - 5 * DAY), sign: '-', hash: 'AK-47 | Slate (Field-Tested)', cents: 260, aid: '501'},
+  {lid: 9002, t: noon(now - 13 * DAY), sign: '+', hash: 'AK-47 | Slate (Field-Tested)', cents: 200, aid: '502'},
+  {lid: 8001, t: noon(now - 330 * DAY), sign: '-', hash: 'Fracture Case', cents: 150, aid: '503'},
+  {lid: 7001, t: noon(now - 731 * DAY), sign: '+', hash: 'Fracture Case', cents: 90, aid: '504'},
+  {lid: 1001, t: new Date(2023, 5, 20, 12).getTime(), sign: '-', hash: 'Recoil Case', cents: 120, aid: '505'},
+  {lid: 1000, t: new Date(2023, 2, 10, 12).getTime(), sign: '+', hash: 'Recoil Case', cents: 80, aid: '506'},
+];
+const histRow = (x) => ({
+  listing: {listingid: String(x.lid), asset: {appid: 730, contextid: '2', id: x.aid, amount: '1',
+    // the AK-47 | Slate sold 5 days ago comes with its float and pattern seed, in case Steam sends them
+    ...(x.aid === '501' ? {asset_properties: [{propertyid: 2, float_value: '0.2512'}, {propertyid: 1, int_value: '123'}]} : {})}},
+  description: {appid: 730, market_hash_name: x.hash, name: x.hash, icon_url: 'x'},
+  purchase: x.sign === '-' ? {received_amount: String(x.cents), received_currencyid: '2006'}
+    : {paid_amount: String(x.cents - Math.round(x.cents * 0.13)), paid_fee: String(Math.round(x.cents * 0.13)), currencyid: '2006', added_tax: '0'},
+  event_type: x.sign === '-' ? 3 : 4, time_event: x.t, time_listing: x.t - DAY,
 });
-const histJson = () => ({success: true, total_count: 2, events: [
-  {listingid: '1001', purchaseid: '6000', event_type: 3, time_event: tB / 1000},
-  {listingid: '1000', purchaseid: '5000', event_type: 4, time_event: tA / 1000}]});
 
 // inventory history: a market purchase newer than the market history, an opened case, a trade
 const ihDate = (t) => {const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]}, ${d.getFullYear()}`;};
@@ -202,6 +191,12 @@ const misses = [];
 function respond(url, method, body) {
   const u = new URL(url);
   const p = u.pathname;
+  if (method === 'POST' && p === '/market/actions') {
+    const {m, mp} = JSON.parse(body || '{}');
+    if (m === 'CancelSellListing') {state.listings = state.listings.filter((l) => l.id !== String(mp[0])); return {data: 1};}
+    if (m === 'CancelBuyOrder') {state.buyOrders = state.buyOrders.filter((o) => o.id !== String(mp[0])); return {data: 1};}
+    return null;
+  }
   if (method === 'POST') {
     const b = new URLSearchParams(body || '');
     if (p.startsWith('/market/removelisting/')) {state.listings = state.listings.filter((l) => l.id !== p.split('/')[3]); return {success: true};}
@@ -221,10 +216,28 @@ function respond(url, method, body) {
     }
     return null;
   }
-  if (p.startsWith('/market/mylistings')) return {success: true, total_count: state.listings.length, start: 0, num_active_listings: state.listings.length,
-    listings: +u.searchParams.get('start') ? [] : state.listings.map((l) => ({listingid: l.id, time_created: now / 1000 - 3600, asset: {appid: 730, contextid: '2', id: l.assetid, amount: '1', market_hash_name: l.hash, name: l.hash, icon_url: 'x', asset_properties: inv.asset_properties.find((p) => String(p.assetid) === l.assetid)?.asset_properties || []}, price: l.price, fee: l.fee, publisher_fee_percent: '0.100000001490116119'})),
-    listings_to_confirm: [],
-    buy_orders: state.buyOrders.map((o) => ({appid: 730, hash_name: o.hash, price: String(o.price), quantity: String(o.qty), quantity_remaining: String(o.qty), buy_orderid: o.id, description: {name: o.hash}}))};
+  // the old lists answer 404 since 2026-12 (as on Steam): the new market's QueryMyListings / QueryMyBuyOrders / QueryMyHistory
+  if (/^\/market\/(mylistings|myhistory|appfilters)/.test(p)) return {status: 404};
+  const q = p === '/market/actions' ? u.searchParams.get('q') : null;
+  if (q === 'QueryUserBillingInfo') return {data: {success: true, wallet_info: {wallet_currency: 6, wallet_country: 'PL', wallet_balance: '3107', success: 1}}};
+  if (q === 'QueryMyListings' || q === 'QueryMyBuyOrders' || q === 'QueryMyHistory') {
+    const [start = 0, count = 50, arg] = JSON.parse(u.searchParams.get('qp') || '[]');
+    if (count > 100) return {data: {eResult: 8, rgItems: [], cTotal: 0}};
+    let all;
+    if (q === 'QueryMyListings') {
+      all = arg?.category !== 'active' ? [] : state.listings.map((l) => ({
+        listing: {listingid: l.id, time_created: now / 1000 - 3600, status: 1, price: String(l.price), fee: String(l.fee), publisher_fee_percent: 0.10000000149011612,
+          asset: {appid: 730, contextid: '2', id: l.assetid, amount: '1', asset_properties: inv.asset_properties.find((x) => String(x.assetid) === l.assetid)?.asset_properties || []}},
+        description: {appid: 730, market_hash_name: l.hash, name: l.hash, icon_url: 'x'}}));
+    } else if (q === 'QueryMyBuyOrders') {
+      all = state.buyOrders.map((o) => ({order: {buy_orderid: o.id, price: String(o.price), wallet_currency: 6, quantity: String(o.qty), quantity_remaining: String(o.qty)},
+        description: {appid: 730, market_hash_name: o.hash, name: o.hash}}));
+    } else {
+      if (state.failHistory) return {status: 500};
+      all = state.emptyHistory ? [] : HIST.map(histRow);
+    }
+    return {data: {eResult: 1, cTotal: all.length, rgItems: all.slice(start, start + count)}};
+  }
   if (p.startsWith('/inventory/')) return /\/730\/2$/.test(p) ? {...inv, more_items: 0} : {success: 1, assets: [], descriptions: [], total_inventory_count: 0};
   if (p.startsWith('/market/priceoverview')) return u.searchParams.get('currency') === '1'
     ? {success: true, lowest_price: '$0.60', volume: '120', median_price: '$0.60'}
@@ -239,12 +252,6 @@ function respond(url, method, body) {
     return {data: {success: true, data: {amtMaxBuyOrder: b.buy[0], amtMinSellOrder: b.sell[0], eCurrency: 6, cBuyOrders: sum(b.buy), cSellOrders: sum(b.sell), rgCompactBuyOrders: b.buy, rgCompactSellOrders: b.sell}}};
   }
   if (p.startsWith('/market/pricehistory')) {const h = u.searchParams.get('market_hash_name'); histHits[h] = (histHits[h] || 0) + 1; return historyFor(h);}
-  if (p.startsWith('/market/myhistory')) {
-    if (state.failHistory) return {status: 500};
-    if (state.emptyHistory) return {success: true, total_count: 0, start: 0, events: [], results_html: ''};
-    if (u.searchParams.get('norender')) return +u.searchParams.get('start') ? {success: true, total_count: 2, events: []} : histJson();
-    return +u.searchParams.get('start') ? {success: true, total_count: HIST.length, results_html: ''} : histHtml();
-  }
   // the old search (/market/search/render) is gone: not answered, any call to it shows as an error
   // the old listings of one item answer with the new market's HTML page since 2026-11-29: counted as a miss
   if (/^\/market\/listings\/\d+\/.+\/render/.test(p)) return null;
@@ -293,7 +300,6 @@ function respond(url, method, body) {
     }
     return {data: {total_count: old.total_count, results}};
   }
-  if (p.startsWith('/market/appfilters')) return {success: true, facets: {'730_ItemSet': {tags: {set_community_32: {localized_name: 'The Revolution Collection'}, set_community_26: {localized_name: 'The Fracture Collection'}}}}};
   // Steam filters the history by game: the Steam items' one (app 753, cards and backgrounds) is empty here
   if (/\/inventoryhistory/.test(p)) return u.searchParams.get('cursor[time]') || u.searchParams.getAll('app[]').includes('753') ? {success: true, html: '', descriptions: {}} : invHistory();
   return null;
@@ -563,12 +569,12 @@ await run('Historia', async () => {
   await waitLog(/Historia: \+6 nowych transakcji/, 60000);
   const trades = await gm('trades');
   for (const x of HIST) {
-    const got = trades?.[`${x.lid}_${x.pid}`];
+    const got = trades?.[`${x.lid}_${x.t}`];
     check(!!got && ymd(got.t) === ymd(x.t), `data ${x.sign === '+' ? 'kupna' : 'sprzedaży'} ${x.hash}: ${ymd(x.t)}${got && ymd(got.t) !== ymd(x.t) ? ` (jest ${ymd(got.t)})` : ''}`);
   }
-  const sold = trades[`9003_${HIST[0].pid}`];
+  const sold = trades[`9003_${HIST[0].t}`];
   check(sold?.price === 260 && sold.type === 'sell', 'sprzedaż zapisana tak, jak pokazuje ją Steam: 2,60 zł na rękę');
-  check((await gm('tradesFmt')) === 6, 'format historii oznaczony jako aktualny');
+  check((await gm('tradesFmt')) === 7, 'format historii oznaczony jako aktualny');
   await setInput('#h-per', '0');
   await page.waitForFunction(() => document.querySelectorAll('#h-tbl tbody tr').length >= 6, {timeout: 15000});
   const cards = (await text('#h-cards')).replace(/\n+/g, ' ');
@@ -818,13 +824,18 @@ await run('Skrzynie', async () => {
     await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/Skrzynie: gotowe\./g) || []).length > n, {timeout: 90000}, n);
   };
   await openCase('Revolution Case');
-  await openCase('Fracture Case');
   const log = await logText();
   check(/klucz 10,35 zł, jak Twój ostatni klucz/.test(log), 'koszt klucza wzięty z Twojego ostatniego zakupu (10,35 zł)');
-  check(!/Skrzynie: (Revolution|Fracture) Case,/.test(log), 'obie skrzynie policzone bez ostrzeżeń');
+  check(!/Skrzynie: Revolution Case,/.test(log), 'skrzynia policzona bez ostrzeżeń');
+  // Fracture Case isn't in the test's game files: marked in the list, and opening it says so instead of computing
+  const unknown = await logCount(/nie znaleziono zawartości skrzyni/);
+  await clickEl('#k-tbl tbody tr[data-hash="Fracture Case"] td:nth-child(2)');
+  await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/nie znaleziono zawartości skrzyni/g) || []).length > n, {timeout: 30000}, unknown);
   const rows = await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
   rows.forEach((r) => console.log('    ' + r.slice(0, 200)));
-  check(rows.length === 2 && rows.every((r) => /%/.test(r)), 'tabela: 2 skrzynie ze zwrotem w %');
+  const rev = rows.find((r) => /Revolution Case/.test(r)) || '', fra = rows.find((r) => /Fracture Case/.test(r)) || '';
+  check(rows.length === 2 && /%/.test(rev), 'tabela: Revolution Case ze zwrotem w %');
+  check(/nie rozpoznano kolekcji/.test(fra) && !(await gm('caseEV2'))?.['Fracture Case'], 'skrzynia nieznana z plików gry: oznaczona i niepoliczona, bez zapytań o kolekcję');
   const ev = (await gm('caseEV2'))?.['Revolution Case'];
   check(!!ev && ev.exact && Math.abs(ev.covered - 1) < 1e-9, 'Revolution Case: zawartość z plików gry, wszystkie rzadkości wycenione');
   check(!!ev && ev.cost === ev.casePrice + 1035 && ev.best?.hash.startsWith('★ Sport Gloves'), `koszt = skrzynia + klucz (${ev && zl(ev.cost)}), najlepszy drop: rękawice`);
@@ -838,7 +849,7 @@ await run('Skrzynie', async () => {
   const refreshed = await logCount(/Skrzynie: lista odświeżona/);
   await clickEl(`${T} [data-a="scan"]`);
   await page.waitForFunction((n) => (document.querySelector('#stt .log').innerText.match(/Skrzynie: lista odświeżona/g) || []).length > n, {timeout: 30000}, refreshed);
-  check((await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.length)) === 2 && (await gm('caseEV2'))?.['Fracture Case'], 'po odświeżeniu listy policzone skrzynie zostają');
+  check((await page.$$eval('#k-tbl tbody tr[data-hash]', (r) => r.length)) === 2 && (await gm('caseEV2'))?.['Revolution Case'], 'po odświeżeniu listy policzone skrzynie zostają');
   await checkTips('Skrzynie');
 });
 
@@ -902,7 +913,7 @@ if (misses.length) errors.push('zapytania bez odpowiedzi w teście (404):\n     
 if (gmMiss.length) errors.push('zapytania zewnętrzne bez odpowiedzi w teście:\n      ' + gmMiss.join('\n      '));
 console.log(`\nWysłane zmiany (POST): ${posts.length}`);
 posts.forEach((p) => console.log('    ' + p.slice(0, 160)));
-const fw = [...new Set(warns.filter((w) => /Flipster/.test(w) && !/Historia: HTTP 500/.test(w)))]; // the 500 is provoked on purpose
+const fw = [...new Set(warns.filter((w) => /Flipster/.test(w) && !/Historia: HTTP 500|nie znaleziono zawartości skrzyni/.test(w)))]; // both provoked on purpose
 if (fw.length) console.log('\nOstrzeżenia skryptu w konsoli:\n    ' + fw.join('\n    '));
 if (errLines.length) console.log('\nCzerwone wpisy w dzienniku (ostatnia strona):\n    ' + errLines.join('\n    '));
 const real = errors.filter(Boolean);

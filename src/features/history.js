@@ -5,7 +5,7 @@ import * as steam from '../core/steam.js';
 import * as prices from '../core/prices.js';
 import * as store from '../core/store.js';
 import {token} from '../core/jobs.js';
-import {fifoPnL, inventoryMoves, tradeYearFixes, wholeHistory, parseMyHistoryHtml} from '../core/analysis.js';
+import {fifoPnL, inventoryMoves, tradeYearFixes, wholeHistory, parseMyHistory} from '../core/analysis.js';
 import {esc, pct, toInput, timeAgo, parsePrice, matchSearch, lockUntil, displayName, downloadText} from '../core/util.js';
 import * as ih from './invhistory.js';
 import * as sh from './storehist.js';
@@ -61,64 +61,8 @@ function applyTab() {
 const meta = store.bucket('itemMeta'); // hash -> {name, icon, color, appid}
 
 const PAGE = 100;
-const TRADES_FMT = 6; // bump to force one full re-sync of the saved market trades (6: sales had the fee taken off twice, 2026-11-22)
-
-// ---------------------------------------------------------------- dates for the HTML history (no year in it)
-// 1) exact times: the old JSON history (frozen in 2023) has time_event for every trade → key listingid_purchaseid
-// 2) newer trades: purchase ids grow with time → interpolate id → time between known points
-//    (last JSON trade … newest HTML row ≈ now) and pick the year closest to that estimate
-async function loadAnchors() {
-  const cached = store.get('histAnchors', null);
-  if (cached) return cached;
-  const exact = {};
-  const pts = [];
-  for (let start = 0, total = Infinity; start < total; start += 500) {
-    const d = await steam.myHistoryPage(start, 500);
-    if (!d.success) break;
-    total = d.total_count || 0;
-    const evs = d.events || [];
-    for (const ev of evs) {
-      if (!ev.purchaseid || ev.purchaseid === '0') continue;
-      const t = (ev.time_event || 0) * 1000;
-      exact[`${ev.listingid}_${ev.purchaseid}`] = t;
-      pts.push([Number(ev.purchaseid), t]);
-    }
-    if (!evs.length) break;
-  }
-  pts.sort((a, b) => a[0] - b[0]);
-  const a = {exact, pts};
-  store.set('histAnchors', a);
-  return a;
-}
-
-function makeDateOf(anchors, top) {
-  const pts = [...anchors.pts];
-  if (top) pts.push(top); // [newest purchase id, ≈ now]
-  pts.sort((a, b) => a[0] - b[0]);
-  const approx = (pid) => {
-    if (pts.length < 2) return null;
-    let i = pts.findIndex((p) => p[0] >= pid);
-    if (i === -1) i = pts.length - 1;
-    if (i === 0) i = 1;
-    const [x0, t0] = pts[i - 1], [x1, t1] = pts[i];
-    return x1 === x0 ? t0 : t0 + ((pid - x0) / (x1 - x0)) * (t1 - t0);
-  };
-  return ({listingid, purchaseid, month, day, guess}) => {
-    const ex = anchors.exact[`${listingid}_${purchaseid}`];
-    if (ex) return ex;
-    const est = approx(Number(purchaseid));
-    if (est == null) return guess;
-    const y0 = new Date(est).getFullYear();
-    let best = guess, bestD = Infinity;
-    for (const y of [y0 - 1, y0, y0 + 1]) {
-      const t = new Date(y, month, day, 12, 0).getTime();
-      if (t > Date.now() + 86400000) continue;
-      const dd = Math.abs(t - est);
-      if (dd < bestD) {bestD = dd; best = t;}
-    }
-    return best;
-  };
-}
+const TRADES_FMT = 7; // bump to force one full re-sync of the saved market trades (7: the new market's QueryMyHistory, exact times, new keys, 2026-12-10)
+store.del('histAnchors'); // dates guessed for the old HTML history: not needed, the new history has exact times
 const loadTrades = () => store.get('trades', {});
 const saveTrades = (t) => store.set('trades', t);
 
@@ -179,6 +123,9 @@ const numCmp = new Intl.Collator(undefined, {numeric: true}).compare;
 function marketTimed() {
   // the row id is the key of the saved object, not a field of the row
   const market = Object.entries(loadTrades()).map(([key, t]) => ({...t, key}));
+  // the new market's history (TRADES_FMT 7) has the exact time of every trade: nothing to guess. The rest is for
+  // trades saved from the old HTML history (a day without the hour, sometimes the wrong year) until that's replaced
+  if (store.get('tradesFmt', 1) >= TRADES_FMT) return market;
   const day = (t) => {const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;};
   const noon = (t) => {const d = new Date(t); return d.getHours() === 12 && !d.getMinutes() && !d.getSeconds() && !d.getMilliseconds();};
   // a date-only purchase saved in the wrong year goes to the year the inventory history has it in
@@ -519,28 +466,26 @@ async function syncMarket(full, auto = false) {
   task = token();
   el.querySelector('[data-a="stop"]').hidden = false;
   const saved = loadTrades();
+  // trades saved in an older format (other keys) are only replaced by a walk through the whole history
+  if (Object.keys(saved).length && store.get('tradesFmt', 1) < TRADES_FMT) full = true;
   const trades = full ? {} : saved;
-  // a full sync that didn't reach the end (stopped, rate limit) must not throw away what was saved before
-  const keep = () => saveTrades(full ? {...saved, ...trades} : trades);
+  // a full sync that didn't reach the end (stopped, rate limit) must not throw away what was saved before; a saved
+  // trade of a listing the sync has seen again is replaced (keys start with the listing id, the old format's too)
+  const keep = () => {
+    if (!full) return saveTrades(trades);
+    const seen = new Set(Object.keys(trades).map((k) => k.split('_')[0]));
+    const rest = Object.fromEntries(Object.entries(saved).filter(([k]) => !seen.has(k.split('_')[0])));
+    saveTrades({...rest, ...trades});
+  };
   const wasEmpty = !Object.keys(saved).length;
-  let start = 0, total = Infinity, added = 0, steamTotal = 0;
-  let dateOf = null;
+  let start = 0, total = Infinity, added = 0, steamTotal = 0, pages = 0;
   try {
-    const anchors = await loadAnchors();
     while (start < total && !task.cancelled) {
-      const d = await steam.myHistoryHtmlPage(start, PAGE);
-      if (!d.success) throw new Error(L('history.steamReturnedNoHistory'));
-      total = d.total_count || 0;
+      const d = await steam.myHistory(start, PAGE);
+      if (!d) throw new Error(L('history.steamReturnedNoHistory'));
+      total = d.cTotal || 0;
       steamTotal = Math.max(steamTotal, total);
-      const parse = (h) => new DOMParser().parseFromString(h, 'text/html');
-      if (!dateOf) {
-        // upper anchor for interpolating the dates of newer trades: the newest trade's purchase id and its day
-        // (the newest row is the one whose year is certain: the latest such day that isn't in the future)
-        const top = parseMyHistoryHtml(d, parse, new Date()).find((t) => /^\d+_\d+/.test(t.key) && t.t);
-        const topId = top ? Number(top.key.split('_')[1]) : 0;
-        dateOf = makeDateOf(anchors, topId ? [topId, Math.min(top.t, Date.now())] : null);
-      }
-      const page = parseMyHistoryHtml(d, parse, new Date(), dateOf);
+      const page = parseMyHistory(d);
       if (start === 0) {
         const newest = [...page].sort((a, b) => b.t - a.t)[0];
         if (newest) ui.log(`${L('history.historyNewestMarketTrade')}, ${new Date(newest.t).toLocaleString()} ${newest.type === 'buy' ? L('history.buy') : L('history.sale')} ${newest.hash}`);
@@ -551,17 +496,17 @@ async function syncMarket(full, auto = false) {
         const price = t.price;
         const mem = t.assetid ? steam.recallProps({assetid: t.assetid, float: null}) : {};
         const fl = t.float ?? mem.float ?? null, sd = t.seed ?? mem.seed ?? null;
-        trades[t.key] = {t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, pending: t.pending || undefined, float: fl ?? undefined, seed: sd ?? undefined};
+        trades[t.key] = {t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, float: fl ?? undefined, seed: sd ?? undefined};
         if (!meta.get(t.hash) && t.icon) meta.set(t.hash, {name: t.name, icon: t.icon, color: t.color, appid: t.appid});
       }
-      const evs = (d.results_html || '').includes('history_row_') ? 1 : 0;
-      ui.progress(Math.min(start + PAGE, total), total);
-      el.querySelector('#h-info').textContent = L('history.downloadedEvents', {start: Math.min(start + PAGE, total), total});
+      const rows = (d.rgItems || []).length;
+      ui.progress(Math.min(start + rows, total), total);
+      el.querySelector('#h-info').textContent = L('history.downloadedEvents', {start: Math.min(start + rows, total), total});
       // incremental: stop when a whole page had nothing new
       if (!full && page.length && !fresh) break;
-      if (!evs) break;
-      start += PAGE;
-      if (start % 1000 === 0) keep();
+      if (!rows) break;
+      start += rows;
+      if (++pages % 10 === 0) keep();
     }
     if (task.cancelled) {
       keep();

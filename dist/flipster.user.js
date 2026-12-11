@@ -229,12 +229,12 @@
       steamReturnedNoListings: "Steam returned no listings",
       steamGaveNoWalletBalance: "Steam gave no wallet balance (are you logged in?)",
       steamTooManyRequests429: "Steam: too many requests (429)",
+      steamIsBusy: "Steam isn't answering right now (code {code}), try again in a moment",
       noAccess403PrivateInventory: "No access (403): private inventory or logged out",
       invalidResponseFromSteamAre: "Invalid response from Steam (are you logged in?)",
       couldntLoadListingsAreYou: "Couldn't load listings (are you logged in?)",
       steamIsntReturningTheInventory: "Steam isn't returning the inventory (error {status}). Steam's servers have a problem, try again in a moment",
       noPriceData: "no price data",
-      couldntLoadBuyOrdersNew: "couldn't load buy orders (new Steam market)",
       noOrderDataCheckThe: "no order data (check the name: {hash})",
       noPriceHistory: "no price history",
       gmXmlhttprequestUnavailable: "GM_xmlhttpRequest unavailable",
@@ -1943,12 +1943,12 @@
       steamReturnedNoListings: "Steam nie zwr\xF3ci\u0142 ofert",
       steamGaveNoWalletBalance: "Steam nie poda\u0142 salda portfela (czy jeste\u015B zalogowany?)",
       steamTooManyRequests429: "Steam: za du\u017Co zapyta\u0144 (429)",
+      steamIsBusy: "Steam chwilowo nie odpowiada (kod {code}), spr\xF3buj za chwil\u0119",
       noAccess403PrivateInventory: "Brak dost\u0119pu (403), prywatny ekwipunek lub wylogowano",
       invalidResponseFromSteamAre: "Nieprawid\u0142owa odpowied\u017A Steam (czy jeste\u015B zalogowany?)",
       couldntLoadListingsAreYou: "Nie uda\u0142o si\u0119 pobra\u0107 ofert (czy jeste\u015B zalogowany?)",
       steamIsntReturningTheInventory: "Steam nie zwraca ekwipunku (b\u0142\u0105d {status}), serwery Steama maj\u0105 problem, spr\xF3buj za chwil\u0119",
       noPriceData: "brak danych cenowych",
-      couldntLoadBuyOrdersNew: "nie uda\u0142o si\u0119 pobra\u0107 zlece\u0144 (nowy rynek Steam)",
       noOrderDataCheckThe: "brak danych o zleceniach (sprawd\u017A nazw\u0119: {hash})",
       noPriceHistory: "brak historii cen",
       gmXmlhttprequestUnavailable: "GM_xmlhttpRequest niedost\u0119pne",
@@ -3802,10 +3802,10 @@
     }
     return s[s.length - 1].price;
   };
-  function levels(graph2) {
+  function levels(graph) {
     const out = [];
     let prev = 0;
-    for (const [price, cum] of graph2 || []) {
+    for (const [price, cum] of graph || []) {
       const qty = cum - prev;
       prev = cum;
       if (qty > 0) out.push({ price, qty });
@@ -4100,69 +4100,29 @@
       }
     };
   }
-  function curFromText(s = "") {
-    if (/zł/.test(s)) return 6;
-    if (/€/.test(s)) return 3;
-    if (/£/.test(s)) return 2;
-    if (/pуб|руб/i.test(s)) return 5;
-    if (/R\$/.test(s)) return 7;
-    if (/TL|₺/.test(s)) return 17;
-    if (/₴/.test(s)) return 18;
-    if (/CDN\$/.test(s)) return 20;
-    if (/A\$/.test(s)) return 21;
-    if (/¥/.test(s)) return 23;
-    if (/\$/.test(s)) return 1;
-    return null;
-  }
-  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-  function parseMyHistoryHtml(d, parse, now = /* @__PURE__ */ new Date(), dateOf = null) {
-    const doc = parse(d.results_html || "");
-    const assetOf = {};
-    for (const m of String(d.hovers || "").matchAll(/CreateItemHoverFromContainer\(\s*g_rgAssets,\s*'([^']+)_name',\s*(\d+),\s*'(\d+)',\s*'(\d+)'/g)) {
-      assetOf[m[1]] = { appid: m[2], contextid: m[3], id: m[4] };
-    }
+  function parseMyHistory(d) {
     const out = [];
-    let year = now.getFullYear();
-    let prevMonth = null;
-    for (const row2 of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
-      const sign = row2.querySelector(".market_listing_gainorloss")?.textContent.trim();
-      if (sign !== "+" && sign !== "-") continue;
-      const dates = [...row2.querySelectorAll(".market_listing_listed_date")].map((x) => x.textContent.trim()).filter(Boolean);
-      const acted = dates[0] || "";
-      const dm = acted.match(/(\d{1,2})\s+([A-Za-z]{3})/) || acted.match(/([A-Za-z]{3})\s+(\d{1,2})/);
-      const [, listingid, purchaseid] = row2.id.match(/^history_row_(\d+)_(\d+)/) || [];
-      let t = 0;
-      if (dm) {
-        const [dd, mon] = /^\d/.test(dm[1]) ? [+dm[1], dm[2]] : [+dm[2], dm[1]];
-        const month = MON[mon.toLowerCase()] ?? 0;
-        if (prevMonth != null && month > prevMonth) year--;
-        if (prevMonth == null && month > now.getMonth()) year--;
-        prevMonth = month;
-        t = new Date(year, month, dd, 12, 0).getTime();
-        if (dateOf) t = dateOf({ listingid, purchaseid, month, day: dd, guess: t }) ?? t;
-      }
-      const priceEl = row2.querySelector(".market_listing_price");
-      const priceTxt = priceEl?.textContent.replace(/\s+/g, " ").trim() || "";
-      const pending = /pending|oczekuje/i.test(priceTxt);
-      const price = parsePriceCents(priceTxt);
-      const a = assetOf[row2.id] || {};
-      const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
+    const cents = (s) => parseInt(s, 10) || 0;
+    for (const it of d?.rgItems || []) {
+      const p = it.purchase || {}, a = it.listing?.asset || {}, desc = it.description || {};
+      const sold = it.event_type === 3, bought = it.event_type === 4;
+      if (!sold && !bought) continue;
+      const price = sold ? cents(p.received_amount) : cents(p.paid_amount) + cents(p.paid_fee) + cents(p.added_tax);
+      const curId = cents(sold ? p.received_currencyid : p.currencyid);
       const hash = desc.market_hash_name;
       if (!hash || !(price > 0)) continue;
-      const amount = parseInt(desc.amount ?? desc.original_amount, 10) || 1;
-      const fl = (desc.asset_properties || []).find((p) => p.propertyid === 2)?.float_value;
-      const sd = (desc.asset_properties || []).find((p) => p.propertyid === 1)?.int_value;
+      const amount = parseInt(a.amount ?? a.original_amount, 10) || 1;
+      const props = a.asset_properties || desc.asset_properties || [];
+      const fl = props.find((x) => x.propertyid === 2)?.float_value, sd = props.find((x) => x.propertyid === 1)?.int_value;
       out.push({
-        key: row2.id.replace("history_row_", ""),
-        t,
-        type: sign === "+" ? "buy" : "sell",
+        key: `${it.listing?.listingid}_${it.time_event}`,
+        t: it.time_event || 0,
+        type: bought ? "buy" : "sell",
         hash,
-        appid: String(a.appid || 730),
+        appid: String(a.appid || desc.appid || 730),
         amount,
-        // buys: what you paid; sells: what you received, Steam's history row is already after the fees
         price: Math.round(price / amount),
-        pending,
-        cur: curFromText(priceTxt),
+        cur: curId > 2e3 ? curId - 2e3 : curId || null,
         name: desc.name,
         icon: desc.icon_url,
         color: desc.name_color,
@@ -5272,7 +5232,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     ov.id = "stt-ov";
     ov.hidden = true;
     ov.innerHTML = `<div id="stt">
-    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "30.11.2026, 00:48:21" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
+    <header><h2><span class="logo">${MARK}</span>Flipster <span class="sub" style="font-size:11px">Steam Market<span class="dbg"> \xB7 build ${true ? "11.12.2026, 01:23:43" : "?"}</span></span></h2><nav></nav><button class="b" data-x>\u2715</button></header>
     <div class="prog"><i style="width:0"></i></div>
     <div class="body"></div>
     <div class="status"></div>
@@ -5730,6 +5690,17 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
     return null;
   }
+  function ssrSteamId() {
+    try {
+      const ld = (typeof unsafeWindow !== "undefined" ? unsafeWindow : window).SSR?.loaderData;
+      for (const x of Array.isArray(ld) ? ld : []) {
+        const id = (typeof x === "string" ? JSON.parse(x) : x)?.steamid;
+        if (id != null) return String(id);
+      }
+    } catch {
+    }
+    return null;
+  }
   var _ctx;
   function ctx() {
     if (_ctx) return _ctx;
@@ -5741,7 +5712,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
         return void 0;
       }
     };
-    let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page3("g_steamID"));
+    let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page3("g_steamID")) || sid(ssrSteamId());
     if (!steamId) {
       try {
         steamId = sid(JSON.parse(document.querySelector("#application_config")?.dataset.userinfo || "{}").steamid);
@@ -5846,6 +5817,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       loginState = "in";
       return Promise.resolve(true);
     }
+    if (ssrSteamId() === "0") {
+      loginState = "out";
+      return Promise.resolve(false);
+    }
     return loginCheck ||= (async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
         if (attempt) await sleep(attempt * 4e3);
@@ -5902,6 +5877,18 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function refreshWallet(maxAgeMs = 6e4) {
     const c = ctx();
     if (Date.now() - c.walletAt < maxAgeMs) return c.wallet;
+    try {
+      const d = await schedule("market", () => queryAction("actions", "QueryUserBillingInfo", []));
+      const b2 = parseInt(d?.wallet_info?.wallet_balance, 10);
+      if (d?.success && b2 >= 0 && (parseInt(d.wallet_info.wallet_currency, 10) || c.wallet.currency) === c.wallet.currency) {
+        c.wallet.balance = b2;
+        c.walletAt = Date.now();
+        set("wallet", c.wallet);
+        return c.wallet;
+      }
+    } catch (e) {
+      if (e.status === 429) throw e;
+    }
     const html = await schedule("page", () => getText(`${ORIGIN}/market/`));
     const b = balanceIn(html);
     if (!(b >= 0)) throw new Error(L("steam.steamGaveNoWalletBalance"));
@@ -5994,7 +5981,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   var endpointOf = (url) => {
     try {
-      const p = new URL(url, ORIGIN).pathname;
+      const u = new URL(url, ORIGIN), p = u.pathname;
+      if (p === "/market/actions" && u.searchParams.get("q")) return `${p} ${u.searchParams.get("q")}`;
       if (/^\/inventory\//.test(p)) return "/inventory";
       if (/^\/market\/listings\//.test(p)) return /\/render\/?$/.test(p) ? "/market/listings/\u2026/render" : "/market/listings/\u2026";
       if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? "/\u2026/inventoryhistory" : "/\u2026/(profile)";
@@ -6108,7 +6096,34 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   async function queryAction(path, name, qp, lang2 = null) {
     const url = `${ORIGIN}/market/${path}?q=${name}&qp=${encodeURIComponent(JSON.stringify(qp))}${lang2 ? `&l=${lang2}` : ""}`;
-    return (await getJSON(url, { "x-valve-action-type": "queryAction" }))?.data ?? null;
+    return (await getJSON(url, { "x-valve-request-type": "queryAction" }))?.data ?? null;
+  }
+  var failed = (d) => !d || d.eResult != null && d.eResult !== 1;
+  async function mutationAction(name, ...args) {
+    writes++;
+    try {
+      countReq("url:" + endpointOf(`${ORIGIN}/market/actions?q=${name}`));
+      const r = await fetch(`${ORIGIN}/market/actions`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "x-valve-request-type": "mutationAction", "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ m: name, mp: args })
+      });
+      if (r.status === 429) throw new HttpError(429, L("steam.steamTooManyRequests429"));
+      let data3 = null;
+      try {
+        data3 = (await r.json())?.data ?? null;
+      } catch {
+      }
+      const code = typeof data3 === "number" ? data3 : data3?.eResult ?? null;
+      return { ok: r.ok && code === 1, status: r.ok && code !== 1 ? code ?? r.status : r.status, json: { success: code } };
+    } finally {
+      writes++;
+    }
+  }
+  async function postOr404(url, data3, name, ...args) {
+    const r = await post(url, data3);
+    return r.status === 404 ? mutationAction(name, ...args) : r;
   }
   async function post(url, data3, referrer) {
     writes++;
@@ -6148,36 +6163,57 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     let buyOrders = [];
     let toConfirm = 0;
     let pending = [], pendingKnown = false;
-    let start = 0;
-    let total = Infinity;
-    while (start < total) {
-      const d = await schedule("market", () => getJSON(`${ORIGIN}/market/mylistings/?norender=1&start=${start}&count=100`));
-      if (!d.success) throw new Error(L("steam.couldntLoadListingsAreYou"));
-      total = d.total_count || 0;
-      if (start === 0) {
-        buyOrders = (d.buy_orders || []).map(parseBuyOrder);
-        toConfirm = (d.listings_to_confirm || []).length;
-        pendingKnown = Array.isArray(d.listings_to_confirm);
-        for (const l of d.listings_to_confirm || []) {
-          try {
-            const p = parseListing(l, d.assets);
-            if (p.hash && p.recv > 0) pending.push(p);
-          } catch {
-          }
+    const active = await myListingRows("active");
+    const waiting = await myListingRows("pendingconfirmation").catch(() => null);
+    const seen2 = /* @__PURE__ */ new Set();
+    if (waiting) {
+      pendingKnown = true;
+      toConfirm = waiting.length;
+      for (const it of waiting) {
+        seen2.add(String(it.listing?.listingid));
+        try {
+          const p = parseListing(it.listing, null, it.description);
+          if (p.hash && p.recv > 0) pending.push(p);
+        } catch {
         }
       }
-      const ls = d.listings || [];
-      for (const l of ls) listings.push(parseListing(l, d.assets));
-      if (!ls.length) break;
-      start += ls.length;
     }
+    for (const it of active) {
+      if (seen2.has(String(it.listing?.listingid))) continue;
+      if (it.listing?.status === 17) {
+        toConfirm++;
+        try {
+          const p = parseListing(it.listing, null, it.description);
+          if (p.hash && p.recv > 0) pending.push(p);
+        } catch {
+        }
+        continue;
+      }
+      listings.push(parseListing(it.listing, null, it.description));
+    }
+    buyOrders = (await myPages("QueryMyBuyOrders", true)).map((it) => parseBuyOrder({ ...it.order, description: it.description }));
     return { listings, buyOrders, toConfirm, pending, pendingKnown };
   }
-  function parseListing(l, assets) {
+  var MY_PAGE = 50;
+  async function myPages(name, arg) {
+    const rows5 = [];
+    for (let start = 0, total = Infinity; start < total; ) {
+      const d = await schedule("market", () => queryAction("actions", name, [start, MY_PAGE, arg]));
+      if (failed(d)) throw new Error(L("steam.couldntLoadListingsAreYou"));
+      total = d.cTotal || 0;
+      const page3 = d.rgItems || [];
+      rows5.push(...page3);
+      if (!page3.length) break;
+      start += page3.length;
+    }
+    return rows5;
+  }
+  var myListingRows = (category) => myPages("QueryMyListings", { category, bGetAllData: true });
+  function parseListing(l, assets, description = null) {
     const a = l.asset || {};
-    const desc = assets?.[a.appid]?.[a.contextid]?.[a.id] || a;
-    const recv = l.converted_price || l.price;
-    const fee = l.converted_fee || l.fee;
+    const desc = description || assets?.[a.appid]?.[a.contextid]?.[a.id] || a;
+    const recv = int(l.converted_price) || int(l.price);
+    const fee = int(l.converted_fee) || int(l.fee);
     return {
       listingid: String(l.listingid),
       appid: String(a.appid),
@@ -6203,11 +6239,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   }
   function parseBuyOrder(o) {
     const d = o.description || {};
+    const hash = o.hash_name || d.market_hash_name;
     return {
       id: String(o.buy_orderid),
-      appid: String(o.appid),
-      hash: o.hash_name,
-      name: displayName(o.hash_name, d.name),
+      appid: String(o.appid ?? d.appid),
+      hash,
+      name: displayName(hash, d.name),
       color: d.name_color,
       icon: d.icon_url,
       price: parseInt(o.price, 10),
@@ -6216,7 +6253,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       remaining: parseInt(o.quantity_remaining, 10)
     };
   }
-  var removeListing = (id) => schedule("write", () => post(`${ORIGIN}/market/removelisting/${id}`, {}));
+  var removeListing = (id) => schedule("write", () => postOr404(`${ORIGIN}/market/removelisting/${id}`, {}, "CancelSellListing", String(id)));
   var sellItem = ({ appid, contextid, assetid, amount = 1, price }) => schedule(
     "write",
     () => post(`${ORIGIN}/market/sellitem/`, { appid, contextid, assetid, amount: String(amount), price: String(price) }, `${ORIGIN}/profiles/${ctx().steamId}/inventory/`)
@@ -6233,7 +6270,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       save_my_address: "0"
     }, `${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`)
   );
-  var cancelBuyOrder = (id) => schedule("write", () => post(`${ORIGIN}/market/cancelbuyorder/`, { buy_orderid: id }));
+  var cancelBuyOrder = (id) => schedule("write", () => postOr404(`${ORIGIN}/market/cancelbuyorder/`, { buy_orderid: id }, "CancelBuyOrder", String(id)));
   function sellResultText(res) {
     const j = res.json || {};
     if (res.ok && j.success) {
@@ -6416,18 +6453,6 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       volume: parseInt(String(d.volume || "0").replace(/\D/g, ""), 10) || 0
     };
   }
-  var nameIds = bucket("nameids");
-  async function nameId(appid, hash) {
-    const key = appid + "|" + hash;
-    const cached3 = nameIds.get(key);
-    if (cached3) return cached3;
-    const html = await schedule("page", () => getText(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`));
-    const m = html.match(/Market_LoadOrderSpread\(\s*(\d+)\s*\)/) || html.match(/item_?name_?id["']?\s*[:=]\s*["']?(\d+)/i);
-    if (!m) throw noOrders(L("steam.couldntLoadBuyOrdersNew"));
-    nameIds.set(key, m[1]);
-    return m[1];
-  }
-  var graph = (g) => (g || []).map((x) => [Math.round(x[0] * 100), parseInt(x[1], 10)]);
   var int = (s) => parseInt(String(s ?? "").replace(/\D/g, ""), 10) || 0;
   function compactToGraph(arr) {
     const out = [];
@@ -6459,7 +6484,8 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function patientQuery(name, qp) {
     for (let i = 0; ; i++) {
       const d = await schedule("quote", () => queryAction("actions", name, [qp], "english"));
-      if (d || i >= 3) return d;
+      if (!failed(d)) return d;
+      if (d && d.eResult !== 10 || i >= 3) return null;
       await sleep(1500 * 2 ** i);
     }
   }
@@ -6469,6 +6495,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   async function marketSearchPage(q, lang2 = null) {
     if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L("steam.steamTooManyRequests429"));
     const d = await searchAction({ strQuery: "", count: 100, ...q }, lang2);
+    if (d && failed(d)) throw new Error(L("steam.steamIsBusy", { code: d.eResult }));
     const rows5 = d?.results || [];
     if (rows5.length && rows5[0].eCurrency !== wallet().currency) throw new Error("search currency");
     return { total_count: d?.total_count || 0, results: searchRows(rows5) };
@@ -6505,51 +6532,19 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
     return out;
   }
-  var orderBookBroken = false;
-  var histWarned = false;
   async function histogram(appid, hash) {
-    if (!orderBookBroken) {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          return await orderBook(appid, hash);
-        } catch (e) {
-          if (e.status === 429) throw e;
-          if (e.status === 404) {
-            orderBookBroken = true;
-            break;
-          }
-          if (e.code === "noOrders") throw noOrders(L("steam.noOrderDataCheckThe", { hash }));
-          if (e.status >= 500 && attempt === 0) {
-            await sleep(1500);
-            continue;
-          }
-          if (!histWarned) {
-            histWarned = true;
-            console.warn("[Flipster] orderbook failed, trying legacy histogram", e);
-          }
-          break;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await orderBook(appid, hash);
+      } catch (e) {
+        if (e.code === "noOrders") throw noOrders(L("steam.noOrderDataCheckThe", { hash }));
+        if (e.status >= 500 && attempt === 0) {
+          await sleep(1500);
+          continue;
         }
+        throw e;
       }
     }
-    return legacyHistogram(appid, hash);
-  }
-  async function legacyHistogram(appid, hash) {
-    const id = await nameId(appid, hash);
-    const w = wallet();
-    const d = await schedule(
-      "hist",
-      () => getJSON(`${ORIGIN}/market/itemordershistogram?country=${w.country || "PL"}&language=english&currency=${w.currency}&item_nameid=${id}&two_factor=0`)
-    );
-    if (!d.success) throw noOrders();
-    return {
-      highestBuy: d.highest_buy_order ? parseInt(d.highest_buy_order, 10) : null,
-      lowestSell: d.lowest_sell_order ? parseInt(d.lowest_sell_order, 10) : null,
-      buyGraph: graph(d.buy_order_graph),
-      sellGraph: graph(d.sell_order_graph),
-      buyCount: int(d.buy_order_count),
-      sellCount: int(d.sell_order_count),
-      at: Date.now()
-    };
   }
   var priceHistory = (appid, hash, { remember = false, force = false } = {}) => cached(`ph|${appid}|${hash}`, force ? 0 : ttl(), () => fetchPriceHistory(appid, hash), (v) => remember && v?.length > 0);
   var LEGACY_PH = "legacyPriceHist";
@@ -6584,8 +6579,10 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     if (!d.prices?.length) throw coded("noHistory", L("steam.noPriceHistory"));
     return (d.prices || []).map((p) => Array.isArray(p) ? { t: Date.parse(String(p[0]).replace(/: \+0$/, ":00 +0000")), price: Math.round(p[1] * 100), vol: parseInt(p[2], 10) || 0 } : { t: p.time * 1e3, price: Math.round(p.price_median * 100), vol: parseInt(p.purchases, 10) || 0 });
   }
-  var myHistoryPage = (start, count = 500) => schedule("market", () => getJSON(`${ORIGIN}/market/myhistory/render/?query=&start=${start}&count=${count}&norender=1`));
-  var myHistoryHtmlPage = (start, count = 100) => schedule("market", () => getJSON(`${ORIGIN}/market/myhistory/render/?query=&start=${start}&count=${count}&l=english`));
+  async function myHistory(start, count = 100) {
+    const d = await schedule("market", () => queryAction("actions", "QueryMyHistory", [start, count]));
+    return failed(d) ? null : d;
+  }
   function gmJSON(url) {
     return new Promise((resolve, reject) => {
       if (typeof GM_xmlhttpRequest !== "function") return reject(new Error(L("steam.gmXmlhttprequestUnavailable")));
@@ -7550,12 +7547,12 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       });
     });
   }
-  var MON2 = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
   function parseDay(s) {
     const m = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})/) || s.match(/([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/);
     if (!m) return null;
     const [d, mo, y] = /\d/.test(m[1]) ? [m[1], m[2], m[3]] : [m[2], m[1], m[3]];
-    const mi = MON2[mo.toLowerCase()];
+    const mi = MON[mo.toLowerCase()];
     return mi == null ? null : new Date(+y, mi, +d, 12).getTime();
   }
   function parseRows(html) {
@@ -7763,7 +7760,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     onBusy2(true);
     const w = wallet();
     const out = { at: Date.now(), currency: w.currency, fees: { feePercent: w.feePercent, feeMin: w.feeMin, feeBase: w.feeBase, pub: w.pubDefault }, items: [] };
-    let i = 0, failed = 0;
+    let i = 0, failed2 = 0;
     log(L("research.dataForAnalysisDownloadingItems", { items: items2.length }));
     try {
       for (const { hash, appid } of items2) {
@@ -7781,7 +7778,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             })
           ]);
           if (!hist3) {
-            failed++;
+            failed2++;
             continue;
           }
           out.items.push({
@@ -7795,7 +7792,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             log(L("research.dataForAnalysisSteamIs"), "warn");
             break;
           }
-          failed++;
+          failed2++;
         }
       }
     } finally {
@@ -7805,7 +7802,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
     }
     if (!out.items.length) return log(L("research.dataForAnalysisNothingWas"), "err");
     downloadText("flipster-dane-do-analizy.json", JSON.stringify(out), "application/json");
-    log(L("research.dataForAnalysisSavedItems", { items: out.items.length, failed: failed ? L("research.withoutPriceHistory", { failed }) : "" }), "ok");
+    log(L("research.dataForAnalysisSavedItems", { items: out.items.length, failed: failed2 ? L("research.withoutPriceHistory", { failed: failed2 }) : "" }), "ok");
   }
   var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
   async function patient(fn, tk, what) {
@@ -7855,7 +7852,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
       const pick2 = stratify([...new Map(pool.map((x) => [x.hash, x])).values()], n, today.getFullYear() * 1e4 + (today.getMonth() + 1) * 100 + today.getDate());
       const byKind = Object.fromEntries(Object.keys(KINDS).map((k) => [k, pick2.filter((x) => x.kind === k).length]));
       log(L("research.marketSampleDrewOfPopular", { pick: pick2.length, pool: pool.length, byKind: Object.entries(byKind).map(([k, c]) => `${KINDS[k]} ${c}`).join(", ") }));
-      let i = 0, failed = 0;
+      let i = 0, failed2 = 0;
       for (const x of pick2) {
         if (tk.cancelled) break;
         progress(++i, pick2.length);
@@ -7871,7 +7868,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             })
           ]);
           if (!hist3) {
-            failed++;
+            failed2++;
             continue;
           }
           out.items.push({
@@ -7889,7 +7886,7 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
             log(L("research.marketSampleSteamKeepsLimiting"), "warn");
             break;
           }
-          failed++;
+          failed2++;
         }
         if (i % 50 === 0) log(L("research.marketSample", { i, pick: pick2.length }));
       }
@@ -8884,17 +8881,17 @@ Drops, cases, trades and what you still own don't count. How much your wallet gr
   var pctOf = (c) => `${Math.round(c * 100)}%`;
   function adviceOf(it, h = null) {
     const s = steamOf(it);
-    const graph2 = h?.sellGraph || s?.ask;
-    if (!graph2?.length) return null;
+    const graph = h?.sellGraph || s?.ask;
+    if (!graph?.length) return null;
     const table2 = fill(it.hash);
     if (table2) {
-      const a2 = listAdviceFill({ table: table2, sellGraph: graph2, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => receivedFromBuyer2(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
+      const a2 = listAdviceFill({ table: table2, sellGraph: graph, highestBuy: h ? h.highestBuy : s?.bid ?? null, net: (p) => receivedFromBuyer2(p), maxWaitDays: settings.maxWaitDays ?? 2, undercut: settings.undercut });
       if (a2) return a2;
     }
     const typ = typical(it.hash);
     const perDay = typ?.sold7 ? typ.sold7 / 7 : s?.volume || null;
     const a = listAdvice({
-      sellGraph: graph2,
+      sellGraph: graph,
       highestBuy: h ? h.highestBuy : s?.bid ?? null,
       perDay,
       d7: typ?.d7,
@@ -9954,61 +9951,8 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   }
   var meta = bucket("itemMeta");
   var PAGE = 100;
-  var TRADES_FMT = 6;
-  async function loadAnchors() {
-    const cached3 = get("histAnchors", null);
-    if (cached3) return cached3;
-    const exact = {};
-    const pts = [];
-    for (let start = 0, total = Infinity; start < total; start += 500) {
-      const d = await myHistoryPage(start, 500);
-      if (!d.success) break;
-      total = d.total_count || 0;
-      const evs = d.events || [];
-      for (const ev of evs) {
-        if (!ev.purchaseid || ev.purchaseid === "0") continue;
-        const t = (ev.time_event || 0) * 1e3;
-        exact[`${ev.listingid}_${ev.purchaseid}`] = t;
-        pts.push([Number(ev.purchaseid), t]);
-      }
-      if (!evs.length) break;
-    }
-    pts.sort((a2, b) => a2[0] - b[0]);
-    const a = { exact, pts };
-    set("histAnchors", a);
-    return a;
-  }
-  function makeDateOf(anchors, top) {
-    const pts = [...anchors.pts];
-    if (top) pts.push(top);
-    pts.sort((a, b) => a[0] - b[0]);
-    const approx = (pid) => {
-      if (pts.length < 2) return null;
-      let i = pts.findIndex((p) => p[0] >= pid);
-      if (i === -1) i = pts.length - 1;
-      if (i === 0) i = 1;
-      const [x0, t0] = pts[i - 1], [x1, t1] = pts[i];
-      return x1 === x0 ? t0 : t0 + (pid - x0) / (x1 - x0) * (t1 - t0);
-    };
-    return ({ listingid, purchaseid, month, day: day2, guess }) => {
-      const ex = anchors.exact[`${listingid}_${purchaseid}`];
-      if (ex) return ex;
-      const est2 = approx(Number(purchaseid));
-      if (est2 == null) return guess;
-      const y0 = new Date(est2).getFullYear();
-      let best = guess, bestD = Infinity;
-      for (const y of [y0 - 1, y0, y0 + 1]) {
-        const t = new Date(y, month, day2, 12, 0).getTime();
-        if (t > Date.now() + 864e5) continue;
-        const dd = Math.abs(t - est2);
-        if (dd < bestD) {
-          bestD = dd;
-          best = t;
-        }
-      }
-      return best;
-    };
-  }
+  var TRADES_FMT = 7;
+  del("histAnchors");
   var loadTrades = () => get("trades", {});
   var saveTrades = (t) => set("trades", t);
   var est = bucket("estPrices");
@@ -10055,6 +9999,7 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
   var numCmp = new Intl.Collator(void 0, { numeric: true }).compare;
   function marketTimed() {
     const market = Object.entries(loadTrades()).map(([key, t]) => ({ ...t, key }));
+    if (get("tradesFmt", 1) >= TRADES_FMT) return market;
     const day2 = (t) => {
       const d = new Date(t);
       return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -10522,25 +10467,23 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
     task2 = token();
     el2.querySelector('[data-a="stop"]').hidden = false;
     const saved = loadTrades();
+    if (Object.keys(saved).length && get("tradesFmt", 1) < TRADES_FMT) full = true;
     const trades = full ? {} : saved;
-    const keep = () => saveTrades(full ? { ...saved, ...trades } : trades);
+    const keep = () => {
+      if (!full) return saveTrades(trades);
+      const seen2 = new Set(Object.keys(trades).map((k) => k.split("_")[0]));
+      const rest = Object.fromEntries(Object.entries(saved).filter(([k]) => !seen2.has(k.split("_")[0])));
+      saveTrades({ ...rest, ...trades });
+    };
     const wasEmpty = !Object.keys(saved).length;
-    let start = 0, total = Infinity, added = 0, steamTotal = 0;
-    let dateOf = null;
+    let start = 0, total = Infinity, added = 0, steamTotal = 0, pages2 = 0;
     try {
-      const anchors = await loadAnchors();
       while (start < total && !task2.cancelled) {
-        const d = await myHistoryHtmlPage(start, PAGE);
-        if (!d.success) throw new Error(L("history.steamReturnedNoHistory"));
-        total = d.total_count || 0;
+        const d = await myHistory(start, PAGE);
+        if (!d) throw new Error(L("history.steamReturnedNoHistory"));
+        total = d.cTotal || 0;
         steamTotal = Math.max(steamTotal, total);
-        const parse = (h) => new DOMParser().parseFromString(h, "text/html");
-        if (!dateOf) {
-          const top = parseMyHistoryHtml(d, parse, /* @__PURE__ */ new Date()).find((t) => /^\d+_\d+/.test(t.key) && t.t);
-          const topId = top ? Number(top.key.split("_")[1]) : 0;
-          dateOf = makeDateOf(anchors, topId ? [topId, Math.min(top.t, Date.now())] : null);
-        }
-        const page3 = parseMyHistoryHtml(d, parse, /* @__PURE__ */ new Date(), dateOf);
+        const page3 = parseMyHistory(d);
         if (start === 0) {
           const newest = [...page3].sort((a, b) => b.t - a.t)[0];
           if (newest) log(`${L("history.historyNewestMarketTrade")}, ${new Date(newest.t).toLocaleString()} ${newest.type === "buy" ? L("history.buy") : L("history.sale")} ${newest.hash}`);
@@ -10554,16 +10497,16 @@ ${L("inventory.appliedOnesUsuallyRaiseThe")}`)}">${L("inventory.stickers2")} ~${
           const price = t.price;
           const mem5 = t.assetid ? recallProps({ assetid: t.assetid, float: null }) : {};
           const fl = t.float ?? mem5.float ?? null, sd = t.seed ?? mem5.seed ?? null;
-          trades[t.key] = { t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, pending: t.pending || void 0, float: fl ?? void 0, seed: sd ?? void 0 };
+          trades[t.key] = { t: t.t, type: t.type, hash: t.hash, appid: t.appid, amount: t.amount, price, cur: t.cur ?? null, float: fl ?? void 0, seed: sd ?? void 0 };
           if (!meta.get(t.hash) && t.icon) meta.set(t.hash, { name: t.name, icon: t.icon, color: t.color, appid: t.appid });
         }
-        const evs = (d.results_html || "").includes("history_row_") ? 1 : 0;
-        progress(Math.min(start + PAGE, total), total);
-        el2.querySelector("#h-info").textContent = L("history.downloadedEvents", { start: Math.min(start + PAGE, total), total });
+        const rows5 = (d.rgItems || []).length;
+        progress(Math.min(start + rows5, total), total);
+        el2.querySelector("#h-info").textContent = L("history.downloadedEvents", { start: Math.min(start + rows5, total), total });
         if (!full && page3.length && !fresh3) break;
-        if (!evs) break;
-        start += PAGE;
-        if (start % 1e3 === 0) keep();
+        if (!rows5) break;
+        start += rows5;
+        if (++pages2 % 10 === 0) keep();
       }
       if (task2.cancelled) {
         keep();
@@ -13975,7 +13918,8 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     const list2 = weaponsOf(weapon), label = weaponLabel(weapon);
     const skins = /* @__PURE__ */ new Map();
     const price = f.pmax ? { price: { eCurrency: wallet().currency, unMax: Math.ceil(f.pmax * 1.05) } } : {};
-    for (const [i, w] of list2.entries()) {
+    for (let i = 0; i < list2.length; i++) {
+      const w = list2[i];
       if (tk.cancelled) return;
       info3(`<span class="spin"></span>${L("floatfinder.findingSkins", { weapon: esc(w) })}${list2.length > 1 ? ` (${i + 1}/${list2.length})` : ""}`);
       for (let start = 0, total = Infinity; start < total && start < 500 && !tk.cancelled; ) {
@@ -15344,22 +15288,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   var sort6 = sorter("res");
   var allGold = /* @__PURE__ */ new Set();
   var open3 = null;
-  var SPECIAL = { "CS:GO Weapon Case": "The Arms Deal Collection", "CS:GO Weapon Case 2": "The Arms Deal 2 Collection", "CS:GO Weapon Case 3": "The Arms Deal 3 Collection", "Revolver Case": "The Revolver Case Collection" };
-  function setNames(caseName) {
-    if (SPECIAL[caseName]) return [SPECIAL[caseName]];
-    const base = caseName.replace(/\s+(Weapon\s+)?Case$/i, "");
-    return [.../* @__PURE__ */ new Set([base, base.replace(/^Operation\s+/i, "")])].map((b) => `The ${b} Collection`);
-  }
-  var setTags = null;
-  async function loadSetTags() {
-    if (setTags) return setTags;
-    const saved = get("caseSetTags", null);
-    if (saved && Date.now() - saved.at < 7 * 864e5) return setTags = new Map(saved.tags);
-    const d = await schedule("market", () => getJSON(`${ORIGIN}/market/appfilters/730?l=english`));
-    const tags = Object.entries(d.facets?.["730_ItemSet"]?.tags || {}).map(([k, v]) => [String(v.localized_name).toLowerCase(), k]);
-    set("caseSetTags", { at: Date.now(), tags });
-    return setTags = new Map(tags);
-  }
+  del("caseSetTags");
   async function loadCases() {
     const res = [];
     for (let start = 0, total = Infinity; start < total && start < 2e3; ) {
@@ -15370,17 +15299,13 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       start += d.results.length;
     }
     if (!res.length) throw new Error(L("cases.noCaseList"));
-    const tags = await loadSetTags().catch(() => /* @__PURE__ */ new Map());
     const db = await load2().catch(() => null);
     list = res.filter((r) => isWeaponCase(r.hash_name) || db?.caps?.[r.hash_name]).map((r) => {
       const cap = !!db?.caps?.[r.hash_name] && !isWeaponCase(r.hash_name);
-      const set2 = cap ? null : setNames(r.hash_name).map((n) => tags.get(n.toLowerCase())).find(Boolean) || null;
-      return { hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, price: r.sell_price, listings: r.sell_listings, set: set2, kind: cap ? "capsule" : "case" };
+      return { hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, price: r.sell_price, listings: r.sell_listings, kind: cap ? "capsule" : "case" };
     });
     set("caseList", { at: Date.now(), v: LIST_V, list });
   }
-  var COLOR_TIER = { "4b69ff": "mil", "8847ff": "res", "d32ce6": "cla", "eb4b4b": "cov" };
-  var tierOf = (hash = "", color = "", type = "") => /★/.test(hash) || /★/.test(type) ? "gold" : COLOR_TIER[String(color).toLowerCase()] || (/Covert/i.test(type) ? "cov" : /Classified/i.test(type) ? "cla" : /Restricted/i.test(type) ? "res" : /Mil-Spec/i.test(type) ? "mil" : null);
   var parseHash = (h) => ({ st: /StatTrak™/.test(h), wear: wearOf(h), base: baseName(h).trim() });
   var net3 = (p) => receivedFromBuyer2(p);
   function openingOdds(outcomes, cost) {
@@ -15499,30 +15424,9 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
       return null;
     });
     const def = db?.cases[c.hash];
-    if (!def && !c.set) throw new Error(L("cases.caseContentsNotFound"));
+    if (!def) throw new Error(L("cases.caseContentsNotFound"));
     const strip = (n) => n.replace(/^★\s*/, "");
-    let skinList;
-    if (def) {
-      skinList = [...def.items.map(([n, t]) => ({ base: strip(n), tier: t, range: db.floats[n] })), ...def.rare.map((n) => ({ base: strip(n), tier: "gold", range: db.floats[n] }))];
-    } else {
-      const rows5 = await cachedQ(`set|${c.set}`, async () => {
-        const out = [];
-        for (let start = 0, total = Infinity; start < total && start < 500; ) {
-          const d = await marketSearchPage({ appid: 730, start, filters: { ItemSet: [c.set] } });
-          if (!d.results.length) break;
-          total = d.total_count;
-          out.push(...d.results.map((r2) => ({ hash: r2.hash_name, color: r2.asset_description?.name_color, type: r2.asset_description?.type })));
-          start += d.results.length;
-        }
-        return out;
-      });
-      const seen2 = /* @__PURE__ */ new Map();
-      for (const r2 of rows5) {
-        const t = tierOf(r2.hash, r2.color, r2.type), { base } = parseHash(r2.hash.replace(/^Souvenir /, ""));
-        if (t && !/case$/i.test(base) && !seen2.has(base)) seen2.set(base, t);
-      }
-      skinList = [...seen2].map(([base, tier]) => ({ base, tier, range: null }));
-    }
+    const skinList = [...def.items.map(([n, t]) => ({ base: strip(n), tier: t, range: db.floats[n] })), ...def.rare.map((n) => ({ base: strip(n), tier: "gold", range: db.floats[n] }))];
     const variantsOf = /* @__PURE__ */ new Map();
     const names2 = skinList.map((s) => [s, variantNames(s)]);
     step = { name: c.name, i: 0, n: names2.reduce((q, [, v]) => q + v.length, 0) };
@@ -15695,7 +15599,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
         await keyPriceReady();
         const k = keyCost();
         const db = await load2().catch(() => null);
-        const todo = list.filter((c) => only.includes(c.hash) && (c.kind === "capsule" ? db?.caps?.[c.hash] : c.set || db?.cases[c.hash]));
+        const todo = list.filter((c) => only.includes(c.hash) && (c.kind === "capsule" ? db?.caps?.[c.hash] : db?.cases[c.hash]));
         if (!todo.length) throw new Error(L("cases.caseContentsNotFound"));
         if (k.price == null && todo.some((c) => c.kind !== "capsule")) throw new Error(L("cases.noUsdRate"));
         for (const c of todo) {
@@ -15801,7 +15705,7 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
     });
     el8.querySelector("#k-tbl tbody").innerHTML = sorted.map(({ c, r }) => {
       const main2 = `<tr data-hash="${esc(c.hash)}" style="cursor:pointer">
-      <td>${itemCell({ hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.set || c.kind === "capsule" || r ? "" : L("cases.collectionNotRecognised") })}</td>
+      <td>${itemCell({ hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.kind === "capsule" || r || cachedDb()?.cases?.[c.hash] ? "" : L("cases.collectionNotRecognised") })}</td>
       <td class="${r ? resOf(r) >= 0 ? "pos" : "neg" : ""}">${r ? `<b style="font-size:15px">${resOf(r) >= 0 ? "+" : "\u2212"}${fmt(Math.round(Math.abs(resOf(r))))}</b><div class="sub">${L("cases.returns")} ${pct(r.ev / costOf2(r), 0)} ${L("cases.ofTheCost")}</div>` : '<span class="sub">\u2026</span>'}</td>
       <td>${r ? `${fmt(costOf2(r))}<div class="sub">${r.kind === "capsule" ? owns(c.hash) ? L("cases.capsuleAfterTheFeeNo") : L("cases.noKey") : owns(c.hash) ? L("cases.keyCaseAfterTheFee", { keyCost: fmt(r.keyCost) }) : L("cases.key", { keyCost: fmt(r.keyCost) })}</div><label class="sub" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;margin-top:2px" title="${L("cases.youHaveThisCaseSo")}"><input type="checkbox" data-own="${esc(c.hash)}" ${owns(c.hash) ? "checked" : ""}> ${L("cases.iHaveIt")}${ownedCount(c.hash) ? ` (${ownedCount(c.hash)} ${L("cases.inInventory")})` : ""}</label>` : ""}</td>
       <td>${r ? fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== RESULT_V ? ` <span class="warn" title="${r.v !== RESULT_V ? L("cases.calculatedTheOldWayClick") : L("cases.noPricesForSomeRarities", { covered: pct(1 - r.covered, 2) })}">!</span>` : "") + evSub(r) : ""}</td>
@@ -16202,5 +16106,5 @@ ${L("sellsignals.thisOnlyTellsWhatAlready")}` });
   } catch (e) {
     console.error("[Flipster]", e);
   }
-  console.info("[Flipster] build", true ? "30.11.2026, 00:48:21" : "?");
+  console.info("[Flipster] build", true ? "11.12.2026, 01:23:43" : "?");
 })();

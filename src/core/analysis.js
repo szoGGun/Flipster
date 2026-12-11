@@ -340,77 +340,33 @@ export function fifoPnL(trades, moves = []) {
   };
 }
 
-/** currency from a price text: "32,00€" → 3, "$1.20" → 1, "4,96 zł" → 6 … (null if unknown) */
-export function curFromText(s = '') {
-  if (/zł/.test(s)) return 6;
-  if (/€/.test(s)) return 3;
-  if (/£/.test(s)) return 2;
-  if (/pуб|руб/i.test(s)) return 5;
-  if (/R\$/.test(s)) return 7;
-  if (/TL|₺/.test(s)) return 17;
-  if (/₴/.test(s)) return 18;
-  if (/CDN\$/.test(s)) return 20;
-  if (/A\$/.test(s)) return 21;
-  if (/¥/.test(s)) return 23;
-  if (/\$/.test(s)) return 1;
-  return null;
-}
-
-const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
-
 /**
- * Parse the HTML market history (myhistory/render without norender, what Steam's own tab shows).
- * Rows are newest first and dates have no year ("13 Nov") → the year is inferred while walking back in time.
- * parse: (html) => Document (DOMParser in the browser)
+ * Your market history from the new market's QueryMyHistory (2026-12, the old myhistory answers 404): rows
+ * {listing: {listingid, asset}, description, purchase, event_type, time_event (ms)}. Kept: 3 = one of your listings
+ * sold (purchase.received_amount, what you got after the fees), 4 = you bought (paid_amount + paid_fee + added_tax,
+ * what left your wallet). Currency ids are 2000 + the wallet currency. Listings created or cancelled are skipped.
  */
-export function parseMyHistoryHtml(d, parse, now = new Date(), dateOf = null) {
-  const doc = parse(d.results_html || '');
-  // row id → asset (hovers: CreateItemHoverFromContainer( g_rgAssets, 'history_row_X_Y_name', 730, '2', '123', 0 ))
-  const assetOf = {};
-  for (const m of String(d.hovers || '').matchAll(/CreateItemHoverFromContainer\(\s*g_rgAssets,\s*'([^']+)_name',\s*(\d+),\s*'(\d+)',\s*'(\d+)'/g)) {
-    assetOf[m[1]] = {appid: m[2], contextid: m[3], id: m[4]};
-  }
+export function parseMyHistory(d) {
   const out = [];
-  let year = now.getFullYear();
-  let prevMonth = null;
-  for (const row of doc.querySelectorAll('.market_listing_row[id^="history_row_"]')) {
-    const sign = row.querySelector('.market_listing_gainorloss')?.textContent.trim();
-    if (sign !== '+' && sign !== '-') continue; // listing created / cancelled
-    // the two date cells are float:right → DOM order is [acted, listed] (reversed on screen)
-    const dates = [...row.querySelectorAll('.market_listing_listed_date')].map((x) => x.textContent.trim()).filter(Boolean);
-    const acted = dates[0] || '';
-    const dm = acted.match(/(\d{1,2})\s+([A-Za-z]{3})/) || acted.match(/([A-Za-z]{3})\s+(\d{1,2})/);
-    const [, listingid, purchaseid] = row.id.match(/^history_row_(\d+)_(\d+)/) || [];
-    let t = 0;
-    if (dm) {
-      const [dd, mon] = /^\d/.test(dm[1]) ? [+dm[1], dm[2]] : [+dm[2], dm[1]];
-      const month = MON[mon.toLowerCase()] ?? 0;
-      if (prevMonth != null && month > prevMonth) year--; // e.g. Jan → (older) Dec: previous year
-      if (prevMonth == null && month > now.getMonth()) year--; // newest row already from last year
-      prevMonth = month;
-      t = new Date(year, month, dd, 12, 0).getTime();
-      // better: exact time / year estimated from ids (dates in this view have no year)
-      if (dateOf) t = dateOf({listingid, purchaseid, month, day: dd, guess: t}) ?? t;
-    }
-    const priceEl = row.querySelector('.market_listing_price');
-    const priceTxt = priceEl?.textContent.replace(/\s+/g, ' ').trim() || '';
-    const pending = /pending|oczekuje/i.test(priceTxt);
-    const price = parsePriceCents(priceTxt);
-    const a = assetOf[row.id] || {};
-    const desc = d.assets?.[a.appid]?.[a.contextid]?.[a.id] || {};
+  const cents = (s) => parseInt(s, 10) || 0;
+  for (const it of d?.rgItems || []) {
+    const p = it.purchase || {}, a = it.listing?.asset || {}, desc = it.description || {};
+    const sold = it.event_type === 3, bought = it.event_type === 4;
+    if (!sold && !bought) continue;
+    const price = sold ? cents(p.received_amount) : cents(p.paid_amount) + cents(p.paid_fee) + cents(p.added_tax);
+    const curId = cents(sold ? p.received_currencyid : p.currencyid);
     const hash = desc.market_hash_name;
     if (!hash || !(price > 0)) continue;
-    const amount = parseInt(desc.amount ?? desc.original_amount, 10) || 1;
-    // float and pattern seed, when Steam includes asset properties in the history assets (2 = wear rating, 1 = seed)
-    const fl = (desc.asset_properties || []).find((p) => p.propertyid === 2)?.float_value;
-    const sd = (desc.asset_properties || []).find((p) => p.propertyid === 1)?.int_value;
+    const amount = parseInt(a.amount ?? a.original_amount, 10) || 1;
+    // float and pattern seed, if Steam sends the asset's properties (2 = wear rating, 1 = seed; none seen 2026-12-10)
+    const props = a.asset_properties || desc.asset_properties || [];
+    const fl = props.find((x) => x.propertyid === 2)?.float_value, sd = props.find((x) => x.propertyid === 1)?.int_value;
     out.push({
-      key: row.id.replace('history_row_', ''),
-      t, type: sign === '+' ? 'buy' : 'sell', hash, appid: String(a.appid || 730), amount,
-      // buys: what you paid; sells: what you received, Steam's history row is already after the fees
-      price: Math.round(price / amount), pending,
-      cur: curFromText(priceTxt), name: desc.name, icon: desc.icon_url, color: desc.name_color,
-      assetid: a.id || null, float: fl != null ? parseFloat(fl) : null, seed: sd != null ? parseInt(sd, 10) : null,
+      key: `${it.listing?.listingid}_${it.time_event}`,
+      t: it.time_event || 0, type: bought ? 'buy' : 'sell', hash, appid: String(a.appid || desc.appid || 730), amount,
+      price: Math.round(price / amount), cur: curId > 2000 ? curId - 2000 : curId || null,
+      name: desc.name, icon: desc.icon_url, color: desc.name_color, assetid: a.id || null,
+      float: fl != null ? parseFloat(fl) : null, seed: sd != null ? parseInt(sd, 10) : null,
     });
   }
   return out;

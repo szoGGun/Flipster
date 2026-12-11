@@ -36,30 +36,15 @@ const RESULT_V = 5; // 5: + the value at the buy orders, the typical drop and a 
 const RUN_N = 10; // openings in the "what a run of openings brings" line
 
 const cache = store.bucket('caseEV2'); // case hash -> result
-let el, task = null, list = []; // [{hash, name, icon, price (wallet currency), listings, set, kind}]
+let el, task = null, list = []; // [{hash, name, icon, price (wallet currency), listings, kind}]
 const sort = ui.sorter('res'); // the average result of one opening (EV − cost): the smallest loss first
 const allGold = new Set(); // cases whose whole knife/glove list is expanded
 let open = null; // hash of the expanded case
 
 // ---------------------------------------------------------------- Steam data
-/** collection name candidates for a case: "Operation Bravo Case" → "The Bravo Collection" */
-const SPECIAL = {'CS:GO Weapon Case': 'The Arms Deal Collection', 'CS:GO Weapon Case 2': 'The Arms Deal 2 Collection', 'CS:GO Weapon Case 3': 'The Arms Deal 3 Collection', 'Revolver Case': 'The Revolver Case Collection'};
-function setNames(caseName) {
-  if (SPECIAL[caseName]) return [SPECIAL[caseName]];
-  const base = caseName.replace(/\s+(Weapon\s+)?Case$/i, '');
-  return [...new Set([base, base.replace(/^Operation\s+/i, '')])].map((b) => `The ${b} Collection`);
-}
-
-let setTags = null; // localized collection name (lowercase) -> tag
-async function loadSetTags() {
-  if (setTags) return setTags;
-  const saved = store.get('caseSetTags', null);
-  if (saved && Date.now() - saved.at < 7 * 86400000) return (setTags = new Map(saved.tags));
-  const d = await steam.schedule('market', () => steam.getJSON(`${steam.ORIGIN}/market/appfilters/730?l=english`));
-  const tags = Object.entries(d.facets?.['730_ItemSet']?.tags || {}).map(([k, v]) => [String(v.localized_name).toLowerCase(), k]);
-  store.set('caseSetTags', {at: Date.now(), tags});
-  return (setTags = new Map(tags));
-}
+// a case's contents come from the game files only: /market/appfilters, which named the collection of a case they
+// didn't know yet, answers 404 since the new market (2026-12)
+store.del('caseSetTags');
 
 /** every container on the market from the new search: 100 a request, prices in the wallet currency */
 async function loadCases() {
@@ -72,22 +57,15 @@ async function loadCases() {
     start += d.results.length;
   }
   if (!res.length) throw new Error(L('cases.noCaseList'));
-  // the collection tag is only needed for a case the game files don't know
-  const tags = await loadSetTags().catch(() => new Map());
   const db = await casedb.load().catch(() => null);
   list = res.filter((r) => isWeaponCase(r.hash_name) || db?.caps?.[r.hash_name]).map((r) => {
     const cap = !!db?.caps?.[r.hash_name] && !isWeaponCase(r.hash_name);
-    const set = cap ? null : setNames(r.hash_name).map((n) => tags.get(n.toLowerCase())).find(Boolean) || null;
-    return {hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, price: r.sell_price, listings: r.sell_listings, set, kind: cap ? 'capsule' : 'case'};
+    return {hash: r.hash_name, name: r.name, icon: r.asset_description?.icon_url, color: r.asset_description?.name_color, price: r.sell_price, listings: r.sell_listings, kind: cap ? 'capsule' : 'case'};
   });
   store.set('caseList', {at: Date.now(), v: LIST_V, list});
 }
 
 // ---------------------------------------------------------------- expected value
-// rarity from the item colour (same in every Steam language); knives/gloves have ★ in the market hash name
-const COLOR_TIER = {'4b69ff': 'mil', '8847ff': 'res', 'd32ce6': 'cla', 'eb4b4b': 'cov'};
-const tierOf = (hash = '', color = '', type = '') => (/★/.test(hash) || /★/.test(type) ? 'gold' : COLOR_TIER[String(color).toLowerCase()]
-  || (/Covert/i.test(type) ? 'cov' : /Classified/i.test(type) ? 'cla' : /Restricted/i.test(type) ? 'res' : /Mil-Spec/i.test(type) ? 'mil' : null));
 const parseHash = (h) => ({st: /StatTrak™/.test(h), wear: wearOf(h), base: baseName(h).trim()});
 const net = (p) => steam.receivedFromBuyer(p);
 /**
@@ -195,28 +173,9 @@ async function computeCase(c, keyCost) {
   priceAt = Date.now();
   const db = await casedb.load().catch((e) => {ui.log(L('cases.cases') + e.message, 'warn'); return null;});
   const def = db?.cases[c.hash];
-  if (!def && !c.set) throw new Error(L('cases.caseContentsNotFound'));
+  if (!def) throw new Error(L('cases.caseContentsNotFound'));
   const strip = (n) => n.replace(/^★\s*/, '');
-  let skinList; // [{base, tier, range}]
-  if (def) {
-    skinList = [...def.items.map(([n, t]) => ({base: strip(n), tier: t, range: db.floats[n]})), ...def.rare.map((n) => ({base: strip(n), tier: 'gold', range: db.floats[n]}))];
-  } else {
-    // a case the game files don't know: its collection's skins from the search (one row a skin, rarity by colour)
-    const rows = await cachedQ(`set|${c.set}`, async () => {
-      const out = [];
-      for (let start = 0, total = Infinity; start < total && start < 500;) {
-        const d = await steam.marketSearchPage({appid: 730, start, filters: {ItemSet: [c.set]}});
-        if (!d.results.length) break;
-        total = d.total_count;
-        out.push(...d.results.map((r) => ({hash: r.hash_name, color: r.asset_description?.name_color, type: r.asset_description?.type})));
-        start += d.results.length;
-      }
-      return out;
-    });
-    const seen = new Map();
-    for (const r of rows) {const t = tierOf(r.hash, r.color, r.type), {base} = parseHash(r.hash.replace(/^Souvenir /, '')); if (t && !/case$/i.test(base) && !seen.has(base)) seen.set(base, t);}
-    skinList = [...seen].map(([base, tier]) => ({base, tier, range: null}));
-  }
+  const skinList = [...def.items.map(([n, t]) => ({base: strip(n), tier: t, range: db.floats[n]})), ...def.rare.map((n) => ({base: strip(n), tier: 'gold', range: db.floats[n]}))];
   // prices: every variant's order book
   const variantsOf = new Map(); // base name (no ★/StatTrak/wear) -> variants
   const names = skinList.map((s) => [s, variantNames(s)]);
@@ -372,7 +331,7 @@ async function scan(only) {
       await keyPriceReady();
       const k = keyCost();
       const db = await casedb.load().catch(() => null);
-      const todo = list.filter((c) => only.includes(c.hash) && (c.kind === 'capsule' ? db?.caps?.[c.hash] : c.set || db?.cases[c.hash]));
+      const todo = list.filter((c) => only.includes(c.hash) && (c.kind === 'capsule' ? db?.caps?.[c.hash] : db?.cases[c.hash]));
       if (!todo.length) throw new Error(L('cases.caseContentsNotFound'));
       if (k.price == null && todo.some((c) => c.kind !== 'capsule')) throw new Error(L('cases.noUsdRate'));
       for (const c of todo) {
@@ -470,7 +429,7 @@ function render() {
   });
   el.querySelector('#k-tbl tbody').innerHTML = sorted.map(({c, r}) => {
     const main = `<tr data-hash="${esc(c.hash)}" style="cursor:pointer">
-      <td>${ui.itemCell({hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.set || c.kind === 'capsule' || r ? '' : L('cases.collectionNotRecognised')})}</td>
+      <td>${ui.itemCell({hash: c.hash, name: c.name, icon: c.icon, color: c.color, appid: 730, sub: c.kind === 'capsule' || r || casedb.cachedDb()?.cases?.[c.hash] ? '' : L('cases.collectionNotRecognised')})}</td>
       <td class="${r ? (resOf(r) >= 0 ? 'pos' : 'neg') : ''}">${r ? `<b style="font-size:15px">${resOf(r) >= 0 ? '+' : '−'}${steam.fmt(Math.round(Math.abs(resOf(r))))}</b><div class="sub">${L('cases.returns')} ${pct(r.ev / costOf(r), 0)} ${L('cases.ofTheCost')}</div>` : '<span class="sub">…</span>'}</td>
       <td>${r ? `${steam.fmt(costOf(r))}<div class="sub">${r.kind === 'capsule' ? (owns(c.hash) ? L('cases.capsuleAfterTheFeeNo') : L('cases.noKey')) : owns(c.hash) ? L('cases.keyCaseAfterTheFee', {keyCost: steam.fmt(r.keyCost)}) : L('cases.key', {keyCost: steam.fmt(r.keyCost)})}</div><label class="sub" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;margin-top:2px" title="${L('cases.youHaveThisCaseSo')}"><input type="checkbox" data-own="${esc(c.hash)}" ${owns(c.hash) ? 'checked' : ''}> ${L('cases.iHaveIt')}${ownedCount(c.hash) ? ` (${ownedCount(c.hash)} ${L('cases.inInventory')})` : ''}</label>` : ''}</td>
       <td>${r ? steam.fmt(Math.round(r.ev)) + (r.covered < 0.999 || r.v !== RESULT_V ? ` <span class="warn" title="${r.v !== RESULT_V ? L('cases.calculatedTheOldWayClick') : L('cases.noPricesForSomeRarities', {covered: pct(1 - r.covered, 2)})}">!</span>` : '') + evSub(r) : ''}</td>

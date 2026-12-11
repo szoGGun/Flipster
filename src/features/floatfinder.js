@@ -382,7 +382,9 @@ async function findWeapon(f, tk, weapon) {
   // with a top price, the search leaves out skins whose cheapest listing is dearer anyway (its price filter works on
   // whole skins, so only the upper bound is safe: a skin cheap in another wear may still have this wear above `from`)
   const price = f.pmax ? {price: {eCurrency: steam.wallet().currency, unMax: Math.ceil(f.pmax * 1.05)}} : {};
-  for (const [i, w] of list.entries()) {
+  // an index loop, not list.entries(): Steam's Prototype.js replaces Array.prototype.entries with toArray
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i];
     if (tk.cancelled) return;
     info(`<span class="spin"></span>${L('floatfinder.findingSkins', {weapon: esc(w)})}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''}`);
     for (let start = 0, total = Infinity; start < total && start < 500 && !tk.cancelled;) {

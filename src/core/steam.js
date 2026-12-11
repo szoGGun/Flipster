@@ -22,6 +22,21 @@ function scanScripts(re) {
   return null;
 }
 
+/**
+ * The logged-in SteamID from the new (2026) pages' own data: window.SSR.loaderData is a list of JSON texts, the page
+ * frame's carries {steamid} ("0" when nobody is logged in). Null on pages without it.
+ */
+function ssrSteamId() {
+  try {
+    const ld = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SSR?.loaderData;
+    for (const x of Array.isArray(ld) ? ld : []) {
+      const id = (typeof x === 'string' ? JSON.parse(x) : x)?.steamid;
+      if (id != null) return String(id);
+    }
+  } catch { /* not there */ }
+  return null;
+}
+
 let _ctx;
 export function ctx() {
   if (_ctx) return _ctx;
@@ -29,7 +44,7 @@ export function ctx() {
   // the page's globals, the React config, and the account's own avatar in the top bar (data-miniprofile = 32-bit id)
   const sid = (v) => (/^\d{17}$/.test(String(v ?? '')) ? String(v) : null);
   const page = (k) => {try {return typeof unsafeWindow !== 'undefined' ? unsafeWindow[k] : undefined;} catch {return undefined;}};
-  let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page('g_steamID'));
+  let steamId = sid(scanScripts(/g_steamID\s*=\s*"(\d{17})"/)) || sid(page('g_steamID')) || sid(ssrSteamId());
   if (!steamId) {
     try {steamId = sid(JSON.parse(document.querySelector('#application_config')?.dataset.userinfo || '{}').steamid);} catch { /* */ }
   }
@@ -152,6 +167,8 @@ export let loginState = 'unknown';
 export function ensureLogin() {
   const c = ctx();
   if (c.loggedIn) {loginState = 'in'; return Promise.resolve(true);}
+  // the new page's own data says nobody is logged in: no need to ask Steam
+  if (ssrSteamId() === '0') {loginState = 'out'; return Promise.resolve(false);}
   return (loginCheck ||= (async () => {
     // a failed or odd answer (error page, 429, Steam's new page without g_steamID) used to read as "logged out";
     // now only a page that says so counts, anything else is asked again a few seconds later
@@ -210,12 +227,26 @@ export const walletTxn = () => ctx().walletTxn || null;
 export const wallet = () => ctx().wallet;
 /**
  * The balance read in ctx() is from the moment the page loaded, and pages without the market scripts carry none (then
- * the value saved earlier is used). This re-reads it from the market front page: one request, at most once per
- * `maxAgeMs`. Updates the shared wallet object in place, so wallet() returns the new balance everywhere.
+ * the value saved earlier is used). This re-reads it: the new market's QueryUserBillingInfo (about 1 KB, only its
+ * wallet_info.wallet_balance is read, the rest of that answer is the billing address and is never kept), else the market
+ * front page. At most once per `maxAgeMs`. Updates the shared wallet object in place, so wallet() returns the new
+ * balance everywhere.
  */
 export async function refreshWallet(maxAgeMs = 60000) {
   const c = ctx();
   if (Date.now() - c.walletAt < maxAgeMs) return c.wallet;
+  try {
+    const d = await schedule('market', () => queryAction('actions', 'QueryUserBillingInfo', []));
+    const b = parseInt(d?.wallet_info?.wallet_balance, 10);
+    if (d?.success && b >= 0 && (parseInt(d.wallet_info.wallet_currency, 10) || c.wallet.currency) === c.wallet.currency) {
+      c.wallet.balance = b;
+      c.walletAt = Date.now();
+      store.set('wallet', c.wallet);
+      return c.wallet;
+    }
+  } catch (e) {
+    if (e.status === 429) throw e;
+  }
   const html = await schedule('page', () => getText(`${ORIGIN}/market/`));
   const b = balanceIn(html);
   if (!(b >= 0)) throw new Error(L('steam.steamGaveNoWalletBalance'));
@@ -320,7 +351,9 @@ function countReq(key, n = 1) {
 // "https://steamcommunity.com/market/listings/730/AK-47.../render?…" → "/market/listings/…/render"
 const endpointOf = (url) => {
   try {
-    const p = new URL(url, ORIGIN).pathname;
+    const u = new URL(url, ORIGIN), p = u.pathname;
+    // the new market's actions are one address: told apart by the action's name
+    if (p === '/market/actions' && u.searchParams.get('q')) return `${p} ${u.searchParams.get('q')}`;
     if (/^\/inventory\//.test(p)) return '/inventory';
     if (/^\/market\/listings\//.test(p)) return /\/render\/?$/.test(p) ? '/market/listings/…/render' : '/market/listings/…';
     if (/^\/(id|profiles)\//.test(p)) return /inventoryhistory/.test(p) ? '/…/inventoryhistory' : '/…/(profile)';
@@ -426,7 +459,37 @@ export async function getText(url) {
  */
 async function queryAction(path, name, qp, lang = null) {
   const url = `${ORIGIN}/market/${path}?q=${name}&qp=${encodeURIComponent(JSON.stringify(qp))}${lang ? `&l=${lang}` : ''}`;
-  return (await getJSON(url, {'x-valve-action-type': 'queryAction'}))?.data ?? null;
+  return (await getJSON(url, {'x-valve-request-type': 'queryAction'}))?.data ?? null;
+}
+/** an answer of the new market that carries its own result code: anything but 1 (10 = busy, 8 = bad argument) failed */
+const failed = (d) => !d || (d.eResult != null && d.eResult !== 1);
+
+/**
+ * A change on the new market (2026): POST /market/actions with {m: name, mp: args} as JSON, the same way Steam's own
+ * page cancels a listing or a buy order. → {ok, status, json: {success}} like the old form posts, success = Steam's
+ * result code (1 = done).
+ */
+async function mutationAction(name, ...args) {
+  writes++;
+  try {
+    countReq('url:' + endpointOf(`${ORIGIN}/market/actions?q=${name}`));
+    const r = await fetch(`${ORIGIN}/market/actions`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {'x-valve-request-type': 'mutationAction', 'Content-Type': 'application/json; charset=utf-8'},
+      body: JSON.stringify({m: name, mp: args}),
+    });
+    if (r.status === 429) throw new HttpError(429, L('steam.steamTooManyRequests429'));
+    let data = null;
+    try {data = (await r.json())?.data ?? null;} catch { /* not json */ }
+    const code = typeof data === 'number' ? data : data?.eResult ?? null;
+    return {ok: r.ok && code === 1, status: r.ok && code !== 1 ? code ?? r.status : r.status, json: {success: code}};
+  } finally {writes++;}
+}
+/** the old form post first; when Steam has taken that address away (404), the new market's action */
+async function postOr404(url, data, name, ...args) {
+  const r = await post(url, data);
+  return r.status === 404 ? mutationAction(name, ...args) : r;
 }
 
 async function post(url, data, referrer) {
@@ -467,33 +530,56 @@ async function loadMyListings() {
   // listings waiting for the mobile confirmation: not on the market yet, shown greyed out in "Moje oferty".
   // pendingKnown = Steam sent the list at all (if not, the tab falls back to what it relisted itself)
   let pending = [], pendingKnown = false;
-  let start = 0;
-  let total = Infinity;
-  while (start < total) {
-    const d = await schedule('market', () => getJSON(`${ORIGIN}/market/mylistings/?norender=1&start=${start}&count=100`));
-    if (!d.success) throw new Error(L('steam.couldntLoadListingsAreYou'));
-    total = d.total_count || 0;
-    if (start === 0) {
-      buyOrders = (d.buy_orders || []).map(parseBuyOrder);
-      toConfirm = (d.listings_to_confirm || []).length;
-      pendingKnown = Array.isArray(d.listings_to_confirm);
-      for (const l of d.listings_to_confirm || []) {
-        try {const p = parseListing(l, d.assets); if (p.hash && p.recv > 0) pending.push(p);} catch { /* unknown shape: the fallback covers it */ }
-      }
+  // the new market (2026-12, /market/mylistings answers 404): QueryMyListings per category and QueryMyBuyOrders, 50 a
+  // page (Steam's own page size; 10 was refused), each row {listing | order, description}
+  const active = await myListingRows('active');
+  const waiting = await myListingRows('pendingconfirmation').catch(() => null);
+  const seen = new Set();
+  if (waiting) {
+    pendingKnown = true;
+    toConfirm = waiting.length;
+    for (const it of waiting) {
+      seen.add(String(it.listing?.listingid));
+      try {const p = parseListing(it.listing, null, it.description); if (p.hash && p.recv > 0) pending.push(p);} catch { /* unknown shape: the fallback covers it */ }
     }
-    const ls = d.listings || [];
-    for (const l of ls) listings.push(parseListing(l, d.assets));
-    if (!ls.length) break;
-    start += ls.length;
   }
+  // a listing still waiting for the confirmation (status 17) belongs with those, even if the active list has it too
+  for (const it of active) {
+    if (seen.has(String(it.listing?.listingid))) continue;
+    if (it.listing?.status === 17) {
+      toConfirm++;
+      try {const p = parseListing(it.listing, null, it.description); if (p.hash && p.recv > 0) pending.push(p);} catch { /* */ }
+      continue;
+    }
+    listings.push(parseListing(it.listing, null, it.description));
+  }
+  buyOrders = (await myPages('QueryMyBuyOrders', true)).map((it) => parseBuyOrder({...it.order, description: it.description}));
   return {listings, buyOrders, toConfirm, pending, pendingKnown};
 }
+const MY_PAGE = 50;
+/** every row of one of your lists on the new market: `name`(start, 50, arg), page by page */
+async function myPages(name, arg) {
+  const rows = [];
+  for (let start = 0, total = Infinity; start < total;) {
+    const d = await schedule('market', () => queryAction('actions', name, [start, MY_PAGE, arg]));
+    if (failed(d)) throw new Error(L('steam.couldntLoadListingsAreYou'));
+    total = d.cTotal || 0;
+    const page = d.rgItems || [];
+    rows.push(...page);
+    if (!page.length) break;
+    start += page.length;
+  }
+  return rows;
+}
+const myListingRows = (category) => myPages('QueryMyListings', {category, bGetAllData: true});
 
-function parseListing(l, assets) {
+/** a listing: the old mylistings row with its asset map, or the new market's {listing, description} */
+function parseListing(l, assets, description = null) {
   const a = l.asset || {};
-  const desc = assets?.[a.appid]?.[a.contextid]?.[a.id] || a;
-  const recv = l.converted_price || l.price;
-  const fee = l.converted_fee || l.fee;
+  const desc = description || assets?.[a.appid]?.[a.contextid]?.[a.id] || a;
+  // the new market sends the amounts as text ("1234")
+  const recv = int(l.converted_price) || int(l.price);
+  const fee = int(l.converted_fee) || int(l.fee);
   return {
     listingid: String(l.listingid),
     appid: String(a.appid),
@@ -520,11 +606,12 @@ function parseListing(l, assets) {
 
 function parseBuyOrder(o) {
   const d = o.description || {};
+  const hash = o.hash_name || d.market_hash_name;
   return {
     id: String(o.buy_orderid),
-    appid: String(o.appid),
-    hash: o.hash_name,
-    name: displayName(o.hash_name, d.name),
+    appid: String(o.appid ?? d.appid),
+    hash,
+    name: displayName(hash, d.name),
     color: d.name_color,
     icon: d.icon_url,
     price: parseInt(o.price, 10), // per unit, buyer price (cents)
@@ -533,7 +620,7 @@ function parseBuyOrder(o) {
   };
 }
 
-export const removeListing = (id) => schedule('write', () => post(`${ORIGIN}/market/removelisting/${id}`, {}));
+export const removeListing = (id) => schedule('write', () => postOr404(`${ORIGIN}/market/removelisting/${id}`, {}, 'CancelSellListing', String(id)));
 
 export const sellItem = ({appid, contextid, assetid, amount = 1, price}) =>
   schedule('write', () =>
@@ -553,7 +640,7 @@ export const createBuyOrder = ({appid, hash, priceEach, qty}) =>
     }, `${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`),
   );
 
-export const cancelBuyOrder = (id) => schedule('write', () => post(`${ORIGIN}/market/cancelbuyorder/`, {buy_orderid: id}));
+export const cancelBuyOrder = (id) => schedule('write', () => postOr404(`${ORIGIN}/market/cancelbuyorder/`, {buy_orderid: id}, 'CancelBuyOrder', String(id)));
 
 export function sellResultText(res) {
   const j = res.json || {};
@@ -754,19 +841,6 @@ export async function priceOverview(appid, hash, currency = wallet().currency) {
   };
 }
 
-const nameIds = store.bucket('nameids');
-export async function nameId(appid, hash) {
-  const key = appid + '|' + hash;
-  const cached = nameIds.get(key);
-  if (cached) return cached;
-  const html = await schedule('page', () => getText(`${ORIGIN}/market/listings/${appid}/${encodeURIComponent(hash)}`));
-  const m = html.match(/Market_LoadOrderSpread\(\s*(\d+)\s*\)/) || html.match(/item_?name_?id["']?\s*[:=]\s*["']?(\d+)/i);
-  if (!m) throw noOrders(L('steam.couldntLoadBuyOrdersNew'));
-  nameIds.set(key, m[1]);
-  return m[1];
-}
-
-const graph = (g) => (g || []).map((x) => [Math.round(x[0] * 100), parseInt(x[1], 10)]);
 const int = (s) => parseInt(String(s ?? '').replace(/\D/g, ''), 10) || 0;
 
 /** compact [price, qty, price, qty, ...] (per level) -> cumulative graph [[price, cumQty], ...] */
@@ -804,12 +878,14 @@ export function parseOrderBook(b) {
 /**
  * A listing query of the new market (English names). Steam often answers these with 200 and no data at all (seen on
  * 6 of 9 sticker searches in a row, 2026-11-29), which looks like an empty result. Asked again after 1.5, 3 and 6 s;
- * null when it stays silent, so callers can tell "no answer" from "no listings".
+ * null when it stays silent, so callers can tell "no answer" from "no listings". Since 2026-12 a busy Steam also says
+ * so: eResult 10 with an empty list, treated the same; any other code but 1 is null at once.
  */
 async function patientQuery(name, qp) {
   for (let i = 0; ; i++) {
     const d = await schedule('quote', () => queryAction('actions', name, [qp], 'english'));
-    if (d || i >= 3) return d;
+    if (!failed(d)) return d;
+    if ((d && d.eResult !== 10) || i >= 3) return null;
     await sleep(1500 * 2 ** i);
   }
 }
@@ -833,6 +909,8 @@ export const searchDescriptions = (qp) => patientQuery('SearchDescriptions', qp)
 export async function marketSearchPage(q, lang = null) {
   if (Date.now() < (shared().quote?.pauseUntil || 0)) throw new HttpError(429, L('steam.steamTooManyRequests429'));
   const d = await searchAction({strQuery: '', count: 100, ...q}, lang);
+  // a busy Steam answers eResult 10 with no rows: that isn't "nothing found"
+  if (d && failed(d)) throw new Error(L('steam.steamIsBusy', {code: d.eResult}));
   const rows = d?.results || [];
   if (rows.length && rows[0].eCurrency !== wallet().currency) throw new Error('search currency');
   return {total_count: d?.total_count || 0, results: searchRows(rows)};
@@ -882,44 +960,21 @@ export async function steamItemQuotes(hashes, isCancelled = () => false) {
   return out;
 }
 
-let orderBookBroken = false;
-let histWarned = false; // the fallback is said in the console once per page, not for every item
+/**
+ * Buy and sell orders of an item from the new market's order book. A Steam server hiccup (502 & co.) is asked once
+ * more after a moment. The old itemordershistogram fallback is gone: it needed the item_nameid of the item's page,
+ * which the new market's page doesn't carry (2026-12-10).
+ */
 export async function histogram(appid, hash) {
-  if (!orderBookBroken) {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await orderBook(appid, hash);
-      } catch (e) {
-        if (e.status === 429) throw e;
-        if (e.status === 404) {orderBookBroken = true; break;} // endpoint gone → use legacy path from now on
-        if (e.code === 'noOrders') throw noOrders(L('steam.noOrderDataCheckThe', {hash}));
-        // a Steam server hiccup (502 Bad Gateway & co.): once more after a moment, before the slower old endpoint
-        // (it needs the item's page first)
-        if (e.status >= 500 && attempt === 0) {await sleep(1500); continue;}
-        if (!histWarned) {histWarned = true; console.warn('[Flipster] orderbook failed, trying legacy histogram', e);}
-        break;
-      }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await orderBook(appid, hash);
+    } catch (e) {
+      if (e.code === 'noOrders') throw noOrders(L('steam.noOrderDataCheckThe', {hash}));
+      if (e.status >= 500 && attempt === 0) {await sleep(1500); continue;}
+      throw e;
     }
   }
-  return legacyHistogram(appid, hash);
-}
-
-async function legacyHistogram(appid, hash) {
-  const id = await nameId(appid, hash);
-  const w = wallet();
-  const d = await schedule('hist', () =>
-    getJSON(`${ORIGIN}/market/itemordershistogram?country=${w.country || 'PL'}&language=english&currency=${w.currency}&item_nameid=${id}&two_factor=0`),
-  );
-  if (!d.success) throw noOrders();
-  return {
-    highestBuy: d.highest_buy_order ? parseInt(d.highest_buy_order, 10) : null,
-    lowestSell: d.lowest_sell_order ? parseInt(d.lowest_sell_order, 10) : null,
-    buyGraph: graph(d.buy_order_graph),
-    sellGraph: graph(d.sell_order_graph),
-    buyCount: int(d.buy_order_count),
-    sellCount: int(d.sell_order_count),
-    at: Date.now(),
-  };
 }
 
 /**
@@ -967,12 +1022,14 @@ async function fetchPriceHistory(appid, hash) {
     : {t: p.time * 1000, price: Math.round(p.price_median * 100), vol: parseInt(p.purchases, 10) || 0}));
 }
 
-export const myHistoryPage = (start, count = 500) =>
-  schedule('market', () => getJSON(`${ORIGIN}/market/myhistory/render/?query=&start=${start}&count=${count}&norender=1`));
-
-/** the HTML version, what Steam's own "My market history" tab renders (up to date, unlike norender=1) */
-export const myHistoryHtmlPage = (start, count = 100) =>
-  schedule('market', () => getJSON(`${ORIGIN}/market/myhistory/render/?query=&start=${start}&count=${count}&l=english`));
+/**
+ * A page of your market history, newest first: {cTotal, rgItems} (analysis.parseMyHistory reads it). Up to 100 rows a
+ * request (500 is refused with eResult 8). Null when Steam doesn't answer it.
+ */
+export async function myHistory(start, count = 100) {
+  const d = await schedule('market', () => queryAction('actions', 'QueryMyHistory', [start, count]));
+  return failed(d) ? null : d;
+}
 
 // ---------------------------------------------------------------- external services (NBP exchange rates)
 export function gmJSON(url) {

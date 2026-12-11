@@ -122,6 +122,20 @@ test('wholeHistory: only a walk through every row may replace the saved trades',
   assert.equal(A.wholeHistory(1789, 1800), true);
 });
 
+test('parseMyHistory: the new market history (shape seen 2026-12-10)', () => {
+  const row = (event_type, purchase, extra = {}) => ({event_type, purchase, time_event: 1795900111573, time_listing: 1795557061000,
+    listing: {listingid: '42', asset: {appid: 730, contextid: '2', id: '77', amount: '1'}}, description: {appid: 730, market_hash_name: 'Recoil Case', name: 'Recoil Case', icon_url: 'x'}, ...extra});
+  const out = A.parseMyHistory({eResult: 1, cTotal: 4, rgItems: [
+    row(3, {received_amount: '210', received_currencyid: '2006'}),
+    row(4, {paid_amount: '210', paid_fee: '31', currencyid: '2006', added_tax: '2'}),
+    row(1, {}), // listing created: not a trade
+    row(3, {received_amount: '0', received_currencyid: '2006'}), // nothing received: skipped
+  ]});
+  assert.equal(out.length, 2);
+  assert.deepEqual([out[0].type, out[0].price, out[0].cur, out[0].t, out[0].key], ['sell', 210, 6, 1795900111573, '42_1795900111573']);
+  assert.deepEqual([out[1].type, out[1].price, out[1].cur], ['buy', 243, 6]); // price + fee + tax
+});
+
 test('historyStats', () => {
   const now = Date.UTC(2026, 10, 14);
   const pts = [
